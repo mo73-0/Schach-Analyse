@@ -419,9 +419,11 @@ body:not([data-view=home]) header h1 .t{display:none}
   <h2>Einstellungen <button class="iconbtn" data-close>✕</button></h2>
   <div id="setList"></div>
   <div class="adv"><h4 class="seth">Daten</h4>
-    <div class="hint">Sichert Einstellungen, gespeicherte Partien mit Analyse, Benutzernamen und Töne in einer Datei. Beim Wiederherstellen werden die aktuellen Daten durch die der Sicherung ersetzt.</div>
+    <div class="hint">Sichert Einstellungen, das Partie-Archiv mit Analysen und Trainingsaufgaben, Benutzernamen und Töne in einer Datei. Beim Wiederherstellen werden die aktuellen Daten durch die der Sicherung ersetzt.</div>
     <div class="row"><button class="iconbtn" id="bBackup">Daten sichern</button><label class="iconbtn">Wiederherstellen<input type="file" id="restoreIn" accept=".json,application/json" hidden></label></div>
     <div class="hint" id="advMsg"></div>
+    <div class="hint" id="archInfo"></div>
+    <button class="iconbtn danger" id="bWipe" style="width:100%">Archiv endgültig löschen</button>
     <div class="hint" id="verInfo" style="color:#777"></div>
   </div>
 </div></div>

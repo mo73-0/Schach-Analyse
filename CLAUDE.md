@@ -53,7 +53,18 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - Töne: Der Nutzer lädt seine Tondateien (Lichess-Standard Move.mp3/Capture.mp3) einmal in den Einstellungen,
   sie liegen nur in `localStorage` (`sa_snd_move`, `sa_snd_capture`). **Diese Töne sind nicht frei lizenziert
   und dürfen nie ins (öffentliche) Repository.** Generell: jede fremde Datei vor dem Commit auf ihre Lizenz prüfen.
-- Daten (Einstellungen, letzte 25 Partien mit Analyse, Töne) liegen in `localStorage` (Schlüssel `sa_*`).
+- Daten: Einstellungen, Töne, Trainingsfortschritt (`sa_train`) usw. in `localStorage` (Schlüssel `sa_*`).
+  **Partie-Archiv in IndexedDB** (DB `zugzwang`, Store `games`, `Store` in `app.js`, seit 29.11.2026; Fallback ohne IndexedDB:
+  `localStorage` `sa_games`). Beim Start wird eine alte `sa_games`-Liste einmalig ins Archiv übernommen; `navigator.storage.persist()`.
+  Ein Datensatz je Partie: `id, pgn, h, date, depth` + zwei Ebenen: `ev` = rohe Engine-Daten (groß, verzichtbar, nur für die
+  neuesten 300 Partien behalten) und dauerhaft `st` (Genauigkeit, Trainingsaufgaben `tr`) + `pf` (kompaktes Profil pro Zug,
+  `buildProfile`: Bewertung `e`, Matt `m`, Abstand bester/zweitbester Zug `g`, bester Zug `b`, Hauptvariante `p` ≤ 6 Halbzüge,
+  Endstellung `term`, Bewertung `c`, Verlust ×1000 `x`, Restzeit `k` in s aus `%clk`, Eröffnung, Engine/Stärke/Modell).
+  `pf` ist die Grundlage für die geplante tiefere Analyse (Fehlerursachen, Zeitmanagement, Elo-Einfluss …) – neue Kennzahlen
+  dort ergänzen und `pf.v` erhöhen; `enrichStored` rechnet fehlende `pf`/`st` aus `ev` nach. Unfertige Analysen überschreiben nie `st`/`pf`.
+  „Gespeicherte Analysen“ zeigt nur `!hid`; Löschen (✕ / „Alle Analysen löschen“) = `hideGame`: `ev` weg, `hid: true`,
+  Statistik/Aufgaben/Profil bleiben. Endgültig nur über Einstellungen → Daten → „Archiv endgültig löschen“ (`wipeArchive`, auch `sa_train`),
+  dort auch Übersicht (`renderArchiveInfo`). Sicherung (Format 2) enthält `archive` (alle Datensätze); alte Sicherungen (Format 1, `sa_games`) werden beim Neustart migriert.
   Sicherung/Wiederherstellung als JSON-Datei unter Einstellungen → ganz unten „Daten“ (nicht eingeklappt, nur bewusst weit unten).
 - Import: Liste der letzten Partien (chess.com-Monatsarchive rückwärts, Lichess mit `until`), „Ältere Partien laden“,
   bereits analysierte Partien markiert (Abgleich über PGN-Header).
@@ -78,7 +89,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Export (s. u.) + neue Screenshots vom Nutzer anfordern. Gespeicherte Statistiken tragen `st.v = 6` (v3 gefilterte, v4 mehrzügige, v5 Aufgaben mit Vorzug `pre` und `bestCp`, v6 Theoriezüge = 100).
   Nachkalibrierung 17.11.2026 mit 3 Lichess-Partien (PGN bei chess.com eingefügt): Genauigkeit RMSE chess.com-Partien
   5,6 → 5,1, Lichess-Partien 11,1 → 8,4. Arbeitsdaten/Notizen außerhalb des Repos (`/home/claude/calib`, `li/NOTES.md`).
-- „Gespeicherte Analysen“: einzelne löschen (✕) oder „Alle Analysen löschen“ (`#bDelAll`, rot, mit Rückfrage; Trainingsfortschritt `sa_train` bleibt).
+- „Gespeicherte Analysen“: einzelne löschen (✕) oder „Alle Analysen löschen“ (`#bDelAll`, rot, mit Rückfrage) – entfernt nur Engine-Daten, s. Archiv oben.
 - Kalibrierungs-Export ist dauerhaft drin (Wunsch des Nutzers, 17.11.2026): „Gespeicherte Analysen“ → unten
   „Kalibrierungsdaten exportieren“ (`#bCalib`) → `zugzwang-kalibrierung-DATUM.json` mit analysierten Partien inkl.
   Engine-Daten (`ev`, `st`, Analyse-Stärke) und den PGNs der zuletzt gespielten Partien. Der Nutzer schickt immer mal

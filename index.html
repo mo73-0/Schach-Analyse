@@ -422,14 +422,16 @@ body:not([data-view=home]) header h1 .t{display:none}
   <h2>Einstellungen <button class="iconbtn" data-close>✕</button></h2>
   <div id="setList"></div>
   <div class="adv"><h4 class="seth">Daten</h4>
-    <div class="hint">Sichert Einstellungen, gespeicherte Partien mit Analyse, Benutzernamen und Töne in einer Datei. Beim Wiederherstellen werden die aktuellen Daten durch die der Sicherung ersetzt.</div>
+    <div class="hint">Sichert Einstellungen, das Partie-Archiv mit Analysen und Trainingsaufgaben, Benutzernamen und Töne in einer Datei. Beim Wiederherstellen werden die aktuellen Daten durch die der Sicherung ersetzt.</div>
     <div class="row"><button class="iconbtn" id="bBackup">Daten sichern</button><label class="iconbtn">Wiederherstellen<input type="file" id="restoreIn" accept=".json,application/json" hidden></label></div>
     <div class="hint" id="advMsg"></div>
+    <div class="hint" id="archInfo"></div>
+    <button class="iconbtn danger" id="bWipe" style="width:100%">Archiv endgültig löschen</button>
     <div class="hint" id="verInfo" style="color:#777"></div>
   </div>
 </div></div>
 
-<script>window.SA_VERSION="c99ad6e7";window.SA_BUILT="18.11.2026 03:32";if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="dc9c95da";window.SA_BUILT="29.11.2026 05:54";if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -1438,6 +1440,15 @@ const BOOK = new Set(OPENINGS.book.split(','));
 const OPEN_NAMES = new Map(OPENINGS.pos.split(',').map(s => { const [h, i] = s.split(':'); return [h, OPENINGS.names[parseInt(i, 36)]]; }));
 const isStdStartOf = g => g && g.startFen.split(' ')[0] === C.START.split(' ')[0] && g.startFen.split(' ')[1] === 'w';
 const isStdStart = () => isStdStartOf(game);
+function openingOf(g, pos) {
+  if (!isStdStartOf(g)) return '';
+  let name = '';
+  for (let i = 1; i < pos.length; i++) {
+    const n = OPEN_NAMES.get(fenHash(pos[i]));
+    if (n) name = n; else if (!BOOK.has(fenHash(pos[i]))) break;
+  }
+  return name;
+}
 // Moves count as theory while every position from the start is in the book.
 function applyBookTo(g, pos, ev, cl) {
   if (!g || g.free || !isStdStartOf(g)) return;
@@ -1601,20 +1612,125 @@ function lastMove() {
 const inGamePos = () => !variation || variation.idx === 0;
 const gamePly = () => (variation ? variation.base : ply);
 
-// ---------- storage of games ----------
-let gamesCache = LS.get('sa_games', []);
+// ---------- storage of games: permanent archive (IndexedDB) ----------
+// One record per game: { id, pgn, h, date, depth, ev, st, pf, hid }
+//   ev  = raw engine data (2 lines per position) – large, can be dropped and recomputed by analysing again
+//   st  = statistics + training tasks, pf = compact per-move profile (see buildProfile) – small, kept permanently
+//   hid = removed from „Gespeicherte Analysen“ (ev deleted), st/pf stay for training and statistics
+// Records only disappear with „Archiv endgültig löschen“ (settings → Daten). Fallback without IndexedDB:
+// localStorage key sa_games (old format, smaller limits).
+const EV_KEEP = { idb: 300, ls: 25 }, REC_KEEP_LS = 150;
+let gamesCache = [];
 function storedGames() { return gamesCache; }
-function setGames(list) { gamesCache = list; if (!LS.set('sa_games', list)) LS.set('sa_games', list.map(g => ({ ...g, ev: null }))); }
+const visibleGames = () => gamesCache.filter(g => !g.hid);
+const Store = {
+  db: null, mode: 'ls',
+  async init() {
+    try {
+      if (!window.indexedDB) throw new Error('no idb');
+      this.db = await new Promise((res, rej) => {
+        const r = indexedDB.open('zugzwang', 1);
+        r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('games')) r.result.createObjectStore('games', { keyPath: 'id' }); };
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked'));
+      });
+      gamesCache = await this.tx('readonly', s => s.getAll()) || [];
+      this.mode = 'idb';
+    } catch (e) { this.mode = 'ls'; gamesCache = LS.get('sa_games', []); }
+    if (this.mode === 'idb') {
+      // migrate the old localStorage list (also used by restoring an old backup)
+      const old = LS.get('sa_games', null);
+      if (old && old.length) {
+        const have = new Set(gamesCache.map(g => g.id));
+        const add = old.filter(g => g && g.id && !have.has(g.id));
+        try { await this.tx('readwrite', s => { add.forEach(g => s.put(g)); }); gamesCache.push(...add); localStorage.removeItem('sa_games'); } catch (e) { /* keep old list */ }
+      } else if (old) localStorage.removeItem('sa_games');
+    }
+    sortGames();
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* ignore */ }
+  },
+  tx(mode, fn) {
+    return new Promise((res, rej) => {
+      const t = this.db.transaction('games', mode), r = fn(t.objectStore('games'));
+      t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  },
+  put(rec) {
+    if (this.mode === 'idb') return this.tx('readwrite', s => s.put(rec)).catch(e => console.warn('store', e));
+    this.saveLs(); return Promise.resolve();
+  },
+  del(id) {
+    if (this.mode === 'idb') return this.tx('readwrite', s => s.delete(id)).catch(e => console.warn('store', e));
+    this.saveLs(); return Promise.resolve();
+  },
+  clear() {
+    if (this.mode === 'idb') return this.tx('readwrite', s => s.clear()).catch(e => console.warn('store', e));
+    localStorage.removeItem('sa_games'); return Promise.resolve();
+  },
+  saveLs() {
+    while (gamesCache.length > REC_KEEP_LS) gamesCache.pop();
+    if (LS.set('sa_games', gamesCache)) return;
+    // quota: drop raw engine data, oldest first, until it fits
+    for (let i = gamesCache.length - 1; i >= 0; i--) {
+      if (!gamesCache[i].ev) continue;
+      gamesCache[i].ev = null;
+      if (LS.set('sa_games', gamesCache)) return;
+    }
+  },
+};
+function sortGames() { gamesCache.sort((a, b) => (b.date || 0) - (a.date || 0)); }
 function saveGame() {
   if (!game || game.free) return;
-  const list = storedGames().filter(g => g.id !== game.id);
+  const prev = gamesCache.find(g => g.id === game.id);
   const slim = evals.map(e => e && { t: e.terminal || 0, l: e.lines.map(l => ({ c: l.cpw, m: l.mate == null ? null : l.mate, p: l.pv.slice(0, 10), d: l.depth })) });
   const complete = evals.length === positions.length && evals.every(Boolean);
-  const entry = { id: game.id, pgn: game.pgn, h: game.headers, date: Date.now(), depth: game.depth, ev: complete ? slim : null };
-  if (complete && cls.length) entry.st = gameStats(game, positions, evals, cls);
-  list.unshift(entry);
-  while (list.length > 25) list.pop();
-  setGames(list);
+  // an unfinished analysis never wipes what we already know about this game (stats, tasks, profile)
+  const entry = Object.assign({}, prev, { id: game.id, pgn: game.pgn, h: game.headers, date: Date.now(), depth: game.depth, hid: false });
+  if (complete) {
+    entry.ev = slim;
+    if (cls.length) { entry.st = gameStats(game, positions, evals, cls); entry.pf = buildProfile(game, positions, evals, cls, game.depth); }
+  } else if (!entry.ev) entry.ev = null;
+  gamesCache = gamesCache.filter(g => g.id !== game.id);
+  gamesCache.unshift(entry);
+  Store.put(entry);
+  // keep raw engine data only for the newest games; older ones keep stats + profile
+  let n = 0;
+  for (const g of gamesCache) if (g.ev && ++n > EV_KEEP[Store.mode]) { g.ev = null; if (Store.mode === 'idb') Store.put(g); }
+  if (Store.mode === 'ls') Store.saveLs();
+}
+// Remove from „Gespeicherte Analysen“: raw engine data goes, statistics, tasks and profile stay.
+function hideGame(g) { g.hid = true; g.ev = null; return Store.put(g); }
+async function wipeArchive() { gamesCache = []; await Store.clear(); localStorage.removeItem('sa_train'); }
+// Compact per-move profile of an analysed game, kept permanently (basis for deeper statistics later).
+// Arrays per position i (0 = start): e = eval (white POV, cp; mates as large values), m = mate in n (or null),
+// g = gap best vs 2nd best line (mover POV, cp; null = only one line), b = best move (uci), p = best line (≤ 6 plies).
+// Arrays per move i: c = classification, x = lost expected points ×1000, k = clock after the move in seconds (null = none).
+function buildProfile(g, pos, ev, cl, strength) {
+  const cp = v => v == null ? null : Math.round(Math.max(-100000, Math.min(100000, v)));
+  const pf = { v: 1, at: Date.now(), eng: 'sf19-lite', str: strength || null, model: 6, open: openingOf(g, pos) || null,
+    e: [], m: [], g: [], b: [], p: [], term: {}, c: [], x: [], k: [] };
+  pos.forEach((fen, i) => {
+    const x = ev[i], l0 = x && x.lines[0], l1 = x && x.lines[1];
+    const sg = fen.split(' ')[1] === 'w' ? 1 : -1;
+    pf.e.push(l0 ? cp(l0.cpw) : null);
+    pf.m.push(l0 && l0.mate != null ? l0.mate : null);
+    pf.g.push(l0 && l1 ? cp(sg * (l0.cpw - l1.cpw)) : null);
+    pf.b.push(l0 && l0.pv && l0.pv[0] || null);
+    pf.p.push(l0 && l0.pv ? l0.pv.slice(0, 6).join(' ') : '');
+    if (x && x.terminal) pf.term[i] = x.terminal;
+  });
+  g.moves.forEach((mv, i) => {
+    const c = cl[i];
+    pf.c.push(c ? c.type || null : null);
+    pf.x.push(c && c.loss != null ? Math.round(c.loss * 1000) : null);
+    pf.k.push(clockSec(mv.clock));
+  });
+  return pf;
+}
+function clockSec(s) {
+  if (!s) return null;
+  const p = String(s).split(':').map(Number);
+  if (p.some(isNaN)) return null;
+  return Math.round(p.reduce((t, v) => t * 60 + v, 0) * 10) / 10;
 }
 function unslim(ev) {
   return ev.map(e => e && { terminal: e.t || undefined, lines: e.l.map(l => ({ cpw: l.c, mate: l.m == null ? undefined : l.m, cp: l.m == null ? l.c : undefined, pv: l.p, depth: l.d })) });
@@ -2367,7 +2483,7 @@ new MutationObserver(syncScrollLock).observe(document.body, { subtree: true, att
 function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); }
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeModals(); }));
 function openPgnModal() { $('impErr').style.display = 'none'; $('multiPick').innerHTML = ''; openModal('mImport'); }
-$('btnSettings').onclick = () => { renderSettings(); openModal('mSettings'); };
+$('btnSettings').onclick = () => { renderSettings(); renderArchiveInfo(); openModal('mSettings'); };
 
 function showErr(msg) { const e = $('impErr'); e.textContent = msg; e.style.display = 'block'; }
 function importText(text) {
@@ -2459,7 +2575,7 @@ function headerKey(h) {
   if (h.Site && /lichess\.org\/\w{8}/.test(h.Site)) return h.Site.slice(0, 28);
   return [h.White, h.Black, h.UTCDate || h.Date, h.UTCTime || h.StartTime || ''].join('|');
 }
-function analysedKeys() { return new Set(storedGames().filter(g => g.ev && g.h).map(g => headerKey(g.h))); }
+function analysedKeys() { return new Set(storedGames().filter(g => g.ev && !g.hid && g.h).map(g => headerKey(g.h))); }
 // more=false: fresh first page; more=true: next (older) page. Returns error text or ''.
 async function fetchAccountGames(more) {
   if (!more || !accState) accState = { cc: S.ccUser ? {} : null, li: S.liUser ? {} : null };
@@ -2953,10 +3069,26 @@ async function giveFile(name, json, title) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   return 'downloaded';
 }
+// Archive overview + permanent delete (settings → Daten)
+function renderArchiveInfo() {
+  const el = $('archInfo');
+  if (!el) return;
+  const n = gamesCache.length, raw = gamesCache.filter(g => g.ev).length;
+  const all = buildTasks(true), open = buildTasks().length;
+  let kb = 0; try { kb = Math.round(JSON.stringify(gamesCache).length / 1024); } catch (e) { /* ignore */ }
+  el.innerHTML = `<b>Partie-Archiv:</b> ${n} ${n === 1 ? 'Partie' : 'Partien'} (davon ${raw} mit vollständigen Engine-Daten), ${all.length} Trainingsaufgaben (${open} offen), ca. ${kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB'}.<br>Löschen in „Gespeicherte Analysen“ entfernt nur die Engine-Daten; Statistik und Aufgaben bleiben hier erhalten.${Store.mode === 'ls' ? '<br>Hinweis: Dieser Browser speichert eingeschränkt (kein IndexedDB).' : ''}`;
+  $('bWipe').style.display = n ? '' : 'none';
+}
+$('bWipe').onclick = async () => {
+  if (!gamesCache.length || !window.confirm('Das komplette Partie-Archiv endgültig löschen?\n\nAlle Analysen, Statistiken, Trainingsaufgaben und der Trainingsfortschritt gehen verloren. Das lässt sich nicht rückgängig machen.')) return;
+  await wipeArchive();
+  renderArchiveInfo(); renderGameList(); renderAccList(); renderHomeExtras();
+  showAdv('Archiv gelöscht.');
+};
 $('bBackup').onclick = async () => {
   const data = {};
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('sa_') && !k.startsWith('sa_cch_')) data[k] = localStorage.getItem(k); }
-  const json = JSON.stringify({ app: 'schach-analyse', format: 1, created: new Date().toISOString(), data });
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('sa_') && !k.startsWith('sa_cch_') && k !== 'sa_games') data[k] = localStorage.getItem(k); }
+  const json = JSON.stringify({ app: 'schach-analyse', format: 2, created: new Date().toISOString(), data, archive: gamesCache });
   const name = `zugzwang-sicherung-${new Date().toISOString().slice(0, 10)}.json`;
   const r = await giveFile(name, json, 'Zugzwang Sicherung');
   if (r === 'shared') showAdv('Sicherung erstellt. Lege die Datei z. B. in „Dateien“ oder iCloud ab.');
@@ -2982,12 +3114,18 @@ $('restoreIn').onchange = e => {
     try { b = JSON.parse(r.result); } catch (err) { showAdv('Diese Datei ist keine gültige Sicherung.'); return; }
     if (!b || b.app !== 'schach-analyse' || !b.data || typeof b.data !== 'object') { showAdv('Diese Datei ist keine Sicherung von Zugzwang.'); return; }
     const keys = Object.keys(b.data).filter(k => k.startsWith('sa_') && typeof b.data[k] === 'string');
-    try {
-      for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('sa_')) localStorage.removeItem(k); }
-      keys.forEach(k => localStorage.setItem(k, b.data[k]));
-    } catch (err) { showAdv('Wiederherstellen fehlgeschlagen: ' + err.message); return; }
-    showAdv('Wiederhergestellt – die App lädt neu …');
-    setTimeout(() => location.reload(), 800);
+    const arch = Array.isArray(b.archive) ? b.archive.filter(g => g && g.id && g.pgn) : null;
+    (async () => {
+      try {
+        for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('sa_')) localStorage.removeItem(k); }
+        // old backups (format 1) carry the games in sa_games – they are migrated into the archive on the next start
+        keys.forEach(k => localStorage.setItem(k, b.data[k]));
+        if (Store.mode === 'idb') { await Store.clear(); if (arch) for (const g of arch) await Store.put(g); }
+        else if (arch) { gamesCache = arch; Store.saveLs(); }
+      } catch (err) { showAdv('Wiederherstellen fehlgeschlagen: ' + err.message); return; }
+      showAdv('Wiederhergestellt – die App lädt neu …');
+      setTimeout(() => location.reload(), 800);
+    })();
   };
   r.readAsText(f);
 };
@@ -3015,7 +3153,7 @@ $('fileIn').onchange = e => {
   e.target.value = '';
 };
 function renderGameList() {
-  const list = storedGames();
+  const list = visibleGames();
   const el = $('glist');
   $('bDelAll').style.display = list.length ? '' : 'none';
   if (!list.length) { el.innerHTML = '<div class="hint">Noch keine Partien analysiert.</div>'; return; }
@@ -3025,16 +3163,17 @@ function renderGameList() {
   }).join('');
 }
 $('bDelAll').onclick = () => {
-  const n = storedGames().length;
-  if (!n || !window.confirm(`Alle ${n} gespeicherten Analysen löschen? Das lässt sich nicht rückgängig machen.`)) return;
-  setGames([]);
+  const list = visibleGames();
+  if (!list.length || !window.confirm(`Alle ${list.length} gespeicherten Analysen löschen?\n\nTrainingsaufgaben und Statistik bleiben erhalten.`)) return;
+  list.forEach(hideGame);
   renderGameList(); renderAccList(); renderHomeExtras();
 };
 $('glist').onclick = e => {
   const del = e.target.closest('[data-del]');
   if (del) {
     e.stopPropagation();
-    setGames(storedGames().filter(g => g.id !== del.dataset.del));
+    const item = gamesCache.find(g => g.id === del.dataset.del);
+    if (item) hideGame(item);
     renderGameList();
     renderAccList(); renderHomeExtras(); // „analysiert“-Markierung, Training und Trends sofort aktualisieren
     return;
@@ -3342,16 +3481,16 @@ function renderTrend() {
 // Fill in stats for analyses saved before stats existed (one game per tick, in the background).
 function enrichStored() {
   const list = storedGames();
-  const g = list.find(x => x.ev && (!x.st || x.st.v !== 6)); // v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
+  const g = list.find(x => x.ev && (!x.st || x.st.v !== 6 || !x.pf)); // pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
   if (!g) return;
   try {
     const pg = C.parsePgn(g.pgn);
     const pos = [pg.startFen, ...pg.moves.map(m => m.fenAfter)];
     const ev = unslim(g.ev);
-    if (ev.length === pos.length) g.st = gameStats(pg, pos, ev, classifyGame(pg, pos, ev));
-    else g.st = { v: 6, me: null, tr: [] };
-  } catch (e) { g.st = { v: 6, me: null, tr: [] }; }
-  setGames(list);
+    if (ev.length === pos.length) { const cl = classifyGame(pg, pos, ev); g.st = gameStats(pg, pos, ev, cl); g.pf = buildProfile(pg, pos, ev, cl, g.depth); }
+    else { g.st = { v: 6, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+  } catch (e) { g.st = { v: 6, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+  Store.put(g);
   renderHomeExtras();
   setTimeout(enrichStored, 50);
 }
@@ -3811,9 +3950,12 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---------- boot ----------
-function boot() {
+async function boot() {
   renderAccInfo();
   showView('home');
+  await Store.init();
+  renderHomeExtras(); renderAccList(); renderArchiveInfo();
+  setTimeout(enrichStored, 400);
 }
 boot();
 Engine.init().catch(() => {});
