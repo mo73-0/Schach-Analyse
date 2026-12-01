@@ -511,7 +511,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="38de7a32";window.SA_BUILT="01.12.2026 20:33";if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="cf4628a2";window.SA_BUILT="01.12.2026 20:44";if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -847,6 +847,22 @@ const Analysis = (() => {
     return net >= 2;
   }
 
+  // Pieces (no pawns/king) of `side` that are not safe: attacked by a cheaper piece, or more attackers than defenders
+  // (simple exchange check, idea as in the open-source WintrChess reporter). minVal: ignore pieces worth <= minVal.
+  function unsafePieces(p, side, minVal = 0) {
+    const opp = side === 'w' ? 'b' : 'w', out = [];
+    const capturers = (q, sq, by) => { try { return C.legal({ ...q, turn: by, ep: -1 }).filter(m => m.to === sq); } catch (e) { return []; } };
+    for (let s = 0; s < 64; s++) {
+      const x = p.b[s]; if (!x || (x === x.toUpperCase() ? 'w' : 'b') !== side) continue;
+      const t = x.toLowerCase(); if (t === 'p' || t === 'k' || C.VAL[t] <= minVal) continue;
+      const att = capturers(p, s, opp); if (!att.length) continue;
+      if (att.some(m => C.VAL[m.piece.toLowerCase()] < C.VAL[t])) { out.push(s); continue; }
+      const q = { ...p, b: p.b.slice() }; q.b[s] = side === 'w' ? 'n' : 'N';
+      if (att.length > capturers(q, s, side).length) out.push(s);
+    }
+    return out;
+  }
+
   // evals[i] = { lines:[{cpw, pv:[uci...]}], terminal } (white POV). Returns classification for move i.
   // ---- chess.com-calibrated review model (fitted on the user's games vs. chess.com Game Review, see CLAUDE.md) ----
   // Expected points: logistic in centipawns, steepness grows with the mover's rating (weaker players convert less reliably).
@@ -855,6 +871,7 @@ const Analysis = (() => {
     tE: 0.02, tG: 0.05, tI: 0.08, tM: 0.30,  // expected-points loss limits: excellent/good/inaccuracy/mistake (else blunder)
     bestRaw: 0.02,                           // engine's top move only counts as "best" if it really keeps the evaluation
     brilTol: 0.05, brilMaxWin: 0.95, brilMinWin: 0.45,
+    bril2Tol: 0.02, bril2Max2nd: 700,        // 2nd brilliant rule: new unsafe piece, best/nearly best, not winning anyway, not worse after
     greatGap: 0.08, greatMinWin: 0.30,
     missOpp: 0.10, missMin: 0.05,            // opponent just lost >= 0.10 and this move gives >= 0.05 back
     accA: 16, accP: 0.7, accMin: -100,       // move accuracy = max(accMin, 100 - accA * (100*loss)^accP), book = 100, game accuracy = mean (clamped)
@@ -890,10 +907,19 @@ const Analysis = (() => {
     const loss = isBest ? 0 : rawLoss;
     const res = { loss, eb, ea, acc: moveAcc(loss), bestUci: l0.pv && l0.pv[0], isBest };
     if (C.legal(p0).length === 1) { res.type = 'best'; res.isBest = true; return res; }
+    const inCheck = C.inCheck(p0);
+    // Brilliant (chess.com: a good piece sacrifice; best or nearly best; not bad afterwards; not completely winning anyway)
     if ((isBest || loss <= EP.brilTol) && eb <= EP.brilMaxWin && ea >= EP.brilMinWin && isSacrifice(m, positions[i + 1])) { res.type = 'brilliant'; return res; }
+    if ((isBest || loss <= EP.bril2Tol) && !inCheck && !m.promo && sgn * e1.lines[0].cpw >= 0 && (!l1 || sgn * l1.cpw < EP.bril2Max2nd)) {
+      const p1 = C.parseFen(positions[i + 1]), capV = m.captured ? C.VAL[m.captured.toLowerCase()] : 0;
+      if (unsafePieces(p1, p0.turn, capV).length > unsafePieces(p0, p0.turn).length) { res.type = 'brilliant'; return res; }
+    }
+    // Great (chess.com: critical to the outcome – the only good move, or punishing an error that turns the game).
+    // Not when escaping check, recapturing, already having a forced mate or mating right away.
     const prevM = i > 0 ? game.moves[i - 1] : null;
     const isRecapture = prevM && prevM.captured && prevM.to === m.to;
-    if (isBest && l1 && !isRecapture && !deliversMate && ea >= EP.greatMinWin && eb - expPts(sgn * l1.cpw, R) >= EP.greatGap) { res.type = 'great'; return res; }
+    const hasMate = l0.mate != null && l0.mate !== 0 && Math.sign(l0.mate) === sgn;
+    if (isBest && l1 && !isRecapture && !deliversMate && !inCheck && !hasMate && ea >= EP.greatMinWin && eb - expPts(sgn * l1.cpw, R) >= EP.greatGap) { res.type = 'great'; return res; }
     if (isBest) res.type = 'best';
     else if (loss < EP.tE) res.type = 'excellent';
     else if (loss < EP.tG) res.type = 'good';
@@ -2125,7 +2151,7 @@ function gameStats(g, pos, ev, cl) {
     // the same tactic often stays on the board for several moves – keep it only once
     if (task && !tr.some(x => x.best === task.best && x.mo === task.mo)) tr.push(task);
   });
-  return { v: 6, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
+  return { v: 7, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
 }
 // Only mistakes with a real learning effect become training tasks:
 //  - a missed tactic: mate in <= 5, or a short line that wins >= 2 points of material (fork, loose piece, combination),
@@ -4500,15 +4526,15 @@ function renderTrend() {
 // Fill in stats for analyses saved before stats existed (one game per tick, in the background).
 function enrichStored() {
   const list = storedGames();
-  const g = list.find(x => x.ev && (!x.st || x.st.v !== 6 || !x.pf)); // pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
+  const g = list.find(x => x.ev && (!x.st || x.st.v !== 7 || !x.pf)); // v7 = great/brilliant rules 01.12.2026; pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
   if (!g) return;
   try {
     const pg = C.parsePgn(g.pgn);
     const pos = [pg.startFen, ...pg.moves.map(m => m.fenAfter)];
     const ev = unslim(g.ev);
     if (ev.length === pos.length) { const cl = classifyGame(pg, pos, ev); g.st = gameStats(pg, pos, ev, cl); g.pf = buildProfile(pg, pos, ev, cl, g.depth); }
-    else { g.st = { v: 6, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
-  } catch (e) { g.st = { v: 6, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+    else { g.st = { v: 7, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+  } catch (e) { g.st = { v: 7, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
   Store.put(g);
   renderHomeExtras();
   setTimeout(enrichStored, 50);

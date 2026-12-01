@@ -371,7 +371,7 @@ function gameStats(g, pos, ev, cl) {
     // the same tactic often stays on the board for several moves – keep it only once
     if (task && !tr.some(x => x.best === task.best && x.mo === task.mo)) tr.push(task);
   });
-  return { v: 6, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
+  return { v: 7, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
 }
 // Only mistakes with a real learning effect become training tasks:
 //  - a missed tactic: mate in <= 5, or a short line that wins >= 2 points of material (fork, loose piece, combination),
@@ -2746,15 +2746,15 @@ function renderTrend() {
 // Fill in stats for analyses saved before stats existed (one game per tick, in the background).
 function enrichStored() {
   const list = storedGames();
-  const g = list.find(x => x.ev && (!x.st || x.st.v !== 6 || !x.pf)); // pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
+  const g = list.find(x => x.ev && (!x.st || x.st.v !== 7 || !x.pf)); // v7 = great/brilliant rules 01.12.2026; pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
   if (!g) return;
   try {
     const pg = C.parsePgn(g.pgn);
     const pos = [pg.startFen, ...pg.moves.map(m => m.fenAfter)];
     const ev = unslim(g.ev);
     if (ev.length === pos.length) { const cl = classifyGame(pg, pos, ev); g.st = gameStats(pg, pos, ev, cl); g.pf = buildProfile(pg, pos, ev, cl, g.depth); }
-    else { g.st = { v: 6, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
-  } catch (e) { g.st = { v: 6, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+    else { g.st = { v: 7, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+  } catch (e) { g.st = { v: 7, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
   Store.put(g);
   renderHomeExtras();
   setTimeout(enrichStored, 50);

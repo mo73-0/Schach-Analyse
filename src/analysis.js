@@ -40,6 +40,22 @@ const Analysis = (() => {
     return net >= 2;
   }
 
+  // Pieces (no pawns/king) of `side` that are not safe: attacked by a cheaper piece, or more attackers than defenders
+  // (simple exchange check, idea as in the open-source WintrChess reporter). minVal: ignore pieces worth <= minVal.
+  function unsafePieces(p, side, minVal = 0) {
+    const opp = side === 'w' ? 'b' : 'w', out = [];
+    const capturers = (q, sq, by) => { try { return C.legal({ ...q, turn: by, ep: -1 }).filter(m => m.to === sq); } catch (e) { return []; } };
+    for (let s = 0; s < 64; s++) {
+      const x = p.b[s]; if (!x || (x === x.toUpperCase() ? 'w' : 'b') !== side) continue;
+      const t = x.toLowerCase(); if (t === 'p' || t === 'k' || C.VAL[t] <= minVal) continue;
+      const att = capturers(p, s, opp); if (!att.length) continue;
+      if (att.some(m => C.VAL[m.piece.toLowerCase()] < C.VAL[t])) { out.push(s); continue; }
+      const q = { ...p, b: p.b.slice() }; q.b[s] = side === 'w' ? 'n' : 'N';
+      if (att.length > capturers(q, s, side).length) out.push(s);
+    }
+    return out;
+  }
+
   // evals[i] = { lines:[{cpw, pv:[uci...]}], terminal } (white POV). Returns classification for move i.
   // ---- chess.com-calibrated review model (fitted on the user's games vs. chess.com Game Review, see CLAUDE.md) ----
   // Expected points: logistic in centipawns, steepness grows with the mover's rating (weaker players convert less reliably).
@@ -48,6 +64,7 @@ const Analysis = (() => {
     tE: 0.02, tG: 0.05, tI: 0.08, tM: 0.30,  // expected-points loss limits: excellent/good/inaccuracy/mistake (else blunder)
     bestRaw: 0.02,                           // engine's top move only counts as "best" if it really keeps the evaluation
     brilTol: 0.05, brilMaxWin: 0.95, brilMinWin: 0.45,
+    bril2Tol: 0.02, bril2Max2nd: 700,        // 2nd brilliant rule: new unsafe piece, best/nearly best, not winning anyway, not worse after
     greatGap: 0.08, greatMinWin: 0.30,
     missOpp: 0.10, missMin: 0.05,            // opponent just lost >= 0.10 and this move gives >= 0.05 back
     accA: 16, accP: 0.7, accMin: -100,       // move accuracy = max(accMin, 100 - accA * (100*loss)^accP), book = 100, game accuracy = mean (clamped)
@@ -83,10 +100,19 @@ const Analysis = (() => {
     const loss = isBest ? 0 : rawLoss;
     const res = { loss, eb, ea, acc: moveAcc(loss), bestUci: l0.pv && l0.pv[0], isBest };
     if (C.legal(p0).length === 1) { res.type = 'best'; res.isBest = true; return res; }
+    const inCheck = C.inCheck(p0);
+    // Brilliant (chess.com: a good piece sacrifice; best or nearly best; not bad afterwards; not completely winning anyway)
     if ((isBest || loss <= EP.brilTol) && eb <= EP.brilMaxWin && ea >= EP.brilMinWin && isSacrifice(m, positions[i + 1])) { res.type = 'brilliant'; return res; }
+    if ((isBest || loss <= EP.bril2Tol) && !inCheck && !m.promo && sgn * e1.lines[0].cpw >= 0 && (!l1 || sgn * l1.cpw < EP.bril2Max2nd)) {
+      const p1 = C.parseFen(positions[i + 1]), capV = m.captured ? C.VAL[m.captured.toLowerCase()] : 0;
+      if (unsafePieces(p1, p0.turn, capV).length > unsafePieces(p0, p0.turn).length) { res.type = 'brilliant'; return res; }
+    }
+    // Great (chess.com: critical to the outcome – the only good move, or punishing an error that turns the game).
+    // Not when escaping check, recapturing, already having a forced mate or mating right away.
     const prevM = i > 0 ? game.moves[i - 1] : null;
     const isRecapture = prevM && prevM.captured && prevM.to === m.to;
-    if (isBest && l1 && !isRecapture && !deliversMate && ea >= EP.greatMinWin && eb - expPts(sgn * l1.cpw, R) >= EP.greatGap) { res.type = 'great'; return res; }
+    const hasMate = l0.mate != null && l0.mate !== 0 && Math.sign(l0.mate) === sgn;
+    if (isBest && l1 && !isRecapture && !deliversMate && !inCheck && !hasMate && ea >= EP.greatMinWin && eb - expPts(sgn * l1.cpw, R) >= EP.greatGap) { res.type = 'great'; return res; }
     if (isBest) res.type = 'best';
     else if (loss < EP.tE) res.type = 'excellent';
     else if (loss < EP.tG) res.type = 'good';

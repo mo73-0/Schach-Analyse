@@ -113,7 +113,12 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   = −364 + 0.2·Genauigkeit² (gerundet auf 50). Gefittet am 14.11.2026 auf 10 Partien des Nutzers (~700 Elo) gegen
   chess.com-Screenshots: Genauigkeit RMSE 14,6 → 5,6; Zugbewertungen ca. 25 % weniger Abweichung (Kreuzvalidierung bestätigt).
   Kalibrierdaten (PGNs, Screenshots) liegen bewusst **nicht** im Repo (fremde Spielernamen). Für eine Nachkalibrierung:
-  Export (s. u.) + neue Screenshots vom Nutzer anfordern. Gespeicherte Statistiken tragen `st.v = 6` (v3 gefilterte, v4 mehrzügige, v5 Aufgaben mit Vorzug `pre` und `bestCp`, v6 Theoriezüge = 100).
+  Export (s. u.) + neue Screenshots vom Nutzer anfordern. Großartig/Brillant (01.12.2026, nach chess.com-Hilfeartikel + Ideen aus dem
+  quelloffenen WintrChess-Reporter, nur nachgebaut, kein Code übernommen): Großartig = Top-Zug, Abstand zum zweitbesten Zug ≥ 0.08 EP, nach dem
+  Zug ≥ 0.30, **nicht** bei Schach (Ausweichen), Zurückschlagen, schon vorhandenem Matt oder sofortigem Matt. Brillant = altes Opfer-Kriterium
+  (`isSacrifice`) ODER neue ungedeckte Figur (`unsafePieces` nach dem Zug > vorher; bester/fast bester Zug ≤ 0.02, nicht im Schach, keine
+  Umwandlung, danach ≥ 0 cp, zweitbester Zug < +7). Kalibrierpartien: Abweichung Großartig je Seite 11 → 9, Brillant 3 → 2.
+  Für genauere Anpassung: chess.com-Zugnummern der !/!!-Züge vom Nutzer erfragen (Anzahl allein ist zu wenig). Gespeicherte Statistiken tragen `st.v = 7` (v7 = neue Großartig/Brillant-Regeln) (v3 gefilterte, v4 mehrzügige, v5 Aufgaben mit Vorzug `pre` und `bestCp`, v6 Theoriezüge = 100).
   Nachkalibrierung 17.11.2026 mit 3 Lichess-Partien (PGN bei chess.com eingefügt): Genauigkeit RMSE chess.com-Partien
   5,6 → 5,1, Lichess-Partien 11,1 → 8,4. Arbeitsdaten/Notizen außerhalb des Repos (`/home/claude/calib`, `li/NOTES.md`).
 - „Gespeicherte Analysen“: einzelne löschen (✕) oder „Alle Analysen löschen“ (`#bDelAll`, rot, mit Rückfrage) – entfernt nur Engine-Daten, s. Archiv oben.
