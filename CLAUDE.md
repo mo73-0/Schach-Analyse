@@ -10,6 +10,7 @@ Hauptnutzer: iPhone, als Homescreen-App (PWA). Alle Texte in der App sind Deutsc
   - `chess.js` – eigene Schachlogik (Zuggenerator, SAN, FEN, PGN-Parser), Feld 0 = a8
   - `analysis.js` – Zugbewertung (Brillant…Patzer), Genauigkeit, Gewinnwahrscheinlichkeit; `CLASSES[x].desc` = Erklärung der Kategorie
   - `explain.js` – Erklärungen/Taktik-Motive aus Engine-Zeilen (`Explain.explain`, `lineMotif`: Matt, Gabel, ungedeckte Figur, Materialgewinn, Kombination)
+  - `insights.js` – Tiefenanalyse „Dein Spiel“ (`Insights`): Fehlerursachen (`causeOf`, `gameFacts`, `causeStats`), Kernaussagen einer Partie (`keyPoints`), Spielstil (`styleStats`, Vergleich mit Gegnern + Weltmeister-Archetypen `PLAYERS`); arbeitet nur auf PGN + `pf`, in Node testbar
   - `pieces.js` – Figuren (cburnett) als SVG-Data-URIs
   - `openings.js` – **generiert** von `gen_openings.js` aus lichess-org/chess-openings (CC0): Hashes aller Theoriestellungen + Eröffnungsnamen
   - `app.js` – UI, Engine-Steuerung (mehrere parallele Stockfish-Worker), Import von chess.com/Lichess, Töne, Einstellungen
@@ -57,7 +58,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   **Partie-Archiv in IndexedDB** (DB `zugzwang`, Store `games`, `Store` in `app.js`, seit 29.11.2026; Fallback ohne IndexedDB:
   `localStorage` `sa_games`). Beim Start wird eine alte `sa_games`-Liste einmalig ins Archiv übernommen; `navigator.storage.persist()`.
   Ein Datensatz je Partie: `id, pgn, h, date, depth` + zwei Ebenen: `ev` = rohe Engine-Daten (groß, verzichtbar, nur für die
-  neuesten 300 Partien behalten) und dauerhaft `st` (Genauigkeit, Trainingsaufgaben `tr`) + `pf` (kompaktes Profil pro Zug,
+  neuesten 100 Partien behalten; Archiv max. 2000 Partien, älteste fallen weg – `EV_KEEP`, `REC_KEEP`) und dauerhaft `st` (Genauigkeit, Trainingsaufgaben `tr`) + `pf` (kompaktes Profil pro Zug,
   `buildProfile`: Bewertung `e`, Matt `m`, Abstand bester/zweitbester Zug `g`, bester Zug `b`, Hauptvariante `p` ≤ 6 Halbzüge,
   Endstellung `term`, Bewertung `c`, Verlust ×1000 `x`, Restzeit `k` in s aus `%clk`, Eröffnung, Engine/Stärke/Modell).
   `pf` ist die Grundlage für die geplante tiefere Analyse (Fehlerursachen, Zeitmanagement, Elo-Einfluss …) – neue Kennzahlen
@@ -66,6 +67,17 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Statistik/Aufgaben/Profil bleiben. Endgültig nur über Einstellungen → Daten → „Archiv endgültig löschen“ (`wipeArchive`, auch `sa_train`),
   dort auch Übersicht (`renderArchiveInfo`). Sicherung (Format 2) enthält `archive` (alle Datensätze); alte Sicherungen (Format 1, `sa_games`) werden beim Neustart migriert.
   Sicherung/Wiederherstellung als JSON-Datei unter Einstellungen → ganz unten „Daten“ (nicht eingeklappt, nur bewusst weit unten).
+- „Aus Fehlern lernen“ nimmt nur Aufgaben aus den letzten 20 eigenen Partien, höchstens 20 offene, neueste zuerst (`TASK_GAMES`, `TASK_OPEN`).
+- **Tiefenanalyse „Dein Spiel“** (seit 01.12.2026, Stufe 1): Startkarte `#insCard` (größte Baustelle = Ursache mit dem größten Anteil
+  verlorener erwarteter Punkte + „Üben“ = Training gefiltert über `CAUSES[c].train`), Ansicht `#viewInsights` (`renderInsights`):
+  Fehlerursachen (letzte 50 Partien, Tipp → Erklärung, Beispiele öffnen die Partie am Zug, passende Aufgaben), Spielphasen, Zeit
+  (Zeitnot = Restzeit < 10 % der Bedenkzeit, min. 15 s), Spielstil (letzte 100 Partien, ab 15; Dimensionen Angriffslust/Opfer/
+  Vereinfachen/Sicherheit relativ zu den Gegnern derselben Partien → nächster Archetyp, Hinweis „keine Aussage über Spielstärke“).
+  Mindestens 5 eigene Partien. Ursachen: Matt übersehen, Figur eingestellt, Drohung übersehen (Nullzug-Test: Widerlegung ging schon
+  vor dem Zug), Rechenfehler (Materialgewinn erst ab Halbzug 4 der Widerlegung), Chance verpasst (eigene Taktik nicht gespielt
+  oder Typ „Verpasst“), Stellungsfehler (Rest). Feedback-Karte zeigt „Ursache: …“. Übersicht zeigt „Das Wichtigste“ (1–3 Sätze aus
+  `keyPoints`: Wendepunkt, Aufholjagd/verschenkter Vorteil, verpasste Chance, Zeitnot, Phase/saubere Partie; Tipp → Zug).
+  Geplant: Stufe 2 Zeitmanagement vs. Komplexität, 3 Elo-Einfluss/Rangliste, 4 Eröffnungen/Muster, 5 Lernfunktionen.
 - Import: Liste der letzten Partien (chess.com-Monatsarchive rückwärts, Lichess mit `until`), „Ältere Partien laden“,
   bereits analysierte Partien markiert (Abgleich über PGN-Header).
 - Startbildschirm (`#viewHome`): beim Öffnen der App kein Brett, sondern „Zuletzt gespielt“ mit Plattform (chess.com/Lichess),

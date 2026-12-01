@@ -255,6 +255,32 @@ body:not([data-view=home]) header h1 .t{display:none}
 .orow .on{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .orow .oc,.orow .op{color:var(--muted);font-size:12px;text-align:right}
 .obar{height:6px;background:#403d39;border-radius:3px;overflow:hidden}.obar i{display:block;height:100%}
+.insv .card{margin-top:12px}
+.irow{display:grid;grid-template-columns:minmax(0,1fr) 38% 64px;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #3a3733}
+.irow:first-of-type{border-top:0}
+.irow[data-ic]{cursor:pointer}
+.irow .il{font-weight:600;min-width:0}
+.irow .il small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.irow .ip{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.irow .ip2{text-align:right;color:var(--muted);font-size:12px}
+.ibar{height:8px;background:#3a3733;border-radius:4px;overflow:hidden}
+.ibar i{display:block;height:100%;border-radius:4px}
+.isc{position:relative;height:8px;background:linear-gradient(90deg,#3a3733,#55524d 50%,#3a3733);border-radius:4px}
+.isc::before{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#777}
+.isc i{position:absolute;top:-3px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--accent)}
+.idet{padding:4px 0 10px;font-size:14px}
+.idet .sub,.insv .sub{color:var(--muted);font-size:12px}
+.idet .sub{margin:8px 0 4px}
+.iex{display:block;width:100%;text-align:left;padding:7px 10px;margin-top:4px;background:var(--panel2);border-radius:6px}
+.iexbtn{width:100%;margin-top:8px}
+.istyle{margin-top:10px;padding:10px;background:var(--panel2);border-radius:8px}
+.rvkey h3{margin:0 0 6px}
+.kp{position:relative;padding:8px 18px 8px 14px;border-top:1px solid #3a3733;font-size:14px;line-height:1.4;cursor:default}
+.kp:first-of-type{border-top:0}
+.kp::before{content:'';position:absolute;left:2px;top:15px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.kp[data-ply]{cursor:pointer}
+.kpgo{position:absolute;right:2px;top:7px;color:var(--muted)}
+.fbcause{font-size:12px;color:var(--muted);margin-top:1px}
 .trrow{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .trrow .sub{color:var(--muted);font-size:12px}
 .trrow .primary{padding:9px 16px;font-size:15px}
@@ -322,6 +348,7 @@ body:not([data-view=home]) header h1 .t{display:none}
     <div class="bilanz" id="bilanz"></div>
     <div class="chips" id="filterChips"></div>
     <div class="glist" id="accList"></div>
+    <div class="card homecard" id="insCard" style="display:none"></div>
     <div class="card homecard" id="trainHome" style="display:none"></div>
     <div class="card homecard" id="trendCard" style="display:none"></div>
     <div class="card homecard" id="openCard" style="display:none"></div>
@@ -329,6 +356,7 @@ body:not([data-view=home]) header h1 .t{display:none}
     <div class="row homeact"><button class="iconbtn" id="bHomePgn">PGN einfügen</button><button class="iconbtn" id="bHomeSaved">Gespeicherte Analysen</button><button class="iconbtn" id="bHomeFree">Analysebrett</button></div>
   </div>
   <div id="viewReview" style="display:none"></div>
+  <div id="viewInsights" class="insv" style="display:none"></div>
   <div class="layout" id="viewBoard" style="display:none">
     <div class="main">
       <div class="player" id="pTop"></div>
@@ -431,7 +459,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   </div>
 </div></div>
 
-<script>window.SA_VERSION="dc9c95da";window.SA_BUILT="29.11.2026 05:54";if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="25ac08d4";window.SA_BUILT="01.12.2026 04:22";if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -1007,6 +1035,352 @@ const Explain = (() => {
   return { lineMotif, label, bestText, explain, pvGain, forkTargets, attacksFrom };
 })();
 if (typeof module !== 'undefined') module.exports = Explain;
+</script>
+<script>// Deeper analysis ("Dein Spiel"): causes of mistakes, key points of a game, playing style.
+// Works only on parsed games + the compact per-move profile (pf, see buildProfile in app.js),
+// so it runs for every archived game (also when the raw engine data was dropped) and can be tested in Node.
+const Insights = (() => {
+  const C = typeof Chess !== 'undefined' ? Chess : require('./chess.js');
+  const A = typeof Analysis !== 'undefined' ? Analysis : require('./analysis.js');
+  const E = typeof Explain !== 'undefined' ? Explain : require('./explain.js');
+  const VAL = C.VAL;
+  const ERR = ['inaccuracy', 'mistake', 'blunder', 'miss'];
+  const ACC = { p: 'deinen Bauern', n: 'deinen Springer', b: 'deinen Läufer', r: 'deinen Turm', q: 'deine Dame', k: 'deinen König' };
+  const ACC3 = { p: 'den Bauern', n: 'den Springer', b: 'den Läufer', r: 'den Turm', q: 'die Dame', k: 'den König' };
+  const type = x => x.toLowerCase();
+  const colorOf = x => (x === x.toUpperCase() ? 'w' : 'b');
+  const other = c => (c === 'w' ? 'b' : 'w');
+
+  // Causes of a mistake (order = display order). `train` = matching label of the training tasks.
+  const CAUSES = {
+    hung:       { label: 'Figur eingestellt',   short: 'Figur eingestellt', desc: 'Dein Zug hat eine Figur ungeschützt gelassen oder in eine einfache Taktik (Gabel, Schlagabtausch) gestellt.', train: ['Figur nicht einstellen'] },
+    threat:     { label: 'Drohung übersehen',   short: 'Drohung übersehen', desc: 'Der Gegner drohte schon vor deinem Zug etwas – dein Zug hat die Drohung nicht abgewehrt.', train: ['Drohung abwehren'] },
+    mate:       { label: 'Matt übersehen',      short: 'Matt übersehen',    desc: 'Nach deinem Zug konnte der Gegner Matt setzen oder ein Matt erzwingen.', train: ['Matt verhindern'] },
+    calc:       { label: 'Rechenfehler',        short: 'Rechenfehler',      desc: 'Die Widerlegung zeigt sich erst nach mehreren Zügen – eine längere Variante wurde falsch berechnet.', train: [] },
+    missed:     { label: 'Chance verpasst',     short: 'Chance verpasst',   desc: 'Du hattest eine Taktik (Matt oder Materialgewinn) oder hättest einen Fehler deines Gegners bestrafen können, hast die Chance aber nicht genutzt.', train: ['Gabel', 'Ungedeckte Figur', 'Materialgewinn', 'Kombination', 'Zurückschlagen', 'Matt in'] },
+    positional: { label: 'Stellungsfehler',     short: 'Stellungsfehler',   desc: 'Kein direkter Figurenverlust – der Zug war strategisch schwächer (Figurenstellung, Bauernstruktur, Königssicherheit, Tempo).', train: [] },
+  };
+  const CAUSE_ORDER = ['hung', 'threat', 'mate', 'calc', 'missed', 'positional'];
+
+  const pvOf = s => (s ? s.split(' ').filter(Boolean) : []);
+  const byUci = (p, u) => C.legal(p).find(m => C.uci(m) === u) || null;
+  function material(p, side) { let s = 0; for (const x of p.b) if (x && colorOf(x) === side) s += VAL[type(x)]; return s; }
+  const balance = (p, side) => material(p, side) - material(p, other(side));
+
+  // First ply index in the line at which the side to move has won >= 2 points (or -1).
+  function gainPly(fen, pv, maxPlies = 8) {
+    let p = C.parseFen(fen);
+    const me = p.turn, start = balance(p, me);
+    for (let i = 0; i < Math.min(pv.length, maxPlies); i++) {
+      const m = byUci(p, pv[i]); if (!m) break;
+      p = C.make(p, m);
+      // count only after the opponent had the chance to recapture (odd plies = after own move)
+      if (i % 2 === 1 || i === pv.length - 1) { if (balance(p, me) - start >= 2) return i; }
+    }
+    return -1;
+  }
+  // Would the opponent's punishing move already have worked before our move (null-move test)?
+  function threatBefore(fenBefore, pv, mate) {
+    const p = C.parseFen(fenBefore);
+    if (C.inCheck(p)) return false;
+    const parts = fenBefore.split(' ');
+    parts[1] = other(parts[1]); parts[3] = '-';
+    let q;
+    try { q = C.parseFen(parts.join(' ')); } catch (e) { return false; }
+    const m = byUci(q, pv[0]); if (!m) return false;
+    if (mate) { const r = C.make(q, m); return C.status(r) === 'mate' || E.pvGain(C.toFen(q), pv, 6) >= 3 || (pv.length > 1 && !!byUci(r, pv[1])); }
+    return E.pvGain(C.toFen(q), pv, 6) >= 2;
+  }
+
+  // Cause of one move. a = { fen (before), fenAfter, best: {pv, mate}, ref: {pv, mate} (opponent's best reply line), type }
+  function causeOf(a) {
+    if (!ERR.includes(a.type)) return null;
+    let ref = { kind: null, gain: 0 }, best = { kind: null, gain: 0 };
+    try { if (a.ref && a.ref.pv.length) ref = E.lineMotif(a.fenAfter, a.ref); } catch (e) { /* ignore */ }
+    try { if (a.best && a.best.pv.length) best = E.lineMotif(a.fen, a.best); } catch (e) { /* ignore */ }
+    const out = { cause: 'positional', ref, best };
+    if (ref.kind === 'mate') { out.cause = 'mate'; return out; }
+    if (ref.kind && ref.gain >= 2) {
+      const gp = gainPly(a.fenAfter, a.ref.pv);
+      if (gp >= 3) out.cause = 'calc';
+      else if (threatBefore(a.fen, a.ref.pv, false)) out.cause = 'threat';
+      else out.cause = 'hung';
+      return out;
+    }
+    if (best.kind === 'mate' || (best.kind && best.gain >= 2) || a.type === 'miss') { out.cause = 'missed'; return out; }
+    return out;
+  }
+
+  // ---------- per game ----------
+  function initialTime(h, k) {
+    const tc = (h && h.TimeControl) || '';
+    const m = tc.match(/^(\d+)(?:\+(\d+))?/);
+    if (m && +m[1] > 0) return +m[1];
+    const first = (k || []).find(x => x != null);
+    return first || null;
+  }
+  function phaseOf(fen, ply) {
+    const p = C.parseFen(fen);
+    let minor = 0, queens = 0;
+    for (const x of p.b) if (x) { const t = type(x); if (t === 'q') queens++; if ('nbrq'.includes(t)) minor += VAL[t]; }
+    if (minor <= 13 || (queens === 0 && minor <= 20)) return 'end';
+    if (ply < 20) return 'open';
+    return 'mid';
+  }
+
+  // Facts of one analysed game. g = { id, moves, pos, pf, h, me }
+  function gameFacts(g) {
+    const pf = g.pf, n = g.moves.length;
+    if (!pf || !pf.e || !pf.c) return null;
+    const init = initialTime(g.h, pf.k);
+    const lowTime = init ? Math.max(15, Math.min(60, init * 0.1)) : null;
+    const moves = [];
+    for (let i = 0; i < n; i++) {
+      const side = g.pos[i].split(' ')[1];
+      const type = pf.c[i];
+      const loss = pf.x[i] == null ? 0 : pf.x[i] / 1000;
+      const mv = { i, side, type, loss, san: g.moves[i].san, uci: g.moves[i].uci, clk: pf.k ? pf.k[i] : null, phase: phaseOf(g.pos[i], i) };
+      const prevClk = i >= 2 && pf.k ? pf.k[i - 2] : init;
+      if (mv.clk != null && prevClk != null) mv.spent = Math.max(0, prevClk - mv.clk);
+      mv.lowTime = lowTime != null && mv.clk != null && mv.clk + (mv.spent || 0) < lowTime;
+      if (ERR.includes(type) && loss >= 0.02) {
+        const r = causeOf({ fen: g.pos[i], fenAfter: g.pos[i + 1], type,
+          best: { pv: pvOf(pf.p[i]), mate: pf.m[i] }, ref: { pv: pvOf(pf.p[i + 1]), mate: pf.m[i + 1] } });
+        if (r) Object.assign(mv, r);
+      }
+      moves.push(mv);
+    }
+    return { id: g.id, me: g.me, h: g.h, res: (g.h && g.h.Result) || '*', moves, e: pf.e, m: pf.m, lowTime, init, n };
+  }
+
+  // ---------- key points of one game (review "Das Wichtigste") ----------
+  const pawns = cp => (cp >= 0 ? '+' : '−') + (Math.abs(cp) / 100).toFixed(1).replace('.', ',');
+  const moveNo = (i, side) => `${Math.floor(i / 2) + 1}${side === 'w' ? '.' : '…'}`;
+  function stateText(cpMine) {
+    const a = Math.abs(cpMine);
+    if (a < 80) return 'ausgeglichen';
+    if (a < 250) return cpMine > 0 ? 'leicht besser für dich' : 'leicht schlechter für dich';
+    return cpMine > 0 ? 'klar besser für dich' : 'klar schlechter für dich';
+  }
+  function stateText3(cpW) {
+    const a = Math.abs(cpW);
+    if (a < 80) return 'ausgeglichen';
+    return (cpW > 0 ? 'Weiß' : 'Schwarz') + (a < 250 ? ' stand leicht besser' : ' stand klar besser');
+  }
+  // What the other side could do after the move. who: 'opp' (dein Gegner → deine Figur), 'you' (du → seine Figur), 'w'/'b' (neutral)
+  function punishText(mv, who) {
+    const r = mv.ref || {};
+    const F = {
+      opp: { s: 'dein Gegner', konnte: 'konnte dein Gegner', hatte: 'hatte dein Gegner', setzt: 'setzt dein Gegner', gew: 'gewinnt dein Gegner', acc: ACC },
+      you: { s: 'du', konnte: 'konntest du', hatte: 'hattest du', setzt: 'setzt du', gew: 'gewinnst du', acc: { p: 'seinen Bauern', n: 'seinen Springer', b: 'seinen Läufer', r: 'seinen Turm', q: 'seine Dame', k: 'seinen König' } },
+    };
+    const nm = who === 'w' ? 'Weiß' : who === 'b' ? 'Schwarz' : null;
+    const f = F[who] || { konnte: 'konnte ' + nm, hatte: 'hatte ' + nm, setzt: 'setzt ' + nm, gew: 'gewinnt ' + nm, acc: ACC3 };
+    if (r.kind === 'mate') return r.n === 1 ? `danach ${f.setzt} mit ${r.san} matt` : `danach ${f.hatte} Matt in ${r.n || '?'} (${r.san})`;
+    if (r.kind === 'hanging' && r.piece) return `danach ${f.konnte} mit ${r.san} ${f.acc[r.piece]} schlagen`;
+    if (r.kind === 'fork') return `danach ${f.gew} mit der Gabel ${r.san} Material`;
+    if (r.kind === 'trade' && r.piece) return `danach ${f.gew} mit ${r.san} ${f.acc[r.piece]}`;
+    if (r.kind) return `danach ${f.gew} mit ${r.san} Material`;
+    return '';
+  }
+  const causeWord = c => (c ? CAUSES[c].label : '');
+
+  // → [{ text, ply, kind, w }] (max 3, most important first). me = 'w' | 'b' | null
+  function keyPoints(f) {
+    if (!f) return [];
+    const me = f.me, du = !!me;
+    const out = [];
+    const sideName = s => (s === 'w' ? 'Weiß' : 'Schwarz');
+    const winner = f.res === '1-0' ? 'w' : f.res === '0-1' ? 'b' : null;
+    const draw = f.res === '1/2-1/2';
+    const sgn = s => (s === 'w' ? 1 : -1);
+    const evalAt = i => { const v = f.e[i]; return v == null ? 0 : Math.max(-2000, Math.min(2000, v)); };
+    const mvs = f.moves;
+    const errs = s => mvs.filter(m => m.side === s && m.cause && m.loss >= 0.08);
+
+    // 1) turning point: biggest loss of the loser while the game was not lost yet
+    const loser = winner ? other(winner) : null;
+    if (loser) {
+      const cand = mvs.filter(m => m.side === loser && m.loss >= 0.15 && sgn(loser) * evalAt(m.i) > -250);
+      cand.sort((a, b) => b.loss - a.loss);
+      const t = cand[0];
+      if (t) {
+        const before = sgn(me || loser) * evalAt(t.i);
+        const st = du ? stateText(before) : stateText3(evalAt(t.i));
+        const lbl = `${moveNo(t.i, t.side)} ${t.san}`;
+        const how = A.CLASSES[t.type] ? A.CLASSES[t.type].label : '';
+        let text;
+        if (du && loser === me) {
+          let pun = punishText(t, 'opp');
+          if (!pun && t.best && t.best.san) pun = `besser war ${t.best.san}`;
+          text = `Entscheidend war ${lbl} (${causeWord(t.cause) || how})${pun ? ' – ' + pun : ''}. Bis dahin war die Partie ${st}.`;
+        } else if (du) {
+          const pun = punishText(t, 'you');
+          const was = before <= -250 ? `Bis dahin standest du klar schlechter (${pawns(before)}).` : `Bis dahin war die Partie ${st}.`;
+          const noun = { blunder: 'einem Patzer', mistake: 'einem Fehler', miss: 'einer verpassten Chance', inaccuracy: 'einer Ungenauigkeit' }[t.type] || 'einem Fehler';
+          text = `Die Wende kam mit ${lbl}, ${noun} deines Gegners${pun ? ': ' + pun : ''}. ${was}`;
+        } else {
+          const pun = punishText(t, winner);
+          text = `Entscheidend war ${lbl} von ${sideName(t.side)} (${causeWord(t.cause) || how})${pun ? ' – ' + pun : ''}. Bis dahin: ${st}.`;
+        }
+        out.push({ text, ply: t.i + 1, kind: 'turn', w: 100, before });
+        // did the winner convert cleanly?
+        if (du && winner === me) {
+          const later = mvs.filter(m => m.side === me && m.i > t.i && m.loss >= 0.15);
+          if (!later.length) out.push({ text: 'Danach hast du den Vorteil ohne groben Fehler verwertet.', ply: null, kind: 'convert', w: 45 });
+        }
+      }
+    }
+    // 2) comeback / thrown advantage (from the user's view)
+    if (me) {
+      let lo = { v: 1e9, i: 0 }, hi = { v: -1e9, i: 0 };
+      for (let i = 0; i < f.e.length; i++) { const v = sgn(me) * evalAt(i); if (v < lo.v) lo = { v, i }; if (v > hi.v) hi = { v, i }; }
+      const turn = out.find(o => o.kind === 'turn');
+      if ((winner === me || draw) && lo.v <= -300 && !(turn && turn.before <= -250)) out.push({ text: `Du lagst bei Zug ${Math.floor(lo.i / 2) + 1} klar hinten (${pawns(lo.v)}) und hast trotzdem ${winner === me ? 'gewonnen' : 'ein Remis geholt'}.`, ply: lo.i, kind: 'comeback', w: 85 });
+      if ((loser === me || draw) && hi.v >= 300) out.push({ text: `Bei Zug ${Math.floor(hi.i / 2) + 1} standest du klar besser (${pawns(hi.v)}) – den Vorteil hast du nicht verwertet.`, ply: hi.i, kind: 'thrown', w: 80 });
+    }
+    // 3) biggest missed chance of the user (or both sides when unknown)
+    const sides = me ? [me] : ['w', 'b'];
+    for (const s of sides) {
+      const miss = mvs.filter(m => m.side === s && m.cause === 'missed' && m.loss >= 0.1 && m.best && m.best.san).sort((a, b) => b.loss - a.loss)[0];
+      if (miss && !out.some(o => o.ply === miss.i + 1)) {
+        const who = me ? 'hast du eine Chance verpasst' : `hat ${sideName(s)} eine Chance verpasst`;
+        const bt = miss.best.kind ? E.bestText(miss.best) : `Besser war ${miss.best.san}.`;
+        out.push({ text: `Bei ${moveNo(miss.i, s)} ${miss.san} ${who}: ${bt}`, ply: miss.i + 1, kind: 'missed', w: 60 + 40 * Math.min(1, miss.loss) });
+      }
+    }
+    // 4) time trouble
+    if (me) {
+      const own = errs(me);
+      const tt = own.filter(m => m.lowTime);
+      if (tt.length >= 2 || (tt.length && own.length && tt.length / own.length >= 0.5 && tt.some(m => m.loss >= 0.15)))
+        out.push({ text: `${tt.length} von ${own.length} deiner Fehler kamen in Zeitnot (unter ${Math.round(f.lowTime)} s Restzeit).`, ply: tt[0].i + 1, kind: 'time', w: 65 });
+    }
+    // 5) phases / clean game
+    if (me) {
+      const own = errs(me);
+      const big = own.filter(m => ['mistake', 'blunder', 'miss'].includes(m.type));
+      if (!big.length && mvs.filter(m => m.side === me).length >= 10) out.push({ text: 'Keine groben Fehler – eine saubere Partie von dir.', ply: null, kind: 'clean', w: 55 });
+      else if (own.length >= 2) {
+        const by = { open: 0, mid: 0, end: 0 };
+        own.forEach(m => { by[m.phase] += m.loss; });
+        const PH = { open: 'in der Eröffnung', mid: 'im Mittelspiel', end: 'im Endspiel' };
+        const top = Object.keys(by).sort((a, b) => by[b] - by[a])[0];
+        const tot = by.open + by.mid + by.end;
+        if (tot > 0 && by[top] / tot >= 0.6) {
+          const cause = {};
+          own.filter(m => m.phase === top).forEach(m => { cause[m.cause] = (cause[m.cause] || 0) + m.loss; });
+          const c = Object.keys(cause).sort((a, b) => cause[b] - cause[a])[0];
+          out.push({ text: `Die meisten Punkte hast du ${PH[top]} verloren${c ? ', vor allem durch „' + CAUSES[c].label + '“' : ''}.`, ply: null, kind: 'phase', w: 40 });
+        }
+      }
+    }
+    out.sort((a, b) => b.w - a.w);
+    return out.slice(0, 3);
+  }
+
+  // ---------- aggregate: causes over many games ----------
+  // facts = [gameFacts] (only games with known own colour). → { games, errors, lost, byCause: {c: {n, lost, ex: [...] }}, time, phases }
+  function causeStats(facts) {
+    const byCause = {}; CAUSE_ORDER.forEach(c => { byCause[c] = { n: 0, lost: 0, ex: [] }; });
+    const phases = { open: 0, mid: 0, end: 0 };
+    let errors = 0, lost = 0, ttErr = 0, ttLost = 0, withClock = 0, ownMoves = 0;
+    for (const f of facts) {
+      if (!f.me) continue;
+      const own = f.moves.filter(m => m.side === f.me);
+      ownMoves += own.length;
+      if (own.some(m => m.clk != null)) withClock++;
+      for (const m of own) {
+        if (!m.cause || m.loss < 0.05) continue;
+        errors++; lost += m.loss;
+        const b = byCause[m.cause];
+        b.n++; b.lost += m.loss;
+        b.ex.push({ id: f.id, ply: m.i, san: m.san, side: m.side, loss: m.loss, h: f.h, type: m.type });
+        phases[m.phase] += m.loss;
+        if (m.lowTime) { ttErr++; ttLost += m.loss; }
+      }
+    }
+    CAUSE_ORDER.forEach(c => byCause[c].ex.sort((a, b) => b.loss - a.loss));
+    return { games: facts.filter(f => f.me).length, errors, lost, byCause, phases, ownMoves, time: { games: withClock, errors: ttErr, lost: ttLost } };
+  }
+
+  // ---------- playing style ----------
+  // Raw style features of one side in one game (from moves + positions only).
+  function styleOf(g, side) {
+    const s = { moves: 0, attack: 0, checks: 0, caps: 0, sac: 0, castlePly: null, queenOff: null, end: false, pawnMoves: 0, spent: [], err: 0 };
+    let p = C.parseFen(g.pos[0]);
+    for (let i = 0; i < g.moves.length; i++) {
+      const m = g.moves[i], mine = g.pos[i].split(' ')[1] === side;
+      const after = C.parseFen(g.pos[i + 1]);
+      if (mine) {
+        s.moves++;
+        const t = type(m.piece);
+        const r = m.to >> 3; // 0 = rank 8
+        if (t !== 'k' && ((side === 'w' && r <= 3) || (side === 'b' && r >= 4))) s.attack++;
+        if (/[+#]/.test(m.san)) s.checks++;
+        if (m.captured) s.caps++;
+        if (t === 'p') s.pawnMoves++;
+        if (/^O-O/.test(m.san) && s.castlePly == null) s.castlePly = i;
+        const c = g.pf && g.pf.c ? g.pf.c[i] : null;
+        if (c && !['mistake', 'blunder', 'miss'].includes(c)) { try { if (A.isSacrifice(m, g.pos[i + 1])) s.sac++; } catch (e) { /* ignore */ } }
+        if (c && ['mistake', 'blunder', 'miss'].includes(c)) s.err++;
+        if (g.pf && g.pf.k && g.pf.k[i] != null) { const prev = i >= 2 ? g.pf.k[i - 2] : null; if (prev != null) s.spent.push(Math.max(0, prev - g.pf.k[i])); }
+      }
+      if (s.queenOff == null && !after.b.some(x => x === 'Q') && !after.b.some(x => x === 'q')) s.queenOff = i;
+      p = after;
+    }
+    s.end = phaseOf(g.pos[g.pos.length - 1], g.moves.length) === 'end';
+    return s;
+  }
+  const PLAYERS = [
+    { name: 'Michail Tal', era: 'Weltmeister 1960', known: 'berühmt für kühne Angriffe und Opfer, die Gegner vor schwere Rechenaufgaben stellen', v: { attack: 2, sac: 2.5, simplify: -1.5, safety: -1 } },
+    { name: 'Garri Kasparow', era: 'Weltmeister 1985–2000', known: 'bekannt für dynamisches Spiel mit viel Initiative und scharfer Eröffnungsvorbereitung', v: { attack: 1.8, sac: 1, simplify: -1, safety: 0.5 } },
+    { name: 'Bobby Fischer', era: 'Weltmeister 1972', known: 'bekannt für klares, aktives Figurenspiel und gnadenlose Konsequenz', v: { attack: 1, sac: 0, simplify: 0.3, safety: 1 } },
+    { name: 'Magnus Carlsen', era: 'Weltmeister 2013–2023', known: 'bekannt als Universalspieler, der kleine Vorteile bis ins Endspiel zieht und dort verwertet', v: { attack: 0, sac: 0, simplify: 1.2, safety: 0.5 } },
+    { name: 'José Raúl Capablanca', era: 'Weltmeister 1921–1927', known: 'bekannt für einfaches, klares Spiel, frühe Vereinfachung und meisterhafte Endspiele', v: { attack: -0.5, sac: -0.5, simplify: 2, safety: 0.8 } },
+    { name: 'Anatoli Karpow', era: 'Weltmeister 1975–1985', known: 'bekannt für positionelles Würgen: wenig Risiko, langsam die Stellung verbessern', v: { attack: -0.5, sac: -1, simplify: 0.5, safety: 1.5 } },
+    { name: 'Tigran Petrosjan', era: 'Weltmeister 1963–1969', known: 'bekannt für Vorbeugung und Sicherheit – er verhinderte Pläne, bevor sie entstanden', v: { attack: -1.5, sac: -0.5, simplify: 0.3, safety: 2 } },
+  ];
+  // Style summary for the user vs. his opponents (same games = same level).
+  // games = [{ pos, moves, pf, me }] → null if too few games
+  function styleStats(games, minGames = 15) {
+    const gs = games.filter(g => g.me);
+    if (gs.length < minGames) return { enough: false, games: gs.length, need: minGames };
+    const agg = side => ({ moves: 0, attack: 0, checks: 0, caps: 0, sac: 0, castled: 0, castleEarly: 0, queenEarly: 0, end: 0, spent: [], games: 0 });
+    const me = agg(), op = agg();
+    for (const g of gs) {
+      for (const [who, side] of [[me, g.me], [op, other(g.me)]]) {
+        let s; try { s = styleOf(g, side); } catch (e) { continue; }
+        who.games++; who.moves += s.moves; who.attack += s.attack; who.checks += s.checks; who.caps += s.caps; who.sac += s.sac;
+        if (s.castlePly != null) { who.castled++; if (s.castlePly < 24) who.castleEarly++; }
+        if (who === me) { if (s.queenOff != null && s.queenOff < 40) me.queenEarly++; if (s.end) me.end++; }
+        who.spent.push(...s.spent);
+      }
+    }
+    const rate = (a, b) => (b ? a / b : 0);
+    const rel = (x, y) => (y > 0 ? x / y - 1 : 0); // +0.2 = 20 % more than the opponents
+    const mine = { attack: rate(me.attack + me.checks, me.moves), caps: rate(me.caps, me.moves), sac: rate(me.sac, me.games), castle: rate(me.castleEarly, me.games), queenEarly: rate(me.queenEarly, gs.length), end: rate(me.end, gs.length) };
+    const theirs = { attack: rate(op.attack + op.checks, op.moves), caps: rate(op.caps, op.moves), sac: rate(op.sac, op.games), castle: rate(op.castleEarly, op.games) };
+    const med = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
+    const tMe = med(me.spent), tOp = med(op.spent);
+    // dimension scores (rough z-like values: 0 = like your opponents)
+    const dim = {
+      attack: Math.max(-2.5, Math.min(2.5, rel(mine.attack, theirs.attack) * 6)),
+      sac: Math.max(-2.5, Math.min(2.5, (mine.sac - theirs.sac) * 8)),
+      simplify: Math.max(-2.5, Math.min(2.5, (mine.queenEarly - 0.35) * 4 + (mine.end - 0.3) * 3)),
+      safety: Math.max(-2.5, Math.min(2.5, (mine.castle - theirs.castle) * 4)),
+    };
+    let bestP = null, bestD = 1e9;
+    for (const pl of PLAYERS) {
+      const d = Object.keys(dim).reduce((s, k) => s + (dim[k] - pl.v[k]) ** 2, 0);
+      if (d < bestD) { bestD = d; bestP = pl; }
+    }
+    return { enough: true, games: gs.length, mine, theirs, dim, time: { me: tMe, opp: tOp }, player: bestP };
+  }
+
+  return { CAUSES, CAUSE_ORDER, causeOf, gameFacts, keyPoints, causeStats, styleStats, styleOf, phaseOf, threatBefore, gainPly };
+})();
+if (typeof module !== 'undefined') module.exports = Insights;
 </script>
 <script>// Spoken German chess moves → legal moves ("Springer d4", "Läufer schlägt e5", "e4", "kurze Rochade", "b d2" …).
 // The recogniser often mishears letters/numbers ("die vier", "D4", "de 4"), so the text is normalised and then
@@ -1619,7 +1993,7 @@ const gamePly = () => (variation ? variation.base : ply);
 //   hid = removed from „Gespeicherte Analysen“ (ev deleted), st/pf stay for training and statistics
 // Records only disappear with „Archiv endgültig löschen“ (settings → Daten). Fallback without IndexedDB:
 // localStorage key sa_games (old format, smaller limits).
-const EV_KEEP = { idb: 300, ls: 25 }, REC_KEEP_LS = 150;
+const EV_KEEP = { idb: 100, ls: 25 }, REC_KEEP = { idb: 2000, ls: 150 };
 let gamesCache = [];
 function storedGames() { return gamesCache; }
 const visibleGames = () => gamesCache.filter(g => !g.hid);
@@ -1667,7 +2041,7 @@ const Store = {
     localStorage.removeItem('sa_games'); return Promise.resolve();
   },
   saveLs() {
-    while (gamesCache.length > REC_KEEP_LS) gamesCache.pop();
+    while (gamesCache.length > REC_KEEP.ls) gamesCache.pop();
     if (LS.set('sa_games', gamesCache)) return;
     // quota: drop raw engine data, oldest first, until it fits
     for (let i = gamesCache.length - 1; i >= 0; i--) {
@@ -1695,6 +2069,7 @@ function saveGame() {
   // keep raw engine data only for the newest games; older ones keep stats + profile
   let n = 0;
   for (const g of gamesCache) if (g.ev && ++n > EV_KEEP[Store.mode]) { g.ev = null; if (Store.mode === 'idb') Store.put(g); }
+  if (Store.mode === 'idb') while (gamesCache.length > REC_KEEP.idb) Store.del(gamesCache.pop().id);
   if (Store.mode === 'ls') Store.saveLs();
 }
 // Remove from „Gespeicherte Analysen“: raw engine data goes, statistics, tasks and profile stay.
@@ -2171,7 +2546,14 @@ function renderFeedback() {
     showBest = true;
   }
   const why = c.type === 'book' ? '' : moveWhy(positions[p - 1], m.uci, c, evals[p - 1], e1);
-  card.innerHTML = `<div class="fb">${badge(c.type)}<div style="min-width:0"><div class="t" style="color:${info.color}">${esc(m.san)} ${info.phrase}</div>${sub ? `<div class="s">${sub}</div>` : ''}${why ? `<div class="fbwhy">${esc(why)}</div>` : ''}${showBest ? '<button class="linkbtn" id="bShowBest">Besten Zug ansehen →</button>' : ''}</div>${sc ? `<span class="ev ${e1.lines[0].cpw < 0 ? 'neg' : ''}">${sc}</span>` : ''}</div>`;
+  let cause = null;
+  if (c.loss >= 0.02 && evals[p - 1] && e1) {
+    try {
+      const l0 = evals[p - 1].lines[0], r0 = e1.lines[0];
+      cause = Insights.causeOf({ fen: positions[p - 1], fenAfter: positions[p], type: c.type, best: l0 && { pv: l0.pv || [], mate: l0.mate }, ref: r0 && { pv: r0.pv || [], mate: r0.mate } });
+    } catch (e) { cause = null; }
+  }
+  card.innerHTML = `<div class="fb">${badge(c.type)}<div style="min-width:0"><div class="t" style="color:${info.color}">${esc(m.san)} ${info.phrase}</div>${cause ? `<div class="fbcause">Ursache: ${esc(Insights.CAUSES[cause.cause].label)}</div>` : ''}${sub ? `<div class="s">${sub}</div>` : ''}${why ? `<div class="fbwhy">${esc(why)}</div>` : ''}${showBest ? '<button class="linkbtn" id="bShowBest">Besten Zug ansehen →</button>' : ''}</div>${sc ? `<span class="ev ${e1.lines[0].cpw < 0 ? 'neg' : ''}">${sc}</span>` : ''}</div>`;
   const b = $('bShowBest');
   if (b) b.onclick = () => {
     const ev0 = evals[p - 1];
@@ -3356,6 +3738,7 @@ function renderReview() {
   };
   const opn = openingName();
   const resText = resultText(h, positions[positions.length - 1]);
+  const kp = currentKeyPoints();
   el.innerHTML = `
     <div class="card rv">
       <div class="rvhead">${esc(resText)}${opn ? `<br><span>${esc(opn)}</span>` : ''}</div>
@@ -3368,6 +3751,7 @@ function renderReview() {
       <div class="rvsep"></div>
       <div class="rvrow"><span class="rvl">Spielstärke</span><span class="rvbox w">${rw == null ? '–' : rw}</span><span class="rvbox b">${rb == null ? '–' : rb}</span></div>
     </div>
+    ${kp.length ? `<div class="card rv rvkey"><h3>Das Wichtigste</h3>${kp.map(k => `<div class="kp"${k.ply != null ? ` data-ply="${k.ply}"` : ''}>${esc(k.text)}${k.ply != null ? '<span class="kpgo">›</span>' : ''}</div>`).join('')}</div>` : ''}
     <div class="card rv"><h3>Züge</h3><div class="moves rvmoves" id="rvMoves">${movesGridHtml(-1)}</div></div>
     <div class="rvfoot"><button class="primary rvstart" id="rvStart">Partieanalyse starten</button></div>`;
 }
@@ -3453,6 +3837,144 @@ function renderOpenings() {
       : `<div class="hint">Keine Partien mit ${openColor === 'w' ? 'Weiß' : 'Schwarz'} geladen.</div>`);
 }
 $('openCard').onclick = e => { const b = e.target.closest('[data-oc]'); if (b) { openColor = b.dataset.oc; renderOpenings(); } };
+
+// ---------- deeper analysis „Dein Spiel“ (src/insights.js) ----------
+const INS_CAUSE_GAMES = 50, INS_STYLE_GAMES = 100, INS_MIN_GAMES = 5;
+const factsMemo = new Map();
+// Parsed game + facts of an archived record (memoised per profile version)
+function recFacts(rec) {
+  if (!rec || !rec.pf || !rec.pf.e || !rec.pgn) return null;
+  const key = rec.id + '|' + (rec.pf.at || 0);
+  if (factsMemo.has(key)) return factsMemo.get(key);
+  let r = null;
+  try {
+    const g = C.parsePgn(rec.pgn);
+    const pos = [g.startFen, ...g.moves.map(m => m.fenAfter)];
+    if (rec.pf.e.length === pos.length) {
+      const me = (rec.st && rec.st.me) || myColor(rec.h);
+      const gm = { id: rec.id, moves: g.moves, pos, pf: rec.pf, h: rec.h || g.headers, me };
+      r = { gm, f: Insights.gameFacts(gm), t: gameTime(rec) };
+    }
+  } catch (e) { console.warn('facts', e); }
+  if (factsMemo.size > 3000) factsMemo.clear();
+  factsMemo.set(key, r);
+  return r;
+}
+// Own analysed games with profile, newest first
+function insGames(n) {
+  const out = [];
+  for (const rec of storedGames()) { const r = recFacts(rec); if (r && r.f && r.gm.me) out.push(r); }
+  out.sort((a, b) => b.t - a.t);
+  return out.slice(0, n);
+}
+const pct = (a, b) => (b > 0 ? Math.round(a / b * 100) : 0);
+// training tasks matching a cause
+function causeTaskFilter(c) {
+  const pre = (Insights.CAUSES[c] || {}).train || [];
+  return pre.length ? t => pre.some(p => String(t.mo || '').startsWith(p)) : null;
+}
+function renderInsightCard() {
+  const el = $('insCard');
+  const gs = insGames(INS_CAUSE_GAMES);
+  const anyAnalysed = storedGames().some(g => g.st && g.st.me);
+  if (!anyAnalysed) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  const head = `<div class="cardhead"><h3>Dein Spiel</h3><button class="linkbtn" id="bIns">Ansehen ›</button></div>`;
+  if (gs.length < INS_MIN_GAMES) {
+    el.innerHTML = head + `<div class="hint" style="margin:0">Noch ${INS_MIN_GAMES - gs.length} analysierte ${INS_MIN_GAMES - gs.length === 1 ? 'Partie' : 'Partien'} bis zur ersten Auswertung deiner Fehlerursachen.</div>`;
+    return;
+  }
+  const cs = Insights.causeStats(gs.map(r => r.f));
+  const top = Insights.CAUSE_ORDER.filter(c => cs.byCause[c].n).sort((a, b) => cs.byCause[b].lost - cs.byCause[a].lost)[0];
+  if (!top) { el.innerHTML = head + `<div class="hint" style="margin:0">Keine nennenswerten Fehler in deinen letzten ${gs.length} Partien.</div>`; return; }
+  const b = cs.byCause[top], flt = causeTaskFilter(top);
+  const nTasks = flt ? buildTasks().filter(flt).length : 0;
+  el.innerHTML = head + `<div class="trrow"><div><div class="sub">Deine größte Baustelle</div><b>${esc(Insights.CAUSES[top].label)}</b><div class="sub">${pct(b.lost, cs.lost)} % der verlorenen Punkte · ${b.n} Fehler in ${gs.length} Partien</div></div>${nTasks ? `<button class="primary" id="bInsTrain" data-cause="${top}">Üben</button>` : ''}</div>`;
+}
+$('insCard').onclick = e => {
+  const t = e.target.closest('#bInsTrain');
+  if (t) { startTraining(causeTaskFilter(t.dataset.cause)); return; }
+  if (e.target.closest('#bIns') || !e.target.closest('button')) showView('insights');
+};
+let insOpen = null;
+function insBar(p, col) { return `<span class="ibar"><i style="width:${Math.max(2, Math.min(100, p))}%;background:${col}"></i></span>`; }
+function renderInsights() {
+  const el = $('viewInsights');
+  const gs = insGames(INS_CAUSE_GAMES);
+  let h = `<div class="card"><h2 style="margin:0 0 4px">Dein Spiel</h2><div class="hint" style="margin:0">Auswertung deiner analysierten Partien. Jede Aussage nennt, auf wie vielen Partien sie beruht – mit mehr Partien wird sie genauer.</div></div>`;
+  if (gs.length < INS_MIN_GAMES) {
+    el.innerHTML = h + `<div class="card"><div class="hint" style="margin:0">Noch zu wenig Daten: ${gs.length} von mindestens ${INS_MIN_GAMES} analysierten eigenen Partien. Analysiere ein paar Partien aus „Zuletzt gespielt“ – dann erscheint hier die Auswertung.</div></div>`;
+    return;
+  }
+  const cs = Insights.causeStats(gs.map(r => r.f));
+  const COL = { hung: '#fa412d', threat: '#ff7769', mate: '#c33', calc: '#ffa459', missed: '#5c9ee6', positional: '#c9b458' };
+  // causes
+  h += `<div class="card"><div class="cardhead"><h3>Fehlerursachen</h3><span class="sub">letzte ${gs.length} Partien</span></div>`;
+  if (!cs.errors) h += `<div class="hint" style="margin:0">Keine nennenswerten Fehler gefunden.</div>`;
+  for (const c of Insights.CAUSE_ORDER) {
+    const b = cs.byCause[c]; if (!b.n) continue;
+    const p = pct(b.lost, cs.lost), open = insOpen === c, flt = causeTaskFilter(c);
+    const nTasks = flt ? buildTasks().filter(flt).length : 0;
+    h += `<div class="irow${open ? ' open' : ''}" data-ic="${c}"><span class="il">${esc(Insights.CAUSES[c].label)}</span>${insBar(p, COL[c])}<span class="ip">${p} %</span></div>`;
+    if (open) {
+      h += `<div class="idet"><div>${esc(Insights.CAUSES[c].desc)}</div><div class="sub">${b.n} Fehler · Beispiele aus deinen Partien:</div>` +
+        b.ex.slice(0, 5).map(x => `<button class="iex" data-gid="${esc(x.id)}" data-gply="${x.ply + 1}"><b>${Math.floor(x.ply / 2) + 1}${x.side === 'w' ? '.' : '…'} ${esc(x.san)}</b> gegen ${esc((x.side === 'w' ? x.h.Black : x.h.White) || '?')}<span class="sub"> · ${esc(A.CLASSES[x.type] ? A.CLASSES[x.type].label : '')}</span></button>`).join('') +
+        (nTasks ? `<button class="primary iexbtn" data-train="${c}">${nTasks} passende ${nTasks === 1 ? 'Aufgabe' : 'Aufgaben'} üben</button>` : '') + `</div>`;
+    }
+  }
+  h += `<div class="hint">Prozent = Anteil an den Gewinnchancen, die du durch Fehler verloren hast. Tippe auf eine Ursache für Erklärung und Beispiele.</div></div>`;
+  // phases
+  const ph = cs.phases, tot = ph.open + ph.mid + ph.end;
+  if (tot > 0) {
+    const PH = [['open', 'Eröffnung'], ['mid', 'Mittelspiel'], ['end', 'Endspiel']];
+    h += `<div class="card"><div class="cardhead"><h3>Spielphasen</h3><span class="sub">letzte ${gs.length} Partien</span></div>` +
+      PH.map(([k, l]) => `<div class="irow"><span class="il">${l}</span>${insBar(pct(ph[k], tot), '#81b64c')}<span class="ip">${pct(ph[k], tot)} %</span></div>`).join('') +
+      `<div class="hint">Wo deine Fehlerpunkte entstehen. Endspiel = wenig Figuren auf dem Brett.</div></div>`;
+  }
+  // time
+  if (cs.time.games >= INS_MIN_GAMES) {
+    const st = Insights.styleStats(gs.map(r => r.gm), 1);
+    h += `<div class="card"><div class="cardhead"><h3>Zeit</h3><span class="sub">${cs.time.games} Partien mit Uhrzeiten</span></div>
+      <div class="irow"><span class="il">Fehler in Zeitnot</span>${insBar(pct(cs.time.lost, cs.lost), '#ffa459')}<span class="ip">${pct(cs.time.lost, cs.lost)} %</span></div>
+      <div class="hint">${cs.time.errors} von ${cs.errors} Fehlern entstanden mit wenig Restzeit (unter 10 % der Bedenkzeit, mindestens 15 s).${st && st.time && st.time.me != null && st.time.opp != null ? ` Für einen Zug brauchst du im Mittel ${fmtSec(st.time.me)}, deine Gegner ${fmtSec(st.time.opp)}.` : ''}</div></div>`;
+  }
+  // style
+  const sg = insGames(INS_STYLE_GAMES);
+  const st = Insights.styleStats(sg.map(r => r.gm), 15);
+  h += `<div class="card"><div class="cardhead"><h3>Dein Spielstil</h3><span class="sub">${st.games} Partien</span></div>`;
+  if (!st.enough) h += `<div class="hint" style="margin:0">Ab ${st.need} analysierten Partien vergleicht die App deinen Stil mit deinen Gegnern und mit bekannten Weltmeistern (noch ${st.need - st.games}).</div>`;
+  else {
+    const D = [['attack', 'Angriffslust', 'Züge in die gegnerische Hälfte und Schachgebote'], ['sac', 'Opferbereitschaft', 'bewusste Opfer (kein Fehler)'], ['simplify', 'Vereinfachen', 'früher Damentausch, Partien bis ins Endspiel'], ['safety', 'Sicherheit', 'frühe Rochade']];
+    const word = v => (v >= 1.2 ? 'deutlich mehr' : v >= 0.4 ? 'etwas mehr' : v <= -1.2 ? 'deutlich weniger' : v <= -0.4 ? 'etwas weniger' : 'etwa gleich');
+    h += D.map(([k, l, d]) => `<div class="irow"><span class="il">${l}<small>${d}</small></span><span class="isc"><i style="left:${50 + st.dim[k] * 18}%"></i></span><span class="ip2">${word(st.dim[k])}</span></div>`).join('');
+    h += `<div class="hint" style="margin-top:4px">Vergleich mit deinen Gegnern aus denselben Partien (Mitte = wie deine Gegner).</div>`;
+    if (st.player) h += `<div class="istyle">Am ehesten erinnert dein Stil an <b>${esc(st.player.name)}</b> (${esc(st.player.era)}) – ${esc(st.player.known)}.</div><div class="hint">Grobe Einordnung nach Stilmerkmalen, keine Aussage über Spielstärke.</div>`;
+  }
+  h += `</div>`;
+  el.innerHTML = h;
+}
+const fmtSec = s => (s >= 60 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')} min` : `${Math.round(s)} s`);
+$('viewInsights').addEventListener('click', e => {
+  const tr = e.target.closest('[data-train]');
+  if (tr) { startTraining(causeTaskFilter(tr.dataset.train)); return; }
+  const ex = e.target.closest('[data-gid]');
+  if (ex) {
+    const rec = storedGames().find(g => g.id === ex.dataset.gid);
+    if (rec) { try { loadGame(C.parsePgn(rec.pgn), rec.pgn, rec); if (rec.ev) { showView('board'); goto(+ex.dataset.gply, false); } } catch (err) { showErr(err.message); } }
+    return;
+  }
+  const r = e.target.closest('[data-ic]');
+  if (r) { insOpen = insOpen === r.dataset.ic ? null : r.dataset.ic; renderInsights(); }
+});
+// Key points of the game on screen (review card „Das Wichtigste“)
+function currentKeyPoints() {
+  if (!game || game.free || !cls.length || evals.length !== positions.length || !evals.every(Boolean)) return [];
+  try {
+    const pf = buildProfile(game, positions, evals, cls, game.depth);
+    const me = myColor(game.headers) || guessMe(game.headers) || null;
+    return Insights.keyPoints(Insights.gameFacts({ id: game.id, moves: game.moves, pos: positions, pf, h: game.headers, me }));
+  } catch (e) { console.warn('keypoints', e); return []; }
+}
 
 // Accuracy trend over analysed games (own colour only)
 function gameTime(g) {
@@ -3664,6 +4186,7 @@ $('ratingSheet').addEventListener('click', e => { const b = e.target.closest('[d
 // ---------- training: learn from own mistakes ----------
 let trainTasks = [], trainIdx = 0, trainArrow = null, trainSt = null;
 const trainProg = () => LS.get('sa_train', {});
+const TASK_GAMES = 20, TASK_OPEN = 20;
 function buildTasks(includeSolved = false) {
   const prog = trainProg();
   const all = [];
@@ -3673,7 +4196,10 @@ function buildTasks(includeSolved = false) {
     for (const t of g.st.tr) all.push(Object.assign({ id: g.id + ':' + t.ply, color: g.st.me, h, gt: gameTime(g) }, t));
   }
   if (includeSolved) return all;
-  return all.filter(t => !(prog[t.id] && prog[t.id].ok)); // solved tasks leave the list
+  // only tasks from the last TASK_GAMES games (by game time), at most TASK_OPEN open ones, newest first
+  const recent = new Set(storedGames().filter(g => g.st && g.st.me).sort((a, b) => gameTime(b) - gameTime(a)).slice(0, TASK_GAMES).map(g => g.id));
+  return all.filter(t => recent.has(t.id.slice(0, t.id.lastIndexOf(':'))) && !(prog[t.id] && prog[t.id].ok))
+    .sort((a, b) => b.gt - a.gt || a.ply - b.ply).slice(0, TASK_OPEN);
 }
 function renderTrainHome() {
   const el = $('trainHome');
@@ -3688,8 +4214,9 @@ function renderTrainHome() {
     : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Hier landen nur Fehler mit echtem Lerneffekt: verpasste Taktiken und Matts, eingestellte Figuren und übersehene Drohungen.</div>`);
 }
 $('trainHome').onclick = e => { if (e.target.closest('#bTrain')) startTraining(); };
-function startTraining() {
+function startTraining(filter) {
   trainTasks = buildTasks();
+  if (filter) trainTasks = trainTasks.filter(filter);
   if (!trainTasks.length) return;
   openTask(0);
 }
@@ -3919,7 +4446,7 @@ function continueFromTask() {
   renderBoardAndInfo(); renderTrainCard();
 }
 
-function renderHomeExtras() { renderTiles(); renderTrend(); renderTrainHome(); renderOpenings(); }
+function renderHomeExtras() { renderTiles(); renderTrend(); renderInsightCard(); renderTrainHome(); renderOpenings(); }
 
 // ---------- views: start screen <-> board ----------
 let view = 'home';
@@ -3929,6 +4456,8 @@ function showView(v) {
   $('viewHome').style.display = v === 'home' ? '' : 'none';
   $('viewBoard').style.display = v === 'board' ? '' : 'none';
   $('viewReview').style.display = v === 'review' ? '' : 'none';
+  $('viewInsights').style.display = v === 'insights' ? '' : 'none';
+  if (v === 'insights') renderInsights();
   $('btnHome').style.display = v !== 'home' ? '' : 'none';
   $('bFlip').style.display = v === 'board' ? '' : 'none';
   $('btnReview').style.display = v === 'board' && game && !game.free && cls.some(Boolean) && !analyzing ? '' : 'none';
