@@ -118,7 +118,12 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Zug ≥ 0.30, **nicht** bei Schach (Ausweichen), Zurückschlagen, schon vorhandenem Matt oder sofortigem Matt. Brillant = altes Opfer-Kriterium
   (`isSacrifice`) ODER neue ungedeckte Figur (`unsafePieces` nach dem Zug > vorher; bester/fast bester Zug ≤ 0.02, nicht im Schach, keine
   Umwandlung, danach ≥ 0 cp, zweitbester Zug < +7). Kalibrierpartien: Abweichung Großartig je Seite 11 → 9, Brillant 3 → 2.
-  Für genauere Anpassung: chess.com-Zugnummern der !/!!-Züge vom Nutzer erfragen (Anzahl allein ist zu wenig). Gespeicherte Statistiken tragen `st.v = 7` (v7 = neue Großartig/Brillant-Regeln) (v3 gefilterte, v4 mehrzügige, v5 Aufgaben mit Vorzug `pre` und `bestCp`, v6 Theoriezüge = 100).
+  Für genauere Anpassung: chess.com-Zugnummern der !/!!-Züge vom Nutzer erfragen (Anzahl allein ist zu wenig). Nachkalibrierung 01.12.2026 abends mit 10 Lichess-Partien
+  (~1200 Lichess-Elo, PGN bei chess.com eingefügt; Daten `/home/claude/calib/dec`, Auswertung `dec/feat.js`, `dec/cmp.js`): Lichess-Wertung
+  wird um `EP.liOffset` = 400 gesenkt (Lichess-Zahlen liegen höher als chess.com; Genauigkeit RMSE dieser Partien 6,98 → 5,82, Bias −4,9 → −2,4),
+  `greatGap` 0.08 → 0.10 (Großartig neue Partien 19 → 14 bei chess.com 10), `missOpp` 0.10 → 0.12. Getestet, nicht übernommen: `bestRaw` 0.03,
+  Matt-Regel (`mateBl`/`mateMi`, aus), andere Grenzen/Steilheit. Bekannt: wir zählen weniger Patzer (23 vs. 44) und mehr „Gut“ als chess.com.
+  Gespeicherte Statistiken tragen `st.v = 8` (v8 = Nachkalibrierung 01.12.2026, v7 = neue Großartig/Brillant-Regeln) (v3 gefilterte, v4 mehrzügige, v5 Aufgaben mit Vorzug `pre` und `bestCp`, v6 Theoriezüge = 100).
   Nachkalibrierung 17.11.2026 mit 3 Lichess-Partien (PGN bei chess.com eingefügt): Genauigkeit RMSE chess.com-Partien
   5,6 → 5,1, Lichess-Partien 11,1 → 8,4. Arbeitsdaten/Notizen außerhalb des Repos (`/home/claude/calib`, `li/NOTES.md`).
 - „Gespeicherte Analysen“: einzelne löschen (✕) oder „Alle Analysen löschen“ (`#bDelAll`, rot, mit Rückfrage) – entfernt nur Engine-Daten, s. Archiv oben.

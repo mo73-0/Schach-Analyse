@@ -65,16 +65,19 @@ const Analysis = (() => {
     bestRaw: 0.02,                           // engine's top move only counts as "best" if it really keeps the evaluation
     brilTol: 0.05, brilMaxWin: 0.95, brilMinWin: 0.45,
     bril2Tol: 0.02, bril2Max2nd: 700,        // 2nd brilliant rule: new unsafe piece, best/nearly best, not winning anyway, not worse after
-    greatGap: 0.08, greatMinWin: 0.30,
-    missOpp: 0.10, missMin: 0.05,            // opponent just lost >= 0.10 and this move gives >= 0.05 back
+    greatGap: 0.10, greatMinWin: 0.30,
+    missOpp: 0.12, missMin: 0.05,            // opponent just lost >= 0.12 and this move gives >= 0.05 back
     accA: 16, accP: 0.7, accMin: -100,       // move accuracy = max(accMin, 100 - accA * (100*loss)^accP), book = 100, game accuracy = mean (clamped)
     bookExt: 10, bookLoss: 0.03,             // theory continues up to ply 10 while moves stay near-perfect
-    defaultElo: 1000,
+    defaultElo: 1000, liOffset: 400,
+    mateBl: 0, mateMi: 0,                    // allowing a forced mate in <= mateBl: blunder, <= mateMi: mistake (0 = off)
   };
   const ratingOf = (game, color) => {
     const h = game.headers || {};
     const v = parseInt(color === 'w' ? h.WhiteElo : h.BlackElo, 10);
-    return v > 0 ? v : EP.defaultElo;
+    if (!(v > 0)) return EP.defaultElo;
+    // Lichess ratings are higher than chess.com ratings for the same strength (calibrated 01.12.2026 on 10 Lichess games)
+    return /lichess\.org/.test(h.Site || '') ? Math.max(100, v - EP.liOffset) : v;
   };
   const expPts = (cp, rating) => {
     const k = EP.k * (rating + EP.r0) / (EP.base + EP.r0);
@@ -120,6 +123,17 @@ const Analysis = (() => {
     else if (loss < EP.tM) res.type = 'mistake';
     else res.type = 'blunder';
     if (prevCls && prevCls.loss >= EP.missOpp && loss >= EP.missMin && ['inaccuracy', 'mistake', 'blunder'].includes(res.type)) res.type = 'miss';
+    // Walking into a forced mate is at least a mistake (blunder for a short mate) even when the game was already lost
+    // (chess.com does this; expected points barely change there).
+    if (EP.mateBl) {
+      const lm = e1.lines[0].mate, against = lm != null && lm !== 0 && Math.sign(lm) === -sgn;
+      const before = l0.mate != null && l0.mate !== 0 && Math.sign(l0.mate) === -sgn;
+      if (against && !before) {
+        const n = Math.abs(lm), SEV = { best: 0, excellent: 0, good: 0, inaccuracy: 1, mistake: 2, miss: 2, blunder: 3 };
+        const want = n <= EP.mateBl ? 'blunder' : n <= EP.mateMi ? 'mistake' : null;
+        if (want && SEV[want] > (SEV[res.type] || 0)) { res.type = want; res.mateIn = n; }
+      }
+    }
     return res;
   }
 
