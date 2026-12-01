@@ -68,9 +68,11 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   dort auch Übersicht (`renderArchiveInfo`). Sicherung (Format 2) enthält `archive` (alle Datensätze); alte Sicherungen (Format 1, `sa_games`) werden beim Neustart migriert.
   Sicherung/Wiederherstellung als JSON-Datei unter Einstellungen → ganz unten „Daten“ (nicht eingeklappt, nur bewusst weit unten).
 - „Aus Fehlern lernen“ nimmt nur Aufgaben aus den letzten 20 eigenen Partien, höchstens 20 offene, neueste zuerst (`TASK_GAMES`, `TASK_OPEN`).
+  Schwerpunkt-Auswahl (Chips „Alle“ + je Fehlerursache mit Anzahl, `trainFocus` in `sa_trainfocus`, Zuordnung `taskCause` über `CAUSES[c].train`);
+  die größte Baustelle aus „Dein Spiel“ ist als „Schwerpunkt“ markiert (`topCause`).
 - **Tiefenanalyse „Dein Spiel“** (seit 01.12.2026, Stufe 1): Startkarte `#insCard` (größte Baustelle = Ursache mit dem größten Anteil
-  verlorener erwarteter Punkte + „Üben“ = Training gefiltert über `CAUSES[c].train`), Ansicht `#viewInsights` (`renderInsights`):
-  Fehlerursachen (letzte 50 Partien, Tipp → Erklärung, Beispiele öffnen die Partie am Zug, passende Aufgaben), Spielphasen, Zeit
+  verlorener erwarteter Punkte), Ansicht `#viewInsights` (`renderInsights`) – reines Statistik-/Erkenntnis-Werkzeug, **kein Üben dort**:
+  Fehlerursachen (letzte 50 Partien, Tipp → Erklärung, Beispiele öffnen die Partie am Zug), Spielphasen, Zeit
   (Zeitnot = Restzeit < 10 % der Bedenkzeit, min. 15 s), Spielstil (letzte 100 Partien, ab 15; Dimensionen Angriffslust/Opfer/
   Vereinfachen/Sicherheit relativ zu den Gegnern derselben Partien → nächster Archetyp, Hinweis „keine Aussage über Spielstärke“).
   Mindestens 5 eigene Partien. Ursachen: Matt übersehen, Figur eingestellt, Drohung übersehen (Nullzug-Test: Widerlegung ging schon
