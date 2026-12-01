@@ -79,7 +79,20 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   vor dem Zug), Rechenfehler (Materialgewinn erst ab Halbzug 4 der Widerlegung), Chance verpasst (eigene Taktik nicht gespielt
   oder Typ „Verpasst“), Stellungsfehler (Rest). Feedback-Karte zeigt „Ursache: …“. Übersicht zeigt „Das Wichtigste“ (1–3 Sätze aus
   `keyPoints`: Wendepunkt, Aufholjagd/verschenkter Vorteil, verpasste Chance, Zeitnot, Phase/saubere Partie; Tipp → Zug).
-  Geplant: Stufe 2 Zeitmanagement vs. Komplexität, 3 Elo-Einfluss/Rangliste, 4 Eröffnungen/Muster, 5 Lernfunktionen.
+  Seit 01.12.2026 abends: Ansicht mit Reitern (`insTab`): **Fehler** (Ursachen, „Welche Figuren du verlierst“ + Gefahrenfelder-Brett
+  `lossMap`, bei Schwarz gespiegelt; Spielphasen + Zug des ersten groben Fehlers; Zeit), **Verlauf** (Ziele `GOALS`/`goalProgress`,
+  aktiv in `sa_goals`, erstes Ziel auch auf der Startkarte; Fortschritt `progress` = neueste Hälfte (max. 50) gegen die davor, ab 20;
+  Bestwerte `bests`; Selbsteinschätzung `selfStats`; Kritische-Momente-Runden `sa_crit`), **Verhalten** (`behaviour`, letzte 300:
+  Verwerten/Verteidigen ±3, nach Niederlagen, Sitzungslänge (Pause > 1 h = neue Sitzung), Tageszeit, Gegnerstärke, Zeitkontrollen,
+  Endspieltypen; Aussagen nur über `differs`: ≥ 8 Partien je Gruppe und ≥ 4 Genauigkeitspunkte bzw. 15 % Punkte Unterschied),
+  **Eröffnungen** (`openingStats` nach Familie: Theorie bis Zug, Stellung nach Zug 10, Punkte; `recurring` = gleiche Stellung, gleicher
+  eigener Fehler in ≥ 2 Partien, mit Mini-Brett `miniBoard`), **Stil**. Pro Partie `Insights.summary` (in `recFacts` als `s`).
+  Weitere Funktionen: Training „Kritische Momente erkennen“ (`#viewCrit`, Knopf in „Aus Fehlern lernen“, `criticalCandidates`:
+  kritisch = Abstand bester/zweitbester Zug ≥ 150 cp, Routine ≤ 25 cp, 10 Stellungen aus den letzten 30 Partien);
+  blinde Selbsteinschätzung (Einstellung `S.blindReview`: Übersicht zeigt erst Zug-Chips zum Markieren, Ergebnis `sa_self`, Karte
+  „Deine Selbsteinschätzung“); Gegner-Profil (`openOpponent`, Modal `#mOpp`, Knopf in der Übersicht: letzte ≤ 60 öffentliche Partien
+  über `loadChesscom`/`loadLichess`, Bilanz, Wertung, Eröffnungen je Farbe, Niederlagen auf Zeit/Matt, Bilanz gegen dich).
+  Noch offen: Zeitmanagement vs. Komplexität, Elo-Einfluss/Rangliste.
 - Import: Liste der letzten Partien (chess.com-Monatsarchive rückwärts, Lichess mit `until`), „Ältere Partien laden“,
   bereits analysierte Partien markiert (Abgleich über PGN-Header).
 - Startbildschirm (`#viewHome`): beim Öffnen der App kein Brett, sondern „Zuletzt gespielt“ mit Plattform (chess.com/Lichess),

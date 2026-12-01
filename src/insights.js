@@ -73,6 +73,20 @@ const Insights = (() => {
     return out;
   }
 
+  // First own piece (not pawn/king, else any) the opponent captures in his best line → { piece, sq }
+  function lostPiece(fen, pv, side) {
+    let p = C.parseFen(fen), any = null;
+    for (let i = 0; i < Math.min(pv.length, 6); i++) {
+      const m = byUci(p, pv[i]); if (!m) break;
+      if (m.captured && colorOf(m.piece) !== side) {
+        const t = type(m.captured);
+        if (t !== 'p' && t !== 'k') return { piece: t, sq: m.to };
+        if (!any) any = { piece: t, sq: m.to };
+      }
+      p = C.make(p, m);
+    }
+    return any;
+  }
   // ---------- per game ----------
   function initialTime(h, k) {
     const tc = (h && h.TimeControl) || '';
@@ -109,6 +123,7 @@ const Insights = (() => {
         const r = causeOf({ fen: g.pos[i], fenAfter: g.pos[i + 1], type,
           best: { pv: pvOf(pf.p[i]), mate: pf.m[i] }, ref: { pv: pvOf(pf.p[i + 1]), mate: pf.m[i + 1] } });
         if (r) Object.assign(mv, r);
+        if (['hung', 'threat', 'calc', 'mate'].includes(mv.cause)) mv.lost = lostPiece(g.pos[i + 1], pvOf(pf.p[i + 1]), side);
       }
       moves.push(mv);
     }
@@ -340,6 +355,202 @@ const Insights = (() => {
     return { enough: true, games: gs.length, mine, theirs, dim, time: { me: tMe, opp: tOp }, player: bestP };
   }
 
-  return { CAUSES, CAUSE_ORDER, causeOf, gameFacts, keyPoints, causeStats, styleStats, styleOf, phaseOf, threatBefore, gainPly };
+  // ---------- per-game summary (behaviour, progress, openings) ----------
+  function tcCategory(h) {
+    const tc = (h && h.TimeControl) || '';
+    if (/^\d+\/\d+$/.test(tc) || tc === '-') return 'daily';
+    const m = tc.match(/^(\d+)(?:\+(\d+))?/);
+    if (!m) return null;
+    const est = +m[1] + 40 * (+m[2] || 0);
+    return est < 180 ? 'bullet' : est < 480 ? 'blitz' : est < 1500 ? 'rapid' : 'classical';
+  }
+  function endType(fen) {
+    const p = C.parseFen(fen), c = { q: 0, r: 0, m: 0 };
+    for (const x of p.b) if (x) { const t = type(x); if (t === 'q') c.q++; else if (t === 'r') c.r++; else if (t === 'n' || t === 'b') c.m++; }
+    if (!c.q && !c.r && !c.m) return 'pawn';
+    if (c.q && !c.r && !c.m) return 'queen';
+    if (c.r && !c.q && !c.m) return 'rook';
+    if (c.m && !c.q && !c.r) return 'minor';
+    return 'mixed';
+  }
+  // f = gameFacts, g = { pos, h, pf }, extra = { acc, t (start time ms) }
+  function summary(f, g, extra = {}) {
+    const me = f.me; if (!me) return null;
+    const sg = me === 'w' ? 1 : -1;
+    const res = f.res === '1/2-1/2' ? 'd' : f.res === '1-0' ? (me === 'w' ? 'w' : 'l') : f.res === '0-1' ? (me === 'b' ? 'w' : 'l') : null;
+    const own = f.moves.filter(m => m.side === me);
+    const big = own.filter(m => ['mistake', 'blunder', 'miss'].includes(m.type) && m.loss >= 0.1);
+    const ev = i => { const v = f.e[i]; return v == null ? null : sg * Math.max(-2000, Math.min(2000, v)); };
+    let win = false, loss = false;
+    for (let i = 1; i < f.e.length; i++) { const v = ev(i); if (v == null) continue; if (v >= 300) win = true; if (v <= -300) loss = true; }
+    const firstOwnNonBook = own.find(m => m.type !== 'book');
+    let end = null;
+    for (let i = 0; i < g.pos.length; i++) if (phaseOf(g.pos[i], i) === 'end') { end = endType(g.pos[i]); break; }
+    const elo = h => { const v = parseInt(h, 10); return isNaN(v) ? null : v; };
+    return {
+      id: f.id, me, res, acc: extra.acc != null ? extra.acc : null, t: extra.t || 0,
+      tc: tcCategory(f.h), myElo: elo(f.h[me === 'w' ? 'WhiteElo' : 'BlackElo']), opElo: elo(f.h[me === 'w' ? 'BlackElo' : 'WhiteElo']),
+      blunders: own.filter(m => m.type === 'blunder').length, errors: big.length,
+      firstErr: big.length ? Math.floor(big[0].i / 2) + 1 : null, moves: own.length,
+      hung: own.filter(m => (m.cause === 'hung' || m.cause === 'threat') && m.loss >= 0.15).length,
+      timeErr: own.filter(m => m.lowTime && m.cause && m.loss >= 0.1).length,
+      reachedWin: win, reachedLoss: loss, end,
+      open: (g.pf && g.pf.open) || null, theoryExit: firstOwnNonBook ? Math.floor(firstOwnNonBook.i / 2) + 1 : null,
+      ev10: ev(20), ev15: ev(30),
+    };
+  }
+  const avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+  const score = l => (l.length ? l.reduce((s, x) => s + (x.res === 'w' ? 1 : x.res === 'd' ? 0.5 : 0), 0) / l.length : null);
+  const bucket = l => ({ n: l.length, score: score(l), acc: avg(l.map(x => x.acc).filter(x => x != null)) });
+  // sums: newest first
+  function progress(sums, facts, n = 50, min = 10) {
+    const a = sums.slice(0, n), b = sums.slice(n, 2 * n);
+    if (a.length < min || b.length < min) return { enough: false, have: sums.length, need: n + min };
+    const fa = facts.slice(0, n), fb = facts.slice(n, 2 * n);
+    const ca = causeStats(fa), cb = causeStats(fb);
+    const share = (cs, c) => (cs.lost ? cs.byCause[c].lost / cs.lost : 0);
+    const perGame = (l, k) => avg(l.map(x => x[k]));
+    return {
+      enough: true, n: [a.length, b.length],
+      acc: [avg(a.map(x => x.acc).filter(x => x != null)), avg(b.map(x => x.acc).filter(x => x != null))],
+      blunders: [perGame(a, 'blunders'), perGame(b, 'blunders')],
+      firstErr: [avg(a.map(x => x.firstErr).filter(x => x != null)), avg(b.map(x => x.firstErr).filter(x => x != null))],
+      score: [score(a), score(b)],
+      causes: CAUSE_ORDER.map(c => ({ c, now: share(ca, c), before: share(cb, c) })),
+    };
+  }
+  // sums: newest first
+  function bests(sums) {
+    if (!sums.length) return null;
+    const byAcc = sums.filter(x => x.acc != null).sort((a, b) => b.acc - a.acc)[0] || null;
+    const chrono = sums.slice().sort((a, b) => a.t - b.t);
+    let run = 0, best = 0, cur = 0;
+    for (const x of chrono) { if (x.blunders === 0) { run++; best = Math.max(best, run); } else run = 0; }
+    for (let i = chrono.length - 1; i >= 0 && chrono[i].blunders === 0; i--) cur++;
+    const clean = chrono.filter(x => x.errors === 0 && x.moves >= 10);
+    return { bestAcc: byAcc, longestNoBlunder: best, currentNoBlunder: cur, clean: clean.length, firstClean: clean[0] || null };
+  }
+  const HOURS = [['morning', 'Morgens (5–12 Uhr)', h => h >= 5 && h < 12], ['afternoon', 'Nachmittags (12–18 Uhr)', h => h >= 12 && h < 18], ['evening', 'Abends (18–23 Uhr)', h => h >= 18 && h < 23], ['night', 'Nachts (23–5 Uhr)', h => h >= 23 || h < 5]];
+  const TCS = [['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Schnellschach'], ['classical', 'Klassisch'], ['daily', 'Täglich']];
+  const ENDS = [['pawn', 'Bauernendspiele'], ['rook', 'Turmendspiele'], ['minor', 'Leichtfigurenendspiele'], ['queen', 'Damenendspiele'], ['mixed', 'Gemischte Endspiele']];
+  // behaviour patterns. sums: newest first; hourOf(t) → local hour; gap = session break in ms
+  function behaviour(sums, hourOf, gap = 60 * 60 * 1000) {
+    const chrono = sums.filter(x => x.res).slice().sort((a, b) => a.t - b.t);
+    // sessions: index of the game within a sitting, result of the previous game in the same sitting
+    let idx = 0, prev = null;
+    for (const x of chrono) {
+      if (prev && x.t && prev.t && x.t - prev.t <= gap) { idx++; x.after = prev.res; } else { idx = 1; x.after = null; }
+      x.sess = idx; prev = x;
+    }
+    const conv = chrono.filter(x => x.reachedWin), def = chrono.filter(x => x.reachedLoss);
+    const strength = [['weaker', 'Gegner schwächer (> 100 darunter)', x => x.opElo - x.myElo < -100], ['equal', 'Gegner ähnlich stark (± 100)', x => Math.abs(x.opElo - x.myElo) <= 100], ['stronger', 'Gegner stärker (> 100 darüber)', x => x.opElo - x.myElo > 100]]
+      .map(([k, l, f]) => ({ k, l, ...bucket(chrono.filter(x => x.myElo != null && x.opElo != null && f(x))) }));
+    const tcs = TCS.map(([k, l]) => ({ k, l, ...bucket(chrono.filter(x => x.tc === k)) })).filter(b => b.n);
+    const after = [['w', 'Nach einem Sieg'], ['d', 'Nach einem Remis'], ['l', 'Nach einer Niederlage'], [null, 'Erste Partie einer Sitzung']]
+      .map(([k, l]) => ({ k, l, ...bucket(chrono.filter(x => x.after === k)) }));
+    const sess = [[1, '1. Partie'], [2, '2. Partie'], [3, '3. Partie'], [4, '4. Partie und später']]
+      .map(([k, l]) => ({ k, l, ...bucket(chrono.filter(x => (k === 4 ? x.sess >= 4 : x.sess === k))) }));
+    const hours = HOURS.map(([k, l, f]) => ({ k, l, ...bucket(chrono.filter(x => x.t && f(hourOf(x.t)))) }));
+    const ends = ENDS.map(([k, l]) => ({ k, l, ...bucket(chrono.filter(x => x.end === k)) })).filter(b => b.n);
+    return {
+      games: chrono.length,
+      convert: { n: conv.length, won: conv.filter(x => x.res === 'w').length, drawn: conv.filter(x => x.res === 'd').length },
+      defend: { n: def.length, saved: def.filter(x => x.res !== 'l').length, won: def.filter(x => x.res === 'w').length },
+      strength, tcs, after, sess, hours, ends,
+      early: bucket(chrono.filter(x => x.sess <= 2)), late: bucket(chrono.filter(x => x.sess >= 3)),
+      afterLoss: bucket(chrono.filter(x => x.after === 'l')), afterWin: bucket(chrono.filter(x => x.after === 'w' || x.after === 'd')),
+      sessions: chrono.filter(x => x.sess === 1).length,
+    };
+  }
+  // compare two buckets honestly: only when both have enough games and the gap is clear
+  function differs(a, b, minN = 8, minAcc = 4, minScore = 0.15) {
+    if (!a || !b || a.n < minN || b.n < minN) return null;
+    const dAcc = a.acc != null && b.acc != null ? a.acc - b.acc : 0, dScore = a.score - b.score;
+    if (Math.abs(dAcc) >= minAcc || Math.abs(dScore) >= minScore) return { dAcc, dScore };
+    return { dAcc: 0, dScore: 0, same: true };
+  }
+  // pieces lost and squares where they were lost
+  function lossMap(facts) {
+    const pieces = { q: 0, r: 0, b: 0, n: 0, p: 0 }, squares = new Array(64).fill(0);
+    let n = 0;
+    for (const f of facts) {
+      if (!f.me) continue;
+      for (const m of f.moves) if (m.side === f.me && m.lost && m.loss >= 0.1) {
+        n++; if (pieces[m.lost.piece] != null) pieces[m.lost.piece]++;
+        // squares from the player's own view (mirrored for Black, so f7 for White = f2 for Black: "the f-pawn square next to the king")
+        const sq = f.me === 'w' ? m.lost.sq : (7 - (m.lost.sq >> 3)) * 8 + (m.lost.sq & 7);
+        squares[sq]++;
+      }
+    }
+    return { n, pieces, squares };
+  }
+  // openings: per (colour, name)
+  function openingStats(sums, minN = 3) {
+    const by = new Map();
+    for (const x of sums) {
+      if (!x.open) continue;
+      const fam = x.open.replace(/^[A-E]\d\d\s+/, '').split(':')[0].trim();
+      const k = x.me + '|' + fam;
+      const o = by.get(k) || { me: x.me, name: fam, l: [] };
+      o.l.push(x); by.set(k, o);
+    }
+    return [...by.values()].filter(o => o.l.length >= minN).map(o => ({
+      me: o.me, name: o.name, n: o.l.length, score: score(o.l),
+      exit: avg(o.l.map(x => x.theoryExit).filter(x => x != null)),
+      ev10: avg(o.l.map(x => x.ev10).filter(x => x != null)),
+    })).sort((a, b) => b.n - a.n);
+  }
+  // same position, same own mistake, in at least two games
+  function recurring(facts, games) {
+    const by = new Map();
+    facts.forEach((f, k) => {
+      if (!f.me) return;
+      for (const m of f.moves) if (m.side === f.me && m.loss >= 0.08 && ['inaccuracy', 'mistake', 'blunder', 'miss'].includes(m.type)) {
+        const fen = games[k].pos[m.i];
+        const key = fen.split(' ').slice(0, 4).join(' ');
+        const o = by.get(key) || { fen, me: f.me, ids: new Set(), moves: [], loss: 0, best: m.best && m.best.san, ply: m.i, id: f.id };
+        if (o.ids.has(f.id)) continue;
+        o.ids.add(f.id); o.moves.push(m.san); o.loss += m.loss; by.set(key, o);
+      }
+    });
+    return [...by.values()].filter(o => o.ids.size >= 2).sort((a, b) => b.ids.size - a.ids.size || b.loss - a.loss)
+      .map(o => ({ fen: o.fen, me: o.me, n: o.ids.size, moves: [...new Set(o.moves)], best: o.best, id: o.id, ply: o.ply }));
+  }
+  // ---------- goals: a game "meets" a goal or not; progress = last 10 vs. the 10 before ----------
+  const GOALS = [
+    { id: 'noblunder', label: 'Kein Patzer', desc: 'Partien ohne Patzer', test: x => x.blunders === 0 },
+    { id: 'nohung', label: 'Keine Figur einstellen', desc: 'Partien ohne eingestellte Figur oder übersehene Drohung', test: x => x.hung === 0 },
+    { id: 'acc70', label: 'Genauigkeit ab 70', desc: 'Partien mit mindestens 70 % Genauigkeit', test: x => x.acc != null && x.acc >= 70 },
+    { id: 'acc80', label: 'Genauigkeit ab 80', desc: 'Partien mit mindestens 80 % Genauigkeit', test: x => x.acc != null && x.acc >= 80 },
+    { id: 'notime', label: 'Keine Fehler in Zeitnot', desc: 'Partien ohne Fehler mit wenig Restzeit', test: x => x.timeErr === 0 },
+    { id: 'convert', label: 'Vorteile verwerten', desc: 'Partien mit klarem Vorteil (+3), die du auch gewinnst', test: x => (x.reachedWin ? x.res === 'w' : null) },
+  ];
+  function goalProgress(sums, id, n = 10) {
+    const g = GOALS.find(x => x.id === id); if (!g) return null;
+    const rel = sums.map(x => g.test(x)).filter(v => v != null);
+    const a = rel.slice(0, n), b = rel.slice(n, 2 * n);
+    return { goal: g, n: a.length, met: a.filter(Boolean).length, before: b.length >= 5 ? b.filter(Boolean).length / b.length : null };
+  }
+  // ---------- critical moments (training: "think here?") ----------
+  // positions where it is the player's turn: critical = only one good move (gap ≥ 150 cp), routine = several equal moves (gap ≤ 25 cp)
+  function criticalCandidates(g, me) {
+    const out = [], pf = g.pf;
+    if (!pf || !pf.g) return out;
+    for (let i = 0; i < g.moves.length; i++) {
+      if (g.pos[i].split(' ')[1] !== me || pf.c[i] === 'book' || pf.c[i] === 'forced') continue;
+      const gap = pf.g[i], e = pf.e[i];
+      if (gap == null || e == null || pf.m[i] != null || Math.abs(e) > 500) continue;
+      if (i < 8) continue;
+      const kind = gap >= 150 ? 'critical' : gap <= 25 ? 'routine' : null;
+      if (!kind) continue;
+      const nLegal = C.legal(C.parseFen(g.pos[i])).length;
+      if (nLegal < 3) continue;
+      out.push({ i, kind, gap, best: (pf.b || [])[i], played: g.moves[i].san, type: pf.c[i], loss: pf.x[i] == null ? 0 : pf.x[i] / 1000,
+        spent: pf.k && pf.k[i] != null && i >= 2 && pf.k[i - 2] != null ? Math.max(0, pf.k[i - 2] - pf.k[i]) : null });
+    }
+    return out;
+  }
+
+  return { CAUSES, CAUSE_ORDER, causeOf, summary, progress, bests, behaviour, differs, lossMap, openingStats, recurring, GOALS, goalProgress, criticalCandidates, tcCategory, endType, lostPiece, gameFacts, keyPoints, causeStats, styleStats, styleOf, phaseOf, threatBefore, gainPly };
 })();
 if (typeof module !== 'undefined') module.exports = Insights;

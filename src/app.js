@@ -2091,6 +2091,7 @@ function renderSettings() {
     `<div class="set"><label>Analyse-Stärke<small>Schnell ≈ 0,25 s, Standard ≈ 0,6 s, Gründlich ≈ 1,5 s pro Stellung</small></label><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>` +
     rng('liveDepth', 'Tiefe für eigene Varianten', 10, 24, 'Nur wenn du selbst Züge auf dem Brett ausprobierst') +
     rng('lines', 'Engine-Linien', 1, 3) +
+    tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung markierst du selbst, wo du Fehler vermutest – die App misst, wie gut du sie erkennst') +
     `<h4 class="seth">Aussehen</h4>` +
     `<div class="setblk"><label>Brett</label><div class="swgrid">${Object.entries(THEMES).map(([k, v]) => sw(k, v[0], v[1], v[2])).join('')}` +
       sw('custom', S.boardLight, S.boardDark, 'Eigene Farben') +
@@ -2247,8 +2248,29 @@ function renderReview() {
   };
   const opn = openingName();
   const resText = resultText(h, positions[positions.length - 1]);
+  const mine = myColor(h);
+  const complete = cls.length && evals.length === positions.length && evals.every(Boolean);
+  const selfAll = LS.get('sa_self', {});
+  if (S.blindReview && mine && complete && !game.trainer && !game.sandbox && !selfAll[game.id] && !selfSkip.has(game.id)) {
+    const own = game.moves.map((m, i) => ({ m, i })).filter(x => (x.i % 2 === 0) === (mine === (C.parseFen(positions[0]).turn)));
+    el.innerHTML = `<div class="card rv"><div class="rvhead">${esc(resText)}${opn ? `<br><span>${esc(opn)}</span>` : ''}</div>
+      <div class="rvrow rvtop"><span class="rvl">Spieler</span>${nameCell(h.White, 'w', winW)}${nameCell(h.Black, 'b', winB)}</div></div>
+      <div class="card rv"><h3>Selbsteinschätzung</h3><div class="hint" style="margin:0 0 10px">Bevor du die Auswertung siehst: Tippe die Züge an, bei denen du glaubst, einen Fehler gemacht zu haben.</div>
+      <div class="selfgrid">${own.map(x => `<button class="chip${selfMarks.has(x.i) ? ' on' : ''}" data-self="${x.i}">${Math.floor(x.i / 2) + 1}${x.i % 2 ? '…' : '.'} ${esc(x.m.san)}</button>`).join('')}</div>
+      <div class="row" style="margin-top:12px"><button class="primary" id="selfDone">Auswerten</button><button class="iconbtn" id="selfSkip">Überspringen</button></div></div>`;
+    return;
+  }
   const kp = currentKeyPoints();
-  el.innerHTML = `
+  const self = selfAll[game.id];
+  const sq = i => `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'} ${esc(game.moves[i] ? game.moves[i].san : '')}`;
+  const selfCard = self && self.actual ? (() => {
+    const hit = self.actual.filter(i => self.marked.includes(i)), miss = self.actual.filter(i => !self.marked.includes(i)), fa = self.marked.filter(i => !self.actual.includes(i));
+    const line = (l, arr, cls2) => arr.length ? `<div class="kp"><b>${l}:</b> ${arr.map(i => `<span class="selfmv ${cls2}" data-ply="${i + 1}">${sq(i)}</span>`).join(' ')}</div>` : '';
+    return `<div class="card rv rvkey"><h3>Deine Selbsteinschätzung</h3><div class="kp">${self.actual.length ? `Du hast <b>${hit.length} von ${self.actual.length}</b> Fehlern selbst erkannt.` : 'Laut Engine gab es keinen groben Fehler von dir.'}${fa.length ? ` ${fa.length} ${fa.length === 1 ? 'Zug war' : 'Züge waren'} besser als gedacht.` : ''}</div>${line('Erkannt', hit, 'ok')}${line('Übersehen', miss, 'bad')}${line('Falscher Alarm', fa, 'fa')}</div>`;
+  })() : '';
+  const oppName = mine ? (mine === 'w' ? h.Black : h.White) : null;
+  const oppSrc = gameSource(h);
+  el.innerHTML = selfCard + `
     <div class="card rv">
       <div class="rvhead">${esc(resText)}${opn ? `<br><span>${esc(opn)}</span>` : ''}</div>
       <div class="rvrow rvtop"><span class="rvl">Spieler</span>${nameCell(h.White, 'w', winW)}${nameCell(h.Black, 'b', winB)}</div>
@@ -2261,10 +2283,42 @@ function renderReview() {
       <div class="rvrow"><span class="rvl">Spielstärke</span><span class="rvbox w">${rw == null ? '–' : rw}</span><span class="rvbox b">${rb == null ? '–' : rb}</span></div>
     </div>
     ${kp.length ? `<div class="card rv rvkey"><h3>Das Wichtigste</h3>${kp.map(k => `<div class="kp"${k.ply != null ? ` data-ply="${k.ply}"` : ''}>${esc(k.text)}${k.ply != null ? '<span class="kpgo">›</span>' : ''}</div>`).join('')}</div>` : ''}
+    ${oppName && oppSrc ? `<button class="iconbtn rvopp" id="rvOpp" data-opp="${esc(oppName)}" data-src="${oppSrc}">Profil von ${esc(oppName)} ansehen ›</button>` : ''}
     <div class="card rv"><h3>Züge</h3><div class="moves rvmoves" id="rvMoves">${movesGridHtml(-1)}</div></div>
     <div class="rvfoot"><button class="primary rvstart" id="rvStart">Partieanalyse starten</button></div>`;
 }
+const selfMarks = new Set(), selfSkip = new Set();
+// own errors for the self assessment: mistakes, blunders, missed wins
+function ownErrors(mine) {
+  const out = [];
+  cls.forEach((c, i) => { if (c && ['mistake', 'blunder', 'miss'].includes(c.type) && positions[i].split(' ')[1] === mine) out.push(i); });
+  return out;
+}
+function selfStats() {
+  const all = Object.values(LS.get('sa_self', {})).filter(x => x && x.actual).sort((a, b) => a.t - b.t);
+  if (!all.length) return null;
+  const rate = l => { const a = l.reduce((s, x) => s + x.actual.length, 0); return a ? l.reduce((s, x) => s + x.actual.filter(i => x.marked.includes(i)).length, 0) / a : null; };
+  const m = all.reduce((s, x) => s + x.marked.length, 0);
+  return { games: all.length, found: rate(all) || 0, fa: m ? all.reduce((s, x) => s + x.marked.filter(i => !x.actual.includes(i)).length, 0) / m : 0, trend: all.length >= 8 ? rate(all.slice(-5)) : null };
+}
+function gameSource(h) {
+  if (!h) return null;
+  if ((h.Site || '').includes('lichess.org')) return 'li';
+  if ((h.Link || h.Site || '').includes('chess.com')) return 'cc';
+  return null;
+}
 $('viewReview').addEventListener('click', e => {
+  const sm = e.target.closest('[data-self]');
+  if (sm) { const i = +sm.dataset.self; selfMarks.has(i) ? selfMarks.delete(i) : selfMarks.add(i); sm.classList.toggle('on'); return; }
+  if (e.target.closest('#selfDone')) {
+    const mine = myColor(game.headers), all = LS.get('sa_self', {});
+    all[game.id] = { t: Date.now(), marked: [...selfMarks], actual: ownErrors(mine) };
+    const keys = Object.keys(all); if (keys.length > 300) keys.sort((a, b) => all[a].t - all[b].t).slice(0, keys.length - 300).forEach(k => delete all[k]);
+    LS.set('sa_self', all); selfMarks.clear(); renderReview(); window.scrollTo(0, 0); return;
+  }
+  if (e.target.closest('#selfSkip')) { selfSkip.add(game.id); selfMarks.clear(); renderReview(); return; }
+  const op = e.target.closest('#rvOpp');
+  if (op) { openOpponent(op.dataset.opp, op.dataset.src); return; }
   if (e.target.closest('#rvStart')) { goto(0, false); showView('board'); return; }
   const cat = e.target.closest('[data-cat]');
   if (cat) { rvOpenCat = rvOpenCat === cat.dataset.cat ? null : cat.dataset.cat; renderReview(); return; }
@@ -2362,7 +2416,9 @@ function recFacts(rec) {
     if (rec.pf.e.length === pos.length) {
       const me = (rec.st && rec.st.me) || myColor(rec.h);
       const gm = { id: rec.id, moves: g.moves, pos, pf: rec.pf, h: rec.h || g.headers, me };
-      r = { gm, f: Insights.gameFacts(gm), t: gameTime(rec) };
+      const f = Insights.gameFacts(gm), t = gameTime(rec);
+      const acc = rec.st && me ? (me === 'w' ? rec.st.aw : rec.st.ab) : null;
+      r = { gm, f, t, s: f && me ? Insights.summary(f, gm, { acc, t }) : null };
     }
   } catch (e) { console.warn('facts', e); }
   if (factsMemo.size > 3000) factsMemo.clear();
@@ -2409,71 +2465,245 @@ function renderInsightCard() {
   const top = Insights.CAUSE_ORDER.filter(c => cs.byCause[c].n).sort((a, b) => cs.byCause[b].lost - cs.byCause[a].lost)[0];
   if (!top) { el.innerHTML = head + `<div class="hint" style="margin:0">Keine nennenswerten Fehler in deinen letzten ${gs.length} Partien.</div>`; return; }
   const b = cs.byCause[top];
-  el.innerHTML = head + `<div class="trrow"><div><div class="sub">Deine größte Baustelle</div><b>${esc(Insights.CAUSES[top].label)}</b><div class="sub">${pct(b.lost, cs.lost)} % der verlorenen Punkte · ${b.n} Fehler in ${gs.length} Partien</div></div></div>`;
+  const goal = activeGoals()[0], gp = goal ? Insights.goalProgress(gs.map(r => r.s).filter(Boolean), goal) : null;
+  el.innerHTML = head + `<div class="trrow"><div><div class="sub">Deine größte Baustelle</div><b>${esc(Insights.CAUSES[top].label)}</b><div class="sub">${pct(b.lost, cs.lost)} % der verlorenen Punkte · ${b.n} Fehler in ${gs.length} Partien</div></div></div>` +
+    (gp && gp.n ? `<div class="goal home"><div class="gl"><span class="sub">Ziel</span><b>${esc(gp.goal.label)}</b></div><div class="gdots">${Array.from({ length: 10 }, (_, i) => `<i class="${i < gp.met ? 'on' : ''}"></i>`).join('')}</div><span class="sub">${gp.met}/${gp.n}</span></div>` : '');
 }
 $('insCard').onclick = () => showView('insights');
 let insOpen = null;
+let insTab = 'err';
+const INS_TABS = [['err', 'Fehler'], ['prog', 'Verlauf'], ['beh', 'Verhalten'], ['open', 'Eröffnungen'], ['style', 'Stil']];
+const INS_BEH_GAMES = 300, INS_GOAL_KEY = 'sa_goals';
 function insBar(p, col) { return `<span class="ibar"><i style="width:${Math.max(2, Math.min(100, p))}%;background:${col}"></i></span>`; }
+const fmtSec = s => (s >= 60 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')} min` : `${Math.round(s)} s`);
+const fmtPawns = cp => (cp == null ? '–' : (cp >= 0 ? '+' : '−') + (Math.abs(cp) / 100).toFixed(1).replace('.', ','));
+const fmtPct = v => (v == null ? '–' : Math.round(v * 100) + ' %');
+const fmtAcc = v => (v == null ? '–' : String(Math.round(v)));
+const card = (title, sub, body) => `<div class="card"><div class="cardhead"><h3>${title}</h3>${sub ? `<span class="sub">${sub}</span>` : ''}</div>${body}</div>`;
+const note = t => `<div class="hint">${t}</div>`;
+const few = (have, need) => `<div class="hint" style="margin:0">Noch zu wenig Daten (${have} von ${need} Partien).</div>`;
+// summaries of own analysed games, newest first
+function insSums(n) {
+  return insGames(n).map(r => r.s).filter(Boolean);
+}
+// mini board (fen, from `me`'s view), optional square shading {sq: alpha}, last move squares
+function miniBoard(fen, me, opts = {}) {
+  const p = C.parseFen(fen);
+  const boardImg = S.theme === 'image' ? LS.get('sa_board_img', null) : null;
+  const [l, dk] = S.theme === 'custom' ? [S.boardLight, S.boardDark] : (THEMES[S.theme] || THEMES.green);
+  let h = '';
+  for (let k = 0; k < 64; k++) {
+    const s = me === 'b' ? 63 - k : k, r = s >> 3, f = s & 7, light = (r + f) % 2 === 0;
+    const pc = opts.noPieces ? null : p.b[s];
+    const shade = opts.shade && opts.shade[s] ? `<i class="mshade" style="opacity:${opts.shade[s]}"></i>` : '';
+    const lm = opts.last && opts.last.includes(s) ? ' lm' : '';
+    const col = k % 8 === 0 ? `<span class="co r"${boardImg ? '' : ` style="color:${light ? dk : l}"`}>${8 - r}</span>` : '';
+    const row = k >= 56 ? `<span class="co f"${boardImg ? '' : ` style="color:${light ? dk : l}"`}>${'abcdefgh'[f]}</span>` : '';
+    h += `<div class="sq${lm}"${boardImg ? '' : ` style="background-color:${light ? l : dk}"`}>${shade}${col}${row}${pc ? `<div class="pc" style="background-image:url('${pieceUrl(pc)}')"></div>` : ''}</div>`;
+  }
+  return `<div class="board mboard${boardImg ? ' img' : ' pat-' + (S.pattern || 'none')}"${boardImg ? ` style="background-image:url('${boardImg}')"` : ''}>${h}</div>`;
+}
+// table of buckets: label | games | points | accuracy
+function bucketTable(rows, minN = 1) {
+  const r = rows.filter(b => b.n >= minN);
+  if (!r.length) return '';
+  return `<div class="btab"><div class="brow bh"><span></span><span>Partien</span><span>Punkte</span><span>Genauigk.</span></div>` +
+    r.map(b => `<div class="brow"><span class="bl">${esc(b.l)}</span><span>${b.n}</span><span>${b.n >= 3 ? fmtPct(b.score) : '–'}</span><span>${b.n >= 3 ? fmtAcc(b.acc) : '–'}</span></div>`).join('') + `</div>`;
+}
+// honest one-line verdict for two groups
+function verdict(a, b, more, less, same) {
+  const d = Insights.differs(a, b);
+  if (!d) return note(`Für eine Aussage braucht es mindestens 8 Partien je Gruppe (bisher ${a ? a.n : 0} und ${b ? b.n : 0}).`);
+  if (d.same) return `<div class="iverd">${same}</div>`;
+  const parts = [];
+  if (d.dAcc) parts.push(`${Math.abs(Math.round(d.dAcc))} Punkte ${d.dAcc > 0 ? 'genauer' : 'ungenauer'}`);
+  if (d.dScore) parts.push(`${Math.abs(Math.round(d.dScore * 100))} % ${d.dScore > 0 ? 'mehr' : 'weniger'} Punkte`);
+  return `<div class="iverd">${(d.dAcc < 0 || (!d.dAcc && d.dScore < 0)) ? less : more}: ${parts.join(', ')}.</div>`;
+}
+function activeGoals() { return LS.get(INS_GOAL_KEY, ['noblunder']); }
 function renderInsights() {
   const el = $('viewInsights');
-  const gs = insGames(INS_CAUSE_GAMES);
+  const all = insGames(INS_BEH_GAMES);
   let h = `<div class="card"><h2 style="margin:0 0 4px">Dein Spiel</h2><div class="hint" style="margin:0">Auswertung deiner analysierten Partien. Jede Aussage nennt, auf wie vielen Partien sie beruht – mit mehr Partien wird sie genauer.</div></div>`;
-  if (gs.length < INS_MIN_GAMES) {
-    el.innerHTML = h + `<div class="card"><div class="hint" style="margin:0">Noch zu wenig Daten: ${gs.length} von mindestens ${INS_MIN_GAMES} analysierten eigenen Partien. Analysiere ein paar Partien aus „Zuletzt gespielt“ – dann erscheint hier die Auswertung.</div></div>`;
+  h += `<div class="seg instabs">${INS_TABS.map(([k, l]) => `<button data-it="${k}" class="${insTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  if (all.length < INS_MIN_GAMES) {
+    el.innerHTML = h + `<div class="card"><div class="hint" style="margin:0">Noch zu wenig Daten: ${all.length} von mindestens ${INS_MIN_GAMES} analysierten eigenen Partien. Analysiere ein paar Partien aus „Zuletzt gespielt“ – dann erscheint hier die Auswertung.</div></div>`;
     return;
   }
+  h += ({ err: insErrors, prog: insProgress, beh: insBehaviour, open: insOpenings, style: insStyle }[insTab] || insErrors)(all);
+  el.innerHTML = h;
+}
+function insErrors(all) {
+  const gs = all.slice(0, INS_CAUSE_GAMES);
   const cs = Insights.causeStats(gs.map(r => r.f));
   const COL = { hung: '#fa412d', threat: '#ff7769', mate: '#c33', calc: '#ffa459', missed: '#5c9ee6', positional: '#c9b458' };
-  // causes
-  h += `<div class="card"><div class="cardhead"><h3>Fehlerursachen</h3><span class="sub">letzte ${gs.length} Partien</span></div>`;
-  if (!cs.errors) h += `<div class="hint" style="margin:0">Keine nennenswerten Fehler gefunden.</div>`;
+  let h = '', b = '';
+  if (!cs.errors) b += note('Keine nennenswerten Fehler gefunden.');
   for (const c of Insights.CAUSE_ORDER) {
-    const b = cs.byCause[c]; if (!b.n) continue;
-    const p = pct(b.lost, cs.lost), open = insOpen === c;
-    h += `<div class="irow${open ? ' open' : ''}" data-ic="${c}"><span class="il">${esc(Insights.CAUSES[c].label)}</span>${insBar(p, COL[c])}<span class="ip">${p} %</span></div>`;
-    if (open) {
-      h += `<div class="idet"><div>${esc(Insights.CAUSES[c].desc)}</div><div class="sub">${b.n} Fehler · Beispiele aus deinen Partien:</div>` +
-        b.ex.slice(0, 5).map(x => `<button class="iex" data-gid="${esc(x.id)}" data-gply="${x.ply + 1}"><b>${Math.floor(x.ply / 2) + 1}${x.side === 'w' ? '.' : '…'} ${esc(x.san)}</b> gegen ${esc((x.side === 'w' ? x.h.Black : x.h.White) || '?')}<span class="sub"> · ${esc(A.CLASSES[x.type] ? A.CLASSES[x.type].label : '')}</span></button>`).join('') +
-        `</div>`;
-    }
+    const x = cs.byCause[c]; if (!x.n) continue;
+    const p = pct(x.lost, cs.lost), open = insOpen === c;
+    b += `<div class="irow${open ? ' open' : ''}" data-ic="${c}"><span class="il">${esc(Insights.CAUSES[c].label)}</span>${insBar(p, COL[c])}<span class="ip">${p} %</span></div>`;
+    if (open) b += `<div class="idet"><div>${esc(Insights.CAUSES[c].desc)}</div><div class="sub">${x.n} Fehler · Beispiele aus deinen Partien:</div>` +
+      x.ex.slice(0, 5).map(e => `<button class="iex" data-gid="${esc(e.id)}" data-gply="${e.ply + 1}"><b>${Math.floor(e.ply / 2) + 1}${e.side === 'w' ? '.' : '…'} ${esc(e.san)}</b> gegen ${esc((e.side === 'w' ? e.h.Black : e.h.White) || '?')}<span class="sub"> · ${esc(A.CLASSES[e.type] ? A.CLASSES[e.type].label : '')}</span></button>`).join('') + `</div>`;
   }
-  h += `<div class="hint">Prozent = Anteil an den Gewinnchancen, die du durch Fehler verloren hast. Tippe auf eine Ursache für Erklärung und Beispiele. Gezielt üben kannst du in „Aus Fehlern lernen“ auf dem Startbildschirm.</div></div>`;
+  b += note('Prozent = Anteil an den Gewinnchancen, die du durch Fehler verloren hast. Tippe auf eine Ursache für Erklärung und Beispiele. Gezielt üben kannst du in „Aus Fehlern lernen“ auf dem Startbildschirm.');
+  h += card('Fehlerursachen', `letzte ${gs.length} Partien`, b);
+  // pieces + squares
+  const lm = Insights.lossMap(gs.map(r => r.f));
+  if (lm.n >= 3) {
+    const P = [['q', 'Dame'], ['r', 'Turm'], ['b', 'Läufer'], ['n', 'Springer'], ['p', 'Bauer']];
+    const max = Math.max(...lm.squares, 1), shade = {};
+    lm.squares.forEach((v, s) => { if (v) shade[s] = 0.25 + 0.6 * v / max; });
+    const top = lm.squares.map((v, s) => [v, s]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([v, s]) => `${C.sqName(s)} (${v}×)`);
+    h += card('Welche Figuren du verlierst', `${lm.n} Figurenverluste`,
+      P.filter(([k]) => lm.pieces[k]).map(([k, l]) => `<div class="irow"><span class="il">${l}</span>${insBar(pct(lm.pieces[k], lm.n), '#fa412d')}<span class="ip">${lm.pieces[k]}×</span></div>`).join('') +
+      `<div class="sub" style="margin:12px 0 6px">Gefahrenfelder – wo deine Figuren verloren gingen (aus deiner Sicht, du spielst von unten):</div><div class="mbwrap">${miniBoard('8/8/8/8/8/8/8/8 w - - 0 1', 'w', { shade, noPieces: true })}</div>` +
+      (top.length ? note(`Am häufigsten: ${top.join(', ')}. Bei Schwarz gespiegelt, damit beide Farben vergleichbar sind.`) : ''));
+  }
   // phases
   const ph = cs.phases, tot = ph.open + ph.mid + ph.end;
   if (tot > 0) {
     const PH = [['open', 'Eröffnung'], ['mid', 'Mittelspiel'], ['end', 'Endspiel']];
-    h += `<div class="card"><div class="cardhead"><h3>Spielphasen</h3><span class="sub">letzte ${gs.length} Partien</span></div>` +
-      PH.map(([k, l]) => `<div class="irow"><span class="il">${l}</span>${insBar(pct(ph[k], tot), '#81b64c')}<span class="ip">${pct(ph[k], tot)} %</span></div>`).join('') +
-      `<div class="hint">Wo deine Fehlerpunkte entstehen. Endspiel = wenig Figuren auf dem Brett.</div></div>`;
+    const sums = gs.map(r => r.s).filter(Boolean), fe = sums.map(x => x.firstErr).filter(x => x != null);
+    h += card('Spielphasen', `letzte ${gs.length} Partien`, PH.map(([k, l]) => `<div class="irow"><span class="il">${l}</span>${insBar(pct(ph[k], tot), '#81b64c')}<span class="ip">${pct(ph[k], tot)} %</span></div>`).join('') +
+      note(`Wo deine Fehlerpunkte entstehen. Endspiel = wenig Figuren auf dem Brett.${fe.length ? ` Dein erster grober Fehler kommt im Schnitt in Zug ${Math.round(fe.reduce((a, b) => a + b, 0) / fe.length)}; ${sums.length - fe.length} von ${sums.length} Partien blieben ohne groben Fehler.` : ''}`));
   }
   // time
   if (cs.time.games >= INS_MIN_GAMES) {
     const st = Insights.styleStats(gs.map(r => r.gm), 1);
-    h += `<div class="card"><div class="cardhead"><h3>Zeit</h3><span class="sub">${cs.time.games} Partien mit Uhrzeiten</span></div>
-      <div class="irow"><span class="il">Fehler in Zeitnot</span>${insBar(pct(cs.time.lost, cs.lost), '#ffa459')}<span class="ip">${pct(cs.time.lost, cs.lost)} %</span></div>
-      <div class="hint">${cs.time.errors} von ${cs.errors} Fehlern entstanden mit wenig Restzeit (unter 10 % der Bedenkzeit, mindestens 15 s).${st && st.time && st.time.me != null && st.time.opp != null ? ` Für einen Zug brauchst du im Mittel ${fmtSec(st.time.me)}, deine Gegner ${fmtSec(st.time.opp)}.` : ''}</div></div>`;
+    h += card('Zeit', `${cs.time.games} Partien mit Uhrzeiten`, `<div class="irow"><span class="il">Fehler in Zeitnot</span>${insBar(pct(cs.time.lost, cs.lost), '#ffa459')}<span class="ip">${pct(cs.time.lost, cs.lost)} %</span></div>` +
+      note(`${cs.time.errors} von ${cs.errors} Fehlern entstanden mit wenig Restzeit (unter 10 % der Bedenkzeit, mindestens 15 s).${st && st.time && st.time.me != null && st.time.opp != null ? ` Für einen Zug brauchst du im Mittel ${fmtSec(st.time.me)}, deine Gegner ${fmtSec(st.time.opp)}.` : ''}`));
   }
-  // style
-  const sg = insGames(INS_STYLE_GAMES);
+  return h;
+}
+function insProgress(all) {
+  const sums = all.map(r => r.s).filter(Boolean);
+  let h = '';
+  // goals
+  const act = activeGoals();
+  let g = act.map(id => {
+    const p = Insights.goalProgress(sums, id); if (!p) return '';
+    const trend = p.before == null ? '' : ` · davor ${Math.round(p.before * 10)} von 10`;
+    return `<div class="goal"><div class="gl"><b>${esc(p.goal.label)}</b><span class="sub">${p.met} von ${p.n} der letzten Partien${trend}</span></div><div class="gdots">${Array.from({ length: 10 }, (_, i) => `<i class="${i < p.met ? 'on' : ''}"></i>`).join('')}</div></div>`;
+  }).join('');
+  if (!act.length) g = note('Kein Ziel gewählt.');
+  g += `<div class="sub" style="margin:10px 0 6px">Ziele auswählen:</div><div class="chips">${Insights.GOALS.map(x => `<button class="chip${act.includes(x.id) ? ' on' : ''}" data-goal="${x.id}">${esc(x.label)}</button>`).join('')}</div>` +
+    note('Gezählt wird, wie viele deiner letzten 10 passenden Partien das Ziel erreichen. Das erste Ziel erscheint auch auf dem Startbildschirm.');
+  h += card('Deine Ziele', '', g);
+  // progress
+  const half = Math.min(INS_CAUSE_GAMES, Math.floor(sums.length / 2));
+  const pr = Insights.progress(sums, all.map(r => r.f), half, 10);
+  if (!pr.enough) h += card('Fortschritt', '', few(sums.length, 20) + note('Verglichen werden deine neuesten Partien mit den Partien davor.'));
+  else {
+    const row = (l, now, before, fmt, better) => {
+      const d = now != null && before != null ? now - before : null;
+      const good = d == null || Math.abs(d) < 1e-9 ? '' : (better(d) ? ' up' : ' down');
+      return `<div class="prow"><span class="pl">${l}</span><span class="pv${good}">${fmt(now)}</span><span class="pb">vorher ${fmt(before)}</span></div>`;
+    };
+    let b = row('Genauigkeit', pr.acc[0], pr.acc[1], fmtAcc, d => d > 0) +
+      row('Patzer pro Partie', pr.blunders[0], pr.blunders[1], v => (v == null ? '–' : v.toFixed(1).replace('.', ',')), d => d < 0) +
+      row('Erster grober Fehler', pr.firstErr[0], pr.firstErr[1], v => (v == null ? '–' : 'Zug ' + Math.round(v)), d => d > 0) +
+      row('Punkte', pr.score[0], pr.score[1], fmtPct, d => d > 0);
+    b += `<div class="sub" style="margin:10px 0 4px">Fehlerursachen (Anteil an verlorenen Punkten)</div>` +
+      pr.causes.filter(c => c.now || c.before).map(c => row(Insights.CAUSES[c.c].label, c.now, c.before, fmtPct, d => d < 0)).join('');
+    h += card('Fortschritt', `letzte ${pr.n[0]} gegen ${pr.n[1]} Partien davor`, b + note('Grün = besser geworden, Rot = schlechter.'));
+  }
+  // bests
+  const bs = Insights.bests(insSums(REC_KEEP.idb));
+  if (bs) {
+    const vs = x => { const r = recById(x.id); return r ? ` gegen ${esc((x.me === 'w' ? r.h.Black : r.h.White) || '?')}` : ''; };
+    let b = '';
+    if (bs.bestAcc) b += `<button class="iex" data-gid="${esc(bs.bestAcc.id)}" data-gply="0"><b>Beste Genauigkeit: ${fmtAcc(bs.bestAcc.acc)}</b>${vs(bs.bestAcc)}</button>`;
+    b += `<div class="prow"><span class="pl">Längste Serie ohne Patzer</span><span class="pv">${bs.longestNoBlunder} ${bs.longestNoBlunder === 1 ? 'Partie' : 'Partien'}</span><span class="pb">aktuell ${bs.currentNoBlunder}</span></div>`;
+    b += `<div class="prow"><span class="pl">Partien ganz ohne groben Fehler</span><span class="pv">${bs.clean}</span><span class="pb"></span></div>`;
+    h += card('Bestwerte', 'alle analysierten Partien', b);
+  }
+  // self assessment + critical moments
+  const self = selfStats();
+  if (self) h += card('Selbsteinschätzung', `${self.games} Partien`, `<div class="irow"><span class="il">Fehler selbst erkannt</span>${insBar(self.found * 100, '#5c9ee6')}<span class="ip">${Math.round(self.found * 100)} %</span></div><div class="irow"><span class="il">Falscher Alarm</span>${insBar(self.fa * 100, '#c9b458')}<span class="ip">${Math.round(self.fa * 100)} %</span></div>` +
+    (self.trend != null ? note(`Erkennungsrate der letzten 5 Partien: ${Math.round(self.trend * 100)} %.`) : '') + note('Aus der blinden Selbsteinschätzung vor der Auswertung (Einstellungen → Analyse).'));
+  const cr = LS.get('sa_crit', []);
+  if (cr.length) {
+    const last = cr.slice(-5), ok = last.reduce((a, x) => a + x.ok, 0), n = last.reduce((a, x) => a + x.n, 0);
+    h += card('Kritische Momente erkennen', `${cr.length} ${cr.length === 1 ? 'Runde' : 'Runden'}`, `<div class="irow"><span class="il">Richtig eingeschätzt</span>${insBar(pct(ok, n), '#81b64c')}<span class="ip">${pct(ok, n)} %</span></div>` + note('Aus den letzten 5 Runden des Trainings „Kritische Momente“.'));
+  }
+  return h;
+}
+function insBehaviour(all) {
+  const sums = all.map(r => r.s).filter(Boolean);
+  const b = Insights.behaviour(sums, t => new Date(t).getHours());
+  let h = '';
+  // convert / defend
+  let cd = '';
+  if (b.convert.n >= 3) cd += `<div class="irow"><span class="il">Klar gewonnene Stellungen verwertet<small>${b.convert.won} von ${b.convert.n} Partien mit +3 oder besser gewonnen</small></span>${insBar(pct(b.convert.won, b.convert.n), '#81b64c')}<span class="ip">${pct(b.convert.won, b.convert.n)} %</span></div>`;
+  if (b.defend.n >= 3) cd += `<div class="irow"><span class="il">Klar verlorene Stellungen gerettet<small>${b.defend.saved} von ${b.defend.n} Partien mit −3 oder schlechter nicht verloren</small></span>${insBar(pct(b.defend.saved, b.defend.n), '#5c9ee6')}<span class="ip">${pct(b.defend.saved, b.defend.n)} %</span></div>`;
+  h += card('Verwerten und Verteidigen', `${b.games} Partien`, cd ? cd + note('+3 = drei Bauerneinheiten Vorteil laut Engine, also etwa eine Figur mehr.') : few(Math.min(b.convert.n, b.defend.n), 3));
+  // tilt
+  h += card('Nach Niederlagen', '', bucketTable(b.after.filter(x => x.k !== null)) +
+    verdict(b.afterLoss, b.afterWin, 'Nach einer Niederlage spielst du besser', 'Nach einer Niederlage spielst du schlechter', 'Kein deutlicher Unterschied – Niederlagen bringen dich nicht aus dem Tritt.') +
+    note('Verglichen wird die nächste Partie derselben Sitzung (Pause unter 1 Stunde).'));
+  // session length
+  h += card('Sitzungslänge', `${b.sessions} Sitzungen`, bucketTable(b.sess) +
+    verdict(b.late, b.early, 'Ab der 3. Partie einer Sitzung spielst du besser', 'Ab der 3. Partie einer Sitzung lässt du nach', 'Kein deutlicher Unterschied zwischen frühen und späten Partien einer Sitzung.'));
+  // time of day
+  const hrs = b.hours.filter(x => x.n);
+  let hv = '';
+  const ranked = hrs.filter(x => x.n >= 8 && x.acc != null).sort((a, c) => c.acc - a.acc);
+  if (ranked.length >= 2 && ranked[0].acc - ranked[ranked.length - 1].acc >= 4) hv = `<div class="iverd">Am genauesten spielst du ${ranked[0].l.split(' (')[0].toLowerCase()}, am ungenauesten ${ranked[ranked.length - 1].l.split(' (')[0].toLowerCase()} (${Math.round(ranked[0].acc - ranked[ranked.length - 1].acc)} Punkte Unterschied).</div>`;
+  else hv = note('Eine Aussage gibt es, sobald mindestens zwei Tageszeiten je 8 Partien haben und sich deutlich unterscheiden.');
+  h += card('Tageszeit', '', bucketTable(hrs) + hv);
+  // opponents + time controls + endgames
+  h += card('Gegnerstärke', '', bucketTable(b.strength) || note('Keine Wertungszahlen in den Partien.'));
+  if (b.tcs.length) h += card('Zeitkontrollen', '', bucketTable(b.tcs));
+  if (b.ends.length) h += card('Endspiele', `${b.ends.reduce((a, x) => a + x.n, 0)} Partien mit Endspiel`, bucketTable(b.ends) + note('Art des ersten Endspiels der Partie, Punkte = dein Ergebnis.'));
+  return h;
+}
+function insOpenings(all) {
+  const sums = all.map(r => r.s).filter(Boolean);
+  const os = Insights.openingStats(sums, 2);
+  let h = '';
+  for (const me of ['w', 'b']) {
+    const l = os.filter(o => o.me === me).slice(0, 8);
+    if (!l.length) continue;
+    h += card(`Mit ${me === 'w' ? 'Weiß' : 'Schwarz'}`, '', `<div class="btab otab"><div class="brow bh"><span></span><span>Partien</span><span>Theorie bis</span><span>Zug 10</span><span>Punkte</span></div>` +
+      l.map(o => `<div class="brow"><span class="bl">${esc(o.name)}</span><span>${o.n}</span><span>${o.exit == null ? '–' : 'Zug ' + Math.round(o.exit)}</span><span class="${o.ev10 == null ? '' : o.ev10 >= 50 ? 'up' : o.ev10 <= -50 ? 'down' : ''}">${fmtPawns(o.ev10)}</span><span>${fmtPct(o.score)}</span></div>`).join('') + `</div>` +
+      note('„Theorie bis“ = wann du im Schnitt die Eröffnungstheorie verlässt. „Zug 10“ = durchschnittliche Stellung nach dem 10. Zug aus deiner Sicht (+ = besser für dich).'));
+  }
+  if (!h) h = card('Eröffnungen', '', few(sums.length, 10) + note('Eine Eröffnung erscheint, sobald du sie mindestens zweimal gespielt hast.'));
+  // recurring mistakes
+  const rc = Insights.recurring(all.map(r => r.f), all.map(r => r.gm)).slice(0, 5);
+  h += card('Wiederkehrende Fehler', '', rc.length ? rc.map(x => `<button class="rcur" data-gid="${esc(x.id)}" data-gply="${x.ply}"><div class="mbwrap sm">${miniBoard(x.fen, x.me)}</div><div><b>${x.n}× dieselbe Stellung</b><div class="sub">Gespielt: ${esc(x.moves.join(', '))}${x.best ? ` · besser: ${esc(x.best)}` : ''}</div></div></button>`).join('')
+    : note('Noch keine Stellung, in der du mehrmals denselben Fehler gemacht hast. Typisch sind solche Fallen in der Eröffnung.'));
+  return h;
+}
+function insStyle(all) {
+  const sg = all.slice(0, INS_STYLE_GAMES);
   const st = Insights.styleStats(sg.map(r => r.gm), 15);
-  h += `<div class="card"><div class="cardhead"><h3>Dein Spielstil</h3><span class="sub">${st.games} Partien</span></div>`;
-  if (!st.enough) h += `<div class="hint" style="margin:0">Ab ${st.need} analysierten Partien vergleicht die App deinen Stil mit deinen Gegnern und mit bekannten Weltmeistern (noch ${st.need - st.games}).</div>`;
+  let b = '';
+  if (!st.enough) b = `<div class="hint" style="margin:0">Ab ${st.need} analysierten Partien vergleicht die App deinen Stil mit deinen Gegnern und mit bekannten Weltmeistern (noch ${st.need - st.games}).</div>`;
   else {
     const D = [['attack', 'Angriffslust', 'Züge in die gegnerische Hälfte und Schachgebote'], ['sac', 'Opferbereitschaft', 'bewusste Opfer (kein Fehler)'], ['simplify', 'Vereinfachen', 'früher Damentausch, Partien bis ins Endspiel'], ['safety', 'Sicherheit', 'frühe Rochade']];
     const word = v => (v >= 1.2 ? 'deutlich mehr' : v >= 0.4 ? 'etwas mehr' : v <= -1.2 ? 'deutlich weniger' : v <= -0.4 ? 'etwas weniger' : 'etwa gleich');
-    h += D.map(([k, l, d]) => `<div class="irow"><span class="il">${l}<small>${d}</small></span><span class="isc"><i style="left:${50 + st.dim[k] * 18}%"></i></span><span class="ip2">${word(st.dim[k])}</span></div>`).join('');
-    h += `<div class="hint" style="margin-top:4px">Vergleich mit deinen Gegnern aus denselben Partien (Mitte = wie deine Gegner).</div>`;
-    if (st.player) h += `<div class="istyle">Am ehesten erinnert dein Stil an <b>${esc(st.player.name)}</b> (${esc(st.player.era)}) – ${esc(st.player.known)}.</div><div class="hint">Grobe Einordnung nach Stilmerkmalen, keine Aussage über Spielstärke.</div>`;
+    b += D.map(([k, l, d]) => `<div class="irow"><span class="il">${l}<small>${d}</small></span><span class="isc"><i style="left:${50 + st.dim[k] * 18}%"></i></span><span class="ip2">${word(st.dim[k])}</span></div>`).join('');
+    b += note('Vergleich mit deinen Gegnern aus denselben Partien (Mitte = wie deine Gegner).');
+    if (st.player) b += `<div class="istyle">Am ehesten erinnert dein Stil an <b>${esc(st.player.name)}</b> (${esc(st.player.era)}) – ${esc(st.player.known)}.</div>` + note('Grobe Einordnung nach Stilmerkmalen, keine Aussage über Spielstärke.');
   }
-  h += `</div>`;
-  el.innerHTML = h;
+  return card('Dein Spielstil', `${st.games} Partien`, b);
 }
-const fmtSec = s => (s >= 60 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')} min` : `${Math.round(s)} s`);
+const recById = id => storedGames().find(g => g.id === id);
 $('viewInsights').addEventListener('click', e => {
+  const t = e.target.closest('[data-it]');
+  if (t) { insTab = t.dataset.it; insOpen = null; renderInsights(); window.scrollTo(0, 0); return; }
+  const gl = e.target.closest('[data-goal]');
+  if (gl) {
+    let a = activeGoals();
+    a = a.includes(gl.dataset.goal) ? a.filter(x => x !== gl.dataset.goal) : [...a, gl.dataset.goal];
+    LS.set(INS_GOAL_KEY, a); renderInsights(); renderInsightCard(); return;
+  }
   const ex = e.target.closest('[data-gid]');
   if (ex) {
-    const rec = storedGames().find(g => g.id === ex.dataset.gid);
-    if (rec) { try { loadGame(C.parsePgn(rec.pgn), rec.pgn, rec); if (rec.ev) { showView('board'); goto(+ex.dataset.gply, false); } } catch (err) { showErr(err.message); } }
+    const rec = recById(ex.dataset.gid);
+    if (rec) { try { loadGame(C.parsePgn(rec.pgn), rec.pgn, rec); if (rec.ev && +ex.dataset.gply) { showView('board'); goto(+ex.dataset.gply, false); } } catch (err) { showErr(err.message); } }
     return;
   }
   const r = e.target.closest('[data-ic]');
@@ -2733,14 +2963,117 @@ function renderTrainHome() {
   const n = trainFocus === 'all' ? tasks.length : groups[trainFocus];
   el.innerHTML = `<div class="cardhead"><h3>Aus Fehlern lernen</h3></div>` + (tasks.length
     ? chips + `<div class="trrow"><div><b>${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}</b>${trainFocus === 'all' ? ' aus deinen Fehlern' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}<div class="sub">${solved} gelöst · aus ${analysed} analysierten Partien</div></div><button class="primary" id="bTrain">Starten</button></div>`
-    : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Hier landen nur Fehler mit echtem Lerneffekt: verpasste Taktiken und Matts, eingestellte Figuren und übersehene Drohungen.</div>`);
+    : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Hier landen nur Fehler mit echtem Lerneffekt: verpasste Taktiken und Matts, eingestellte Figuren und übersehene Drohungen.</div>`) +
+    (critPool().length >= 6 ? `<div class="trrow trcrit"><div><b>Kritische Momente erkennen</b><div class="sub">Stellungen aus deinen Partien: Musste man hier genau nachdenken?</div></div><button class="iconbtn" id="bCrit">Starten</button></div>` : '');
 }
 let trainFocus = LS.get('sa_trainfocus', 'all');
 $('trainHome').onclick = e => {
   const f = e.target.closest('[data-tf]');
   if (f) { trainFocus = f.dataset.tf; LS.set('sa_trainfocus', trainFocus); renderTrainHome(); return; }
   if (e.target.closest('#bTrain')) startTraining(trainFocus === 'all' ? null : t => taskCause(t) === trainFocus);
+  if (e.target.closest('#bCrit')) startCrit();
 };
+// ---------- training „Kritische Momente erkennen“ ----------
+function critPool() {
+  const out = [];
+  for (const r of insGames(30)) for (const c of Insights.criticalCandidates(r.gm, r.gm.me)) out.push({ ...c, r });
+  return out;
+}
+let crit = null;
+function startCrit() {
+  const pool = critPool();
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const cr = shuffle(pool.filter(x => x.kind === 'critical')), ro = shuffle(pool.filter(x => x.kind === 'routine'));
+  // at most one position per game and kind, about half critical
+  const pick = (l, n) => { const seen = new Set(), out = []; for (const x of l) { const k = x.r.gm.id + x.kind; if (seen.has(k)) continue; seen.add(k); out.push(x); if (out.length >= n) break; } return out; };
+  let items = pick(cr, 5); items = items.concat(pick(ro, 10 - items.length));
+  if (items.length < 10) items = items.concat(pick(cr.filter(x => !items.includes(x)), 10 - items.length));
+  crit = { items: shuffle(items), k: 0, ok: 0, ans: null };
+  showView('crit'); renderCrit();
+}
+function renderCrit() {
+  const el = $('viewCrit');
+  if (!crit) { el.innerHTML = ''; return; }
+  if (crit.k >= crit.items.length) {
+    const n = crit.items.length;
+    el.innerHTML = `<div class="card"><h2 style="margin:0 0 8px">Kritische Momente</h2><div class="critres">${crit.ok} von ${n}</div><div class="hint">${crit.ok >= n * 0.8 ? 'Sehr gut – du spürst, wann es darauf ankommt.' : crit.ok >= n * 0.5 ? 'Ordentlich. Achte auf Stellungen mit Schlagabtausch, Schachgeboten und ungedeckten Figuren.' : 'Hier steckt Potenzial: In kritischen Stellungen gibt es oft nur einen guten Zug – gerade dort lohnt sich die Bedenkzeit.'}</div><div class="row" style="margin-top:12px"><button class="primary" id="critAgain">Nochmal</button><button class="iconbtn" id="critBack">Zurück</button></div></div>`;
+    return;
+  }
+  const x = crit.items[crit.k], g = x.r.gm, fen = g.pos[x.i], prev = g.moves[x.i - 1];
+  const p = C.parseFen(fen), bm = C.legal(p).find(m => C.uci(m) === x.best), bestSan = bm ? C.san(p, bm) : x.best;
+  let h = `<div class="card"><div class="cardhead"><h3>Kritische Momente</h3><span class="sub">${crit.k + 1} von ${crit.items.length}</span></div>
+    <div class="mbwrap big">${miniBoard(fen, g.me, { last: prev ? [prev.from, prev.to] : null })}</div>
+    <div class="critq">Zug ${Math.floor(x.i / 2) + 1}, du spielst ${g.me === 'w' ? 'Weiß' : 'Schwarz'}${prev ? ` – dein Gegner zog ${esc(prev.san)}` : ''}. Musste man hier genau nachdenken?</div>`;
+  if (!crit.ans) h += `<div class="row"><button class="primary" data-crit="critical">Ja, kritisch</button><button class="iconbtn" data-crit="routine">Nein, Routine</button></div>`;
+  else {
+    const right = crit.ans === x.kind, lbl = A.CLASSES[x.type] ? A.CLASSES[x.type].label : '';
+    h += `<div class="critfb ${right ? 'ok' : 'bad'}"><b>${right ? '✓ Richtig' : '✗ Nicht ganz'}</b> – ${x.kind === 'critical'
+      ? `kritisch: Nur <b>${esc(bestSan)}</b> hält die Stellung, der zweitbeste Zug ist ${(x.gap / 100).toFixed(1).replace('.', ',')} Bauern schlechter.`
+      : 'Routine: Mehrere Züge sind praktisch gleich gut.'}</div>
+      <div class="hint">In der Partie: ${esc(x.played)}${lbl ? ` (${esc(lbl)})` : ''}${x.spent != null ? ` nach ${fmtSec(x.spent)} Bedenkzeit` : ''}.</div>
+      <div class="row"><button class="primary" id="critNext">${crit.k + 1 < crit.items.length ? 'Weiter' : 'Ergebnis'}</button></div>`;
+  }
+  el.innerHTML = h + `</div>`;
+}
+$('viewCrit').addEventListener('click', e => {
+  const a = e.target.closest('[data-crit]');
+  if (a && crit && !crit.ans) { crit.ans = a.dataset.crit; if (crit.ans === crit.items[crit.k].kind) crit.ok++; renderCrit(); return; }
+  if (e.target.closest('#critNext')) {
+    crit.k++; crit.ans = null;
+    if (crit.k >= crit.items.length) { const l = LS.get('sa_crit', []); l.push({ t: Date.now(), n: crit.items.length, ok: crit.ok }); LS.set('sa_crit', l.slice(-100)); }
+    renderCrit(); return;
+  }
+  if (e.target.closest('#critAgain')) { startCrit(); return; }
+  if (e.target.closest('#critBack')) showView('home');
+});
+// ---------- opponent profile (public games from chess.com / Lichess) ----------
+async function openOpponent(name, src) {
+  $('oppTitle').textContent = name;
+  $('oppBody').innerHTML = '<div class="hint">Lade öffentliche Partien …</div>';
+  openModal('mOpp');
+  const st = {}, games = [];
+  try {
+    for (let k = 0; k < 4 && games.length < 60 && !st.done; k++) games.push(...await (src === 'li' ? loadLichess(name, st) : loadChesscom(name, st)));
+  } catch (e) { $('oppBody').innerHTML = `<div class="hint">${esc(errText(src === 'li' ? 'Lichess' : 'chess.com', e))}</div>`; return; }
+  if ($('oppTitle').textContent !== name) return;
+  $('oppBody').innerHTML = oppHtml(name, games.slice(0, 60));
+}
+function oppHtml(name, games) {
+  if (!games.length) return '<div class="hint">Keine öffentlichen Partien gefunden.</div>';
+  const n = games.length, sc = l => (l.length ? l.reduce((s, g) => s + (g.res === 'w' ? 1 : g.res === 'd' ? 0.5 : 0), 0) / l.length : 0);
+  const w = games.filter(g => g.res === 'w').length, d = games.filter(g => g.res === 'd').length;
+  const rating = {}; games.forEach(g => { if (g.myElo && rating[g.tc] == null) rating[g.tc] = g.myElo; });
+  const tcs = {}; games.forEach(g => { tcs[g.tc] = (tcs[g.tc] || 0) + 1; });
+  const openTable = white => {
+    const by = new Map();
+    games.filter(g => !!g.white === white && g.open).forEach(g => { const o = by.get(g.open) || []; o.push(g); by.set(g.open, o); });
+    const top = [...by.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 4);
+    return top.length ? top.map(([o, l]) => `<div class="orow"><span class="on">${esc(o)}</span><span class="oc">${l.length}×</span><span class="obar"><i style="width:${Math.round(sc(l) * 100)}%;background:${sc(l) >= 0.55 ? '#81b64c' : sc(l) >= 0.45 ? '#c9b458' : '#e06a5a'}"></i></span><span class="op">${Math.round(sc(l) * 100)}%</span></div>`).join('') : '<div class="hint" style="margin:0">Keine Daten.</div>';
+  };
+  // how he loses
+  const losses = games.filter(g => g.res === 'l');
+  const how = { time: 0, mate: 0, resign: 0 };
+  losses.forEach(g => { const t = (pgnHeaders(g.pgn).Termination || '').toLowerCase(); if (/time|zeit/.test(t)) how.time++; else if (/checkmate/.test(t)) how.mate++; else if (/resign/.test(t)) how.resign++; });
+  const meNames = [S.ccUser, S.liUser].filter(Boolean).map(x => x.toLowerCase());
+  const h2h = games.filter(g => meNames.includes((g.op || '').toLowerCase()));
+  const tips = [];
+  const favW = games.filter(g => g.white && g.open), favB = games.filter(g => !g.white && g.open);
+  const fav = l => { const c = {}; l.forEach(g => { c[g.open] = (c[g.open] || 0) + 1; }); const t = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return t && t[1] >= 3 ? t : null; };
+  const fw = fav(favW), fb = fav(favB);
+  if (fw) tips.push(`Mit Weiß spielt er am häufigsten ${esc(fw[0])} (${fw[1]} von ${favW.length} Partien).`);
+  if (fb) tips.push(`Mit Schwarz kommt am häufigsten ${esc(fb[0])} (${fb[1]} von ${favB.length} Partien).`);
+  if (losses.length >= 5 && how.time / losses.length >= 0.3) tips.push(`${Math.round(how.time / losses.length * 100)} % seiner Niederlagen sind auf Zeit – Tempo machen kann sich lohnen.`);
+  if (losses.length >= 5 && how.mate / losses.length >= 0.4) tips.push(`${Math.round(how.mate / losses.length * 100)} % seiner Niederlagen enden mit Matt – Angriffe auf seinen König lohnen sich.`);
+  return `<div class="hint" style="margin:0 0 8px">Aus seinen letzten ${n} öffentlichen Partien.</div>
+    <div class="prow"><span class="pl">Bilanz</span><span class="pv">${w} S · ${d} R · ${n - w - d} N</span><span class="pb">${Math.round(sc(games) * 100)} % Punkte</span></div>
+    <div class="prow"><span class="pl">Wertung</span><span class="pv">${Object.entries(rating).map(([k, v]) => `${TCL[k] || k} ${v}`).join(' · ') || '–'}</span><span class="pb"></span></div>
+    <div class="prow"><span class="pl">Spielt meist</span><span class="pv">${Object.entries(tcs).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${TCL[k] || k} (${v})`).join(', ')}</span><span class="pb"></span></div>
+    ${h2h.length ? `<div class="prow"><span class="pl">Gegen dich</span><span class="pv">${h2h.filter(g => g.res === 'l').length} S · ${h2h.filter(g => g.res === 'd').length} R · ${h2h.filter(g => g.res === 'w').length} N</span><span class="pb">aus deiner Sicht</span></div>` : ''}
+    ${tips.length ? `<div class="istyle">${tips.join('<br>')}</div>` : ''}
+    <h4 class="seth">Seine Eröffnungen mit Weiß</h4>${openTable(true)}
+    <h4 class="seth">Seine Eröffnungen mit Schwarz</h4>${openTable(false)}
+    <div class="hint">Prozent = seine erzielten Punkte. Daten öffentlich von ${games[0].src}.</div>`;
+}
 function startTraining(filter) {
   trainTasks = buildTasks();
   if (filter) trainTasks = trainTasks.filter(filter);
@@ -2984,6 +3317,7 @@ function showView(v) {
   $('viewBoard').style.display = v === 'board' ? '' : 'none';
   $('viewReview').style.display = v === 'review' ? '' : 'none';
   $('viewInsights').style.display = v === 'insights' ? '' : 'none';
+  $('viewCrit').style.display = v === 'crit' ? '' : 'none';
   if (v === 'insights') renderInsights();
   $('btnHome').style.display = v !== 'home' ? '' : 'none';
   $('bFlip').style.display = v === 'board' ? '' : 'none';
