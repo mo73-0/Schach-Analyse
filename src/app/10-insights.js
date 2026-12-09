@@ -123,7 +123,7 @@ function activeGoals() { return LS.get(INS_GOAL_KEY, ['noblunder']); }
 function renderInsights() {
   const el = $('viewInsights');
   const all = insGames(INS_BEH_GAMES);
-  let h = `<div class="card"><h2 style="margin:0 0 4px">Dein Spiel</h2><div class="hint" style="margin:0">Auswertung deiner analysierten Partien. Jede Aussage nennt, auf wie vielen Partien sie beruht – mit mehr Partien wird sie genauer.</div></div>`;
+  let h = `<h2 class="institle">Dein Spiel</h2>`;
   h += `<div class="seg instabs">${INS_TABS.map(([k, l]) => `<button data-it="${k}" class="${insTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   if (all.length < INS_MIN_GAMES) {
     el.innerHTML = h + `<div class="card"><div class="hint" style="margin:0">Noch zu wenig Daten: ${all.length} von mindestens ${INS_MIN_GAMES} analysierten eigenen Partien. Analysiere ein paar Partien aus „Zuletzt gespielt“ – dann erscheint hier die Auswertung.</div></div>`;
