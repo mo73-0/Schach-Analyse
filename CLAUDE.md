@@ -169,8 +169,8 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Partiezügen. Anzeige: Symbol auf dem Brett, Feedback-Karte („Eigener Zug (Variante)“ / „Bester Zug war …“), Symbole in der Variantenleiste.
 - Abstand oben in der Homescreen-App: iOS (26, Liquid Glass) legt unter die Statusleiste einen Unschärfe-Effekt der Web-Ansicht
   (Scroll-Edge-Effekt), der sich per CSS/Meta nicht abschalten lässt – Text darf nicht zu nah an den oberen Rand. Seit 14.11.2026
-  Safe Area + 26 px, am 09.12.2026 auf Safe Area + 20 px (`--topgap`) verringert (Wunsch: mehr Platz; 10 px war wieder leicht unscharf, 20 px vom Nutzer gewählt); falls wieder unscharf,
-  `--topgap` vorsichtig erhöhen. Die Aufgabenkarte im Training passt sich automatisch an (`fitTrainCard`).
+  Safe Area + 26 px (`--topgap`). Am 09.12.2026 getestet: 10, 18 und 20 px waren auf dem iPhone des Nutzers sichtbar unschärfer →
+  zurück auf 26 px (Nutzerwunsch). Nicht weiter verringern. Die Aufgabenkarte im Training passt sich automatisch an (`fitTrainCard`).
 - Scroll-Sperre: Solange ein Fenster (`.modal.open`, Analyse-Overlay `#anaov`) offen ist, wird `body` per `position:fixed`
   festgehalten (`syncScrollLock`, MutationObserver auf Klassenänderungen) und die Scrollposition beim Schließen wiederhergestellt.
 - Ton nach App-Wechsel (iOS): beim Verlassen (`visibilitychange` hidden / `pagehide`) wird `Sound.stale` gesetzt; bei der
