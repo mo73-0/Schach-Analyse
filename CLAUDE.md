@@ -61,7 +61,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   sie liegen nur in `localStorage` (`sa_snd_move`, `sa_snd_capture`). **Diese Töne sind nicht frei lizenziert
   und dürfen nie ins (öffentliche) Repository.** Generell: jede fremde Datei vor dem Commit auf ihre Lizenz prüfen.
 - Daten: Einstellungen, Töne, Trainingsfortschritt (`sa_train`) usw. in `localStorage` (Schlüssel `sa_*`).
-  **Partie-Archiv in IndexedDB** (DB `zugzwang`, Store `games`, `Store` in `app.js`, seit 29.11.2026; Fallback ohne IndexedDB:
+  **Partie-Archiv in IndexedDB** (DB `zugzwang`, Store `games`, `Store` in `app/02-archive.js`, seit 29.11.2026; Fallback ohne IndexedDB:
   `localStorage` `sa_games`). Beim Start wird eine alte `sa_games`-Liste einmalig ins Archiv übernommen; `navigator.storage.persist()`.
   Ein Datensatz je Partie: `id, pgn, h, date, depth` + zwei Ebenen: `ev` = rohe Engine-Daten (groß, verzichtbar, nur für die
   neuesten 100 Partien behalten; Archiv max. 2000 Partien, älteste fallen weg – `EV_KEEP`, `REC_KEEP`) und dauerhaft `st` (Genauigkeit, Trainingsaufgaben `tr`) + `pf` (kompaktes Profil pro Zug,
@@ -198,7 +198,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - Töne: `S.soundSet` = wood/click/soft/digital/glass (im Code synthetisiert, `Synth`) oder custom (eigene Dateien wie bisher).
   Bestehende Nutzer mit eigenen Tönen starten mit „custom“. Beim Umschalten kurze Hörprobe (Zug + Schlag).
 - Schachuhr: große Karte auf dem Startbildschirm unter „Aus Fehlern lernen“ (`#bHomeClock`). Bei aktiver Spracheingabe erst Auswahl (`#clkMode`), sonst direkt Bedenkzeit (`#clkSetup`, Vorgaben 1+0 … 90+30 oder eigene, `S.clockTC`).
-  `Clock` in `app.js` (Zeit über `performance.now()`, Wake Lock iOS 16.4+, `Clock.moved(side)` = Zug + Inkrement + Wechsel).
+  `Clock` in `app/06-clock.js` (Zeit über `performance.now()`, Wake Lock iOS 16.4+, `Clock.moved(side)` = Zug + Inkrement + Wechsel).
   Klassisch (`#clkPlay`): zwei große Hälften (obere 180° gedreht), Tippen auf die eigene Hälfte (`pointerdown`), Schwarz
   tippt zuerst; Pause, Neu, Ton, Zugzähler, unter 20 s orange, unter 10 s Zehntel, Zeitablauf rot + Ton.
 - **Spracheingabe ist seit 09.12.2026 ausgeschaltet** (Wunsch des Nutzers: Idee gut, Umsetzung noch nicht; vielleicht später wieder).
@@ -214,7 +214,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   „0-0“/„null null“, „0-0-0“, „a8D“/„a8=S“, „+“/„#“ werden ignoriert). Englisch wird ebenfalls verstanden (knight/bishop/rook/queen/king/pawn, takes, castles kingside/queenside,
   undo, „dee four“, SAN mit Q R N B wie „Nf3“, „a8=Q“; „B4“ ohne Figur = Bauer b4). Brett im Sprachmodus zeigt Koordinaten. Unvollständige Angaben werden über die legalen Züge
   ergänzt; nur bei echter Mehrdeutigkeit Rückfrage.
-  `Dict` in `app.js`: Web Speech API (de-DE, continuous, 5 Alternativen, Neustart bei `onend`), Rückfragen per
+  `Dict` in `app/06-clock.js`: Web Speech API (de-DE, continuous, 5 Alternativen, Neustart bei `onend`), Rückfragen per
   Sprachausgabe (`speechSynthesis`, Mikrofon pausiert solange): unklar aber schachartig → „Nochmal bitte.“ / „Der Zug geht
   nicht.“, sonstiges Gerede wird ignoriert; mehrdeutig → „Springer von F 3 oder B 1?“ und Antwort („b eins“, „b“, „f3“)
   über `pickFrom`. Zurücknehmen gibt den Zug an den Spieler zurück. Brett antippen = manuelle Eingabe. Matt/Patt/Zeitablauf
