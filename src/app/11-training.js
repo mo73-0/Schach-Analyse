@@ -1,0 +1,333 @@
+// Training: „Aus Fehlern lernen“ and „Kritische Momente erkennen“.
+// Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
+// ---------- training: learn from own mistakes ----------
+let trainTasks = [], trainIdx = 0, trainArrow = null, trainSt = null;
+const trainProg = () => LS.get('sa_train', {});
+const TASK_GAMES = 20, TASK_OPEN = 20;
+function buildTasks(includeSolved = false) {
+  const prog = trainProg();
+  const all = [];
+  for (const g of storedGames()) {
+    if (!g.st || !g.st.tr || !g.st.me) continue;
+    const h = g.h || {};
+    for (const t of g.st.tr) all.push(Object.assign({ id: g.id + ':' + t.ply, color: g.st.me, h, gt: gameTime(g) }, t));
+  }
+  if (includeSolved) return all;
+  // only tasks from the last TASK_GAMES games (by game time), at most TASK_OPEN open ones, newest first
+  const recent = new Set(storedGames().filter(g => g.st && g.st.me).sort((a, b) => gameTime(b) - gameTime(a)).slice(0, TASK_GAMES).map(g => g.id));
+  return all.filter(t => recent.has(t.id.slice(0, t.id.lastIndexOf(':'))) && !(prog[t.id] && prog[t.id].ok))
+    .sort((a, b) => b.gt - a.gt || a.ply - b.ply).slice(0, TASK_OPEN);
+}
+function renderTrainHome() {
+  const el = $('trainHome');
+  const tasks = buildTasks();
+  const analysed = storedGames().filter(g => g.st && g.st.me).length;
+  if (!analysed) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  const prog = trainProg();
+  const solved = buildTasks(true).filter(t => prog[t.id] && prog[t.id].ok).length;
+  // focus: all tasks or only one kind of mistake (the biggest weakness from „Dein Spiel“ is marked)
+  const groups = {};
+  tasks.forEach(t => { const c = taskCause(t); groups[c] = (groups[c] || 0) + 1; });
+  if (trainFocus !== 'all' && !groups[trainFocus]) trainFocus = 'all';
+  const top = topCause();
+  const keys = Insights.CAUSE_ORDER.filter(c => groups[c]);
+  const chips = keys.length > 1 ? `<div class="chips trchips"><button class="chip${trainFocus === 'all' ? ' on' : ''}" data-tf="all">Alle ${tasks.length}</button>` +
+    keys.map(c => `<button class="chip${trainFocus === c ? ' on' : ''}" data-tf="${c}">${esc(Insights.CAUSES[c].label)} ${groups[c]}${c === top ? ' <span class="tfmark">Schwerpunkt</span>' : ''}</button>`).join('') + `</div>` : '';
+  const n = trainFocus === 'all' ? tasks.length : groups[trainFocus];
+  el.innerHTML = `<div class="cardhead"><h3>Aus Fehlern lernen</h3></div>` + (tasks.length
+    ? chips + `<div class="trrow"><div><b>${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}</b>${trainFocus === 'all' ? ' aus deinen Fehlern' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}<div class="sub">${solved} gelöst · aus ${analysed} analysierten Partien</div></div><button class="primary" id="bTrain">Starten</button></div>`
+    : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Hier landen nur Fehler mit echtem Lerneffekt: verpasste Taktiken und Matts, eingestellte Figuren und übersehene Drohungen.</div>`) +
+    (critPool().length >= 6 ? `<div class="trrow trcrit"><div><b>Kritische Momente erkennen</b><div class="sub">Stellungen aus deinen Partien: Musste man hier genau nachdenken?</div></div><button class="iconbtn" id="bCrit">Starten</button></div>` : '');
+}
+let trainFocus = LS.get('sa_trainfocus', 'all');
+$('trainHome').onclick = e => {
+  const f = e.target.closest('[data-tf]');
+  if (f) { trainFocus = f.dataset.tf; LS.set('sa_trainfocus', trainFocus); renderTrainHome(); return; }
+  if (e.target.closest('#bTrain')) startTraining(trainFocus === 'all' ? null : t => taskCause(t) === trainFocus);
+  if (e.target.closest('#bCrit')) startCrit();
+};
+// ---------- training „Kritische Momente erkennen“ ----------
+function critPool() {
+  const out = [];
+  for (const r of insGames(30)) for (const c of Insights.criticalCandidates(r.gm, r.gm.me)) out.push({ ...c, r });
+  return out;
+}
+let crit = null;
+function startCrit() {
+  const pool = critPool();
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const cr = shuffle(pool.filter(x => x.kind === 'critical')), ro = shuffle(pool.filter(x => x.kind === 'routine'));
+  // at most one position per game and kind, about half critical
+  const pick = (l, n) => { const seen = new Set(), out = []; for (const x of l) { const k = x.r.gm.id + x.kind; if (seen.has(k)) continue; seen.add(k); out.push(x); if (out.length >= n) break; } return out; };
+  let items = pick(cr, 5); items = items.concat(pick(ro, 10 - items.length));
+  if (items.length < 10) items = items.concat(pick(cr.filter(x => !items.includes(x)), 10 - items.length));
+  crit = { items: shuffle(items), k: 0, ok: 0, ans: null };
+  showView('crit'); renderCrit();
+}
+function renderCrit() {
+  const el = $('viewCrit');
+  if (!crit) { el.innerHTML = ''; return; }
+  if (crit.k >= crit.items.length) {
+    const n = crit.items.length;
+    el.innerHTML = `<div class="card"><h2 style="margin:0 0 8px">Kritische Momente</h2><div class="critres">${crit.ok} von ${n}</div><div class="hint">${crit.ok >= n * 0.8 ? 'Sehr gut – du spürst, wann es darauf ankommt.' : crit.ok >= n * 0.5 ? 'Ordentlich. Achte auf Stellungen mit Schlagabtausch, Schachgeboten und ungedeckten Figuren.' : 'Hier steckt Potenzial: In kritischen Stellungen gibt es oft nur einen guten Zug – gerade dort lohnt sich die Bedenkzeit.'}</div><div class="row" style="margin-top:12px"><button class="primary" id="critAgain">Nochmal</button><button class="iconbtn" id="critBack">Zurück</button></div></div>`;
+    return;
+  }
+  const x = crit.items[crit.k], g = x.r.gm, fen = g.pos[x.i], prev = g.moves[x.i - 1];
+  const p = C.parseFen(fen), bm = C.legal(p).find(m => C.uci(m) === x.best), bestSan = bm ? C.san(p, bm) : x.best;
+  let h = `<div class="card"><div class="cardhead"><h3>Kritische Momente</h3><span class="sub">${crit.k + 1} von ${crit.items.length}</span></div>
+    <div class="mbwrap big">${miniBoard(fen, g.me, { last: prev ? [prev.from, prev.to] : null })}</div>
+    <div class="critq">Zug ${Math.floor(x.i / 2) + 1}, du spielst ${g.me === 'w' ? 'Weiß' : 'Schwarz'}${prev ? ` – dein Gegner zog ${esc(prev.san)}` : ''}. Musste man hier genau nachdenken?</div>`;
+  if (!crit.ans) h += `<div class="row"><button class="primary" data-crit="critical">Ja, kritisch</button><button class="iconbtn" data-crit="routine">Nein, Routine</button></div>`;
+  else {
+    const right = crit.ans === x.kind, lbl = A.CLASSES[x.type] ? A.CLASSES[x.type].label : '';
+    h += `<div class="critfb ${right ? 'ok' : 'bad'}"><b>${right ? '✓ Richtig' : '✗ Nicht ganz'}</b> – ${x.kind === 'critical'
+      ? `kritisch: Nur <b>${esc(bestSan)}</b> hält die Stellung, der zweitbeste Zug ist ${(x.gap / 100).toFixed(1).replace('.', ',')} Bauern schlechter.`
+      : 'Routine: Mehrere Züge sind praktisch gleich gut.'}</div>
+      <div class="hint">In der Partie: ${esc(x.played)}${lbl ? ` (${esc(lbl)})` : ''}${x.spent != null ? ` nach ${fmtSec(x.spent)} Bedenkzeit` : ''}.</div>
+      <div class="row"><button class="primary" id="critNext">${crit.k + 1 < crit.items.length ? 'Weiter' : 'Ergebnis'}</button></div>`;
+  }
+  el.innerHTML = h + `</div>`;
+}
+$('viewCrit').addEventListener('click', e => {
+  const a = e.target.closest('[data-crit]');
+  if (a && crit && !crit.ans) { crit.ans = a.dataset.crit; if (crit.ans === crit.items[crit.k].kind) crit.ok++; renderCrit(); return; }
+  if (e.target.closest('#critNext')) {
+    crit.k++; crit.ans = null;
+    if (crit.k >= crit.items.length) { const l = LS.get('sa_crit', []); l.push({ t: Date.now(), n: crit.items.length, ok: crit.ok }); LS.set('sa_crit', l.slice(-100)); }
+    renderCrit(); return;
+  }
+  if (e.target.closest('#critAgain')) { startCrit(); return; }
+  if (e.target.closest('#critBack')) showView('home');
+});
+function startTraining(filter) {
+  trainTasks = buildTasks();
+  if (filter) trainTasks = trainTasks.filter(filter);
+  if (!trainTasks.length) return;
+  openTask(0);
+}
+function openTask(i) {
+  trainIdx = i;
+  const t = trainTasks[i];
+  Engine.cancel('live');
+  const start = t.pre ? t.pre.fen : t.fen;
+  game = { headers: { White: t.h.White, Black: t.h.Black, WhiteElo: t.h.WhiteElo, BlackElo: t.h.BlackElo }, startFen: start, moves: [], free: true, trainer: true };
+  positions = [start]; evals = []; cls = []; variation = null; selected = null; ply = 0;
+  liveLines = null;
+  flipped = t.color === 'b';
+  trainArrow = null;
+  trainSt = { tries: 0, done: false, shown: false, msg: '', step: 0, tip: false, busy: !!t.pre };
+  closeModals();
+  showView('board');
+  document.body.classList.add('training'); document.body.classList.remove('traindone');
+  renderBoardAndInfo();
+  renderTrainCard();
+  // first show the opponent's move that led to the task position
+  if (t.pre) setTimeout(() => {
+    if (!game || !game.trainer || trainTasks[trainIdx] !== t) return;
+    trainerApply(t.pre.uci);
+    trainSt.busy = false;
+    renderBoardAndInfo(); renderTrainCard();
+  }, 450);
+}
+function renderTrainCard() {
+  const t = trainTasks[trainIdx], el = $('trainCard');
+  if (!t) return;
+  const info = A.CLASSES[t.type];
+  const opp = t.color === 'w' ? t.h.Black : t.h.White;
+  const side = t.color === 'w' ? 'Weiß' : 'Schwarz';
+  const nOwn = (taskLine(t).length + 1) >> 1;
+  let status = '';
+  if (trainSt.done) status = `<div class="tstat ok">✓ ${esc(trainSt.msg)}</div>${t.why ? `<div class="fbwhy">${esc(t.why)}</div>` : ''}`;
+  else if (trainSt.msg) status = `<div class="tstat ${trainSt.good ? 'ok' : 'no'}">${esc(trainSt.msg)}</div>`;
+  if (!trainSt.done && trainSt.tip && t.mo) status += `<div class="fbwhy">Tipp: ${esc(t.mo)}</div>`;
+  el.classList.toggle('solved', !!trainSt.done && !trainSt.shown);
+  el.classList.toggle('helped', !!trainSt.done && !!trainSt.shown);
+  if (trainSt.done) {
+    // clearly marked result: big banner instead of the task text
+    const ok = !trainSt.shown;
+    el.innerHTML = `<div class="meta"><span>Aufgabe ${trainIdx + 1} von ${trainTasks.length}</span><span>${t.gt ? timeAgo(t.gt) : ''}</span></div>
+      <div class="tsolved"><div class="tsico">${ok ? '✓' : '!'}</div><div><div class="tst">${ok ? 'Aufgabe gelöst!' : 'Mit Lösungshilfe geschafft'}</div><div class="tss">${esc(ok ? trainSt.msg.replace(/^Richtig!\s*/, '') : 'Diese Aufgabe bleibt in deiner Liste, damit du sie später nochmal allein lösen kannst.')}</div></div></div>
+      ${t.why ? `<div class="fbwhy">${esc(t.why)}</div>` : ''}
+      <div class="row"><button class="primary" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="meta"><span>Aufgabe ${trainIdx + 1} von ${trainTasks.length}${nOwn > 1 ? ` · Zug ${Math.min(Math.floor(trainSt.step / 2) + 1, nOwn)}/${nOwn}` : ''}</span><span>${t.gt ? timeAgo(t.gt) : ''}</span></div>
+    <div class="fb">${badge(t.type)}<div><div class="t">${nOwn > 1 ? `Finde die beste Fortsetzung für ${side} (${nOwn} Züge)` : `Finde den besten Zug für ${side}`}</div><div class="s">Gegen ${esc(opp || '?')} hast du hier <b style="color:#fff">${esc(t.played)}</b> gespielt – ${info.label.toLowerCase() === 'verpasst' ? 'eine verpasste Chance' : info.label === 'Patzer' ? 'ein Patzer' : 'ein Fehler'}.</div></div></div>
+    ${status}
+    <div class="row">${trainSt.done ? '' : `${t.mo && !trainSt.tip ? '<button class="iconbtn" id="bTrTip">Tipp</button>' : ''}<button class="iconbtn" id="bTrHint">Lösung zeigen</button>`}<button class="${trainSt.done ? 'primary' : 'iconbtn'}" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
+}
+$('trainCard').onclick = e => {
+  if (e.target.closest('#bTrNext')) {
+    if (trainIdx + 1 < trainTasks.length) openTask(trainIdx + 1); else showView('home');
+    return;
+  }
+  if (e.target.closest('#bTrTip')) { trainSt.tip = true; renderTrainCard(); return; }
+  if (e.target.closest('#bTrHint')) {
+    const t = trainTasks[trainIdx];
+    if (trainSt.busy) return;
+    trainSt.shown = true; trainArrow = taskLine(t)[trainSt.step] || t.best;
+    trainSt.msg = 'Der blaue Pfeil zeigt den besten Zug – spiel ihn nach.'; trainSt.good = false;
+    renderArrows(); renderTrainCard();
+  }
+};
+function trainerApply(u) {
+  const fen = curFen(), p = C.parseFen(fen), m = C.findMove(p, u);
+  if (!m) return;
+  const s = C.san(p, m);
+  animMove({ from: m.from, to: m.to, san: s });
+  const np = C.make(p, m);
+  Sound.forMove({ san: s }, C.toFen(np));
+  const mv = { san: s, uci: u, from: m.from, to: m.to, piece: m.piece, captured: m.captured, promo: m.promo || null, fenBefore: fen, fenAfter: C.toFen(np) };
+  game.moves.push(mv);
+  positions.push(C.toFen(np)); ply = positions.length - 1;
+  return mv;
+}
+const taskLine = t => (t.line && t.line.length ? t.line : [t.best]);
+function trainerMove(m) {
+  const t = trainTasks[trainIdx];
+  if (!t || trainSt.done || trainSt.busy) return;
+  // moves only from the current task position; while browsing back, a move attempt jumps back to it
+  if (ply !== positions.length - 1) { goto(positions.length - 1); return; }
+  const u = C.uci(m), line = taskLine(t), step = trainSt.step;
+  const p = C.parseFen(curFen()), san = C.san(p, m);
+  const mates = C.status(C.make(p, m)) === 'mate';
+  const isAlt = step === 0 && t.alt && u === t.alt && u !== line[0];
+  if (u === line[step] || isAlt || mates) {
+    trainArrow = null;
+    trainerApply(u);
+    trainSt.step = step + 1;
+    const finished = mates || isAlt || trainSt.step >= line.length;
+    if (finished) {
+      trainSt.done = true;
+      trainSt.msg = line.length > 1 && !isAlt ? `Richtig! ${mates ? 'Schachmatt.' : 'Alle Züge gefunden.'}` : `Richtig! ${san} ${isAlt ? 'ist genauso gut' : 'ist der beste Zug'}.`;
+      if (!trainSt.shown) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1 }; LS.set('sa_train', pr); }
+      renderBoardAndInfo(); renderTrainCard(); flashSolved();
+      // single-move tasks: show the opponent's answer afterwards
+      const reply = line.length === 1 && !isAlt && !mates && t.pv[1];
+      if (reply) {
+        trainSt.busy = true;
+        setTimeout(() => {
+          if (!(game && game.trainer && trainTasks[trainIdx] === t)) return;
+          trainerApply(reply); trainSt.busy = false; continueFromTask();
+        }, 700);
+      } else continueFromTask();
+    } else {
+      // opponent answers with the engine move, then it's the player's turn again
+      trainSt.msg = `Richtig, ${san}! Wie geht es weiter?`; trainSt.good = true;
+      trainSt.busy = true;
+      renderBoardAndInfo(); renderTrainCard();
+      setTimeout(() => {
+        if (!game || !game.trainer || trainTasks[trainIdx] !== t) return;
+        trainerApply(line[trainSt.step]);
+        trainSt.step++;
+        trainSt.busy = false;
+        renderBoardAndInfo(); renderTrainCard();
+      }, 650);
+    }
+  } else if (step === 0 && t.bestCp != null && !trainSt.shown) {
+    // a different first move can be just as good: let the engine judge it
+    trainSt.busy = true; trainSt.msg = `${san} wird geprüft …`; trainSt.good = true; trainSt.moveAt = Date.now();
+    const mv = trainerApply(u);
+    renderBoard(); renderTrainCard();
+    checkTrainMove(t, mv.fenAfter).then(res => {
+      if (!game || !game.trainer || trainTasks[trainIdx] !== t) return;
+      trainSt.busy = false;
+      if (res.ok) {
+        trainSt.done = true; trainSt.step = line.length;
+        trainSt.msg = `Richtig! ${san} ist genauso gut.`;
+        const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1 }; LS.set('sa_train', pr);
+        renderBoardAndInfo(); renderTrainCard(); flashSolved(); continueFromTask();
+      } else wrongTrainMove(t, san, mv, true, null, res.line);
+    });
+  } else {
+    trainSt.moveAt = Date.now();
+    wrongTrainMove(t, san, null, false, u);
+  }
+}
+function flashSolved() {
+  if (trainSt.shown) return;
+  const bw = $('boardwrap'); bw.classList.remove('solvedflash'); void bw.offsetWidth; bw.classList.add('solvedflash');
+  const tries = trainSt.tries;
+  if (!/Versuch/.test(trainSt.msg)) trainSt.msg += tries ? ` (im ${tries + 1}. Versuch)` : ' Im ersten Versuch!';
+  renderTrainCard();
+  setTimeout(() => $('trainCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 150);
+}
+// Engine check: does the player's move keep (almost) the evaluation of the best move?
+async function checkTrainMove(t, fenAfter) {
+  try {
+    await Engine.init();
+    const prof = STRENGTH[S.strength] || STRENGTH.std;
+    const r = await Engine.search({ fen: fenAfter, depth: prof.depth, movetime: 350, multipv: 1, kind: 'train' });
+    if (!r || !r.lines.length) return { ok: false };
+    const line = r.lines[0];
+    const sg = t.color === 'w' ? 1 : -1, cp = Math.max(-100000, Math.min(100000, sg * line.cpw));
+    if (t.bestCp > 90000) return { ok: cp > 90000, line };               // mate tasks: the move must keep a forced mate
+    return { ok: cp >= t.bestCp - 60 || (t.bestCp > 800 && cp > 800 && cp >= t.bestCp - 250), line };
+  } catch (e) { return { ok: false }; }
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const PIECE_ACC = { p: 'deinen Bauern', n: 'deinen Springer', b: 'deinen Läufer', r: 'deinen Turm', q: 'deine Dame', k: 'deinen König' };
+// Wrong move: show it, let the opponent answer with the engine's best reply, pause, then take both back.
+async function wrongTrainMove(t, san, shown, already, u, line) {
+  trainSt.tries++; trainSt.good = false; trainSt.busy = true;
+  const mv = already ? shown : trainerApply(u);
+  const t0 = trainSt.moveAt || Date.now();
+  const alive = () => game && game.trainer && trainTasks[trainIdx] === t;
+  trainSt.msg = `${san} ist nicht der beste Zug …`;
+  renderBoard(); renderTrainCard();
+  if (!mv) { trainSt.busy = false; return; }
+  let reply = null, text = '';
+  try {
+    if (!line) {
+      await Engine.init();
+      const r = await Engine.search({ fen: mv.fenAfter, depth: 16, movetime: 200, multipv: 1, kind: 'train' });
+      line = r && r.lines[0];
+    }
+    const ru = line && line.pv && line.pv[0];
+    if (ru && alive()) {
+      const p = C.parseFen(mv.fenAfter), rm = C.legal(p).find(x => C.uci(x) === ru);
+      if (rm) {
+        const rs = C.san(p, rm), after = C.make(p, rm);
+        let mo = { kind: null };
+        try { mo = Explain.lineMotif(mv.fenAfter, line); } catch (e) { /* ignore */ }
+        if (C.status(after) === 'mate') text = `${rs} – Schachmatt!`;
+        else if (mo.kind === 'mate') text = `${rs} – danach setzt der Gegner in ${mo.n} Zügen matt.`;
+        else if (mo.kind === 'fork') text = `${rs} – eine Gabel!`;
+        else if (rm.captured) text = `${rs} schlägt ${PIECE_ACC[rm.captured.toLowerCase()]}.`;
+        else text = `Der Gegner antwortet ${rs}.`;
+        reply = ru;
+      }
+    }
+  } catch (e) { /* ignore */ }
+  if (!alive()) return;
+  await wait(Math.max(0, (reply ? 230 : 450) - (Date.now() - t0)));
+  if (!alive()) return;
+  let rmv = null;
+  if (reply) {
+    rmv = trainerApply(reply);
+    trainSt.msg = `${san}? ${text}`;
+    renderBoard(); renderTrainCard();
+    await wait(1000);
+    if (!alive()) return;
+    game.moves.pop(); positions.pop(); ply = positions.length - 1;
+    animMove(rmv, true); renderBoard();
+    await wait(250);
+    if (!alive()) return;
+  }
+  game.moves.pop(); positions.pop(); ply = positions.length - 1;
+  animMove(mv, true); renderBoard();
+  trainSt.msg = `${reply ? `${san}? ${text} ` : `${san} ist nicht der beste Zug. `}Versuch es nochmal.`;
+  trainSt.busy = false;
+  renderTrainCard();
+}
+
+// After a solved task: keep playing from here like an analysis variation (every move gets a feedback symbol).
+function continueFromTask() {
+  const g0 = game;
+  game = { headers: g0.headers, startFen: g0.startFen, moves: g0.moves.slice(), free: false, trainer: false, sandbox: true };
+  evals = []; cls = []; variation = null; selected = null; trainArrow = null; ply = positions.length - 1;
+  document.body.classList.remove('training');
+  document.body.classList.add('traindone'); // task card (solved + „Nächste Aufgabe“) stays visible
+  renderBoardAndInfo(); renderTrainCard();
+}

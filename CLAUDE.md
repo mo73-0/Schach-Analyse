@@ -6,14 +6,20 @@ Hauptnutzer: iPhone, als Homescreen-App (PWA). Alle Texte in der App sind Deutsc
 
 ## Aufbau
 - `src/` – **Quellcode, nur hier ändern**
-  - `template.html` – HTML + CSS, Platzhalter `<!--HEAD-->`, `/*FLAGS*/`, `/*CHESS*/`, `/*PIECES*/`, `/*ANALYSIS*/`, `/*APP*/`
+  - `template.html` – HTML + CSS, Platzhalter `<!--HEAD-->`, `/*FLAGS*/`, `/*CHESS*/`, `/*PIECES*/`, `/*ANALYSIS*/`, `/*EXPLAIN*/`, `/*INSIGHTS*/`, `/*VOICE*/`, `/*APP*/`
   - `chess.js` – eigene Schachlogik (Zuggenerator, SAN, FEN, PGN-Parser), Feld 0 = a8
   - `analysis.js` – Zugbewertung (Brillant…Patzer), Genauigkeit, Gewinnwahrscheinlichkeit; `CLASSES[x].desc` = Erklärung der Kategorie
   - `explain.js` – Erklärungen/Taktik-Motive aus Engine-Zeilen (`Explain.explain`, `lineMotif`: Matt, Gabel, ungedeckte Figur, Materialgewinn, Kombination)
   - `insights.js` – Tiefenanalyse „Dein Spiel“ (`Insights`): Fehlerursachen (`causeOf`, `gameFacts`, `causeStats`), Kernaussagen einer Partie (`keyPoints`), Spielstil (`styleStats`, Vergleich mit Gegnern + Weltmeister-Archetypen `PLAYERS`); arbeitet nur auf PGN + `pf`, in Node testbar
   - `pieces.js` – Figuren (cburnett) als SVG-Data-URIs
   - `openings.js` – **generiert** von `gen_openings.js` aus lichess-org/chess-openings (CC0): Hashes aller Theoriestellungen + Eröffnungsnamen
-  - `app.js` – UI, Engine-Steuerung (mehrere parallele Stockfish-Worker), Import von chess.com/Lichess, Töne, Einstellungen
+  - `app/` – App-Code (UI, Engine-Steuerung, Import, Töne, Einstellungen …), seit 09.12.2026 aufgeteilt in `NN-name.js`; alle Teile
+    bilden **eine** Closure (`01-core.js` öffnet `(() => {`, `13-main.js` schließt sie) und werden von `build.py` in Namensreihenfolge
+    zusammengefügt. Teile: 01-core (Hilfen, Einstellungen, Ton, Animation, Engine, Zustand), 02-archive (Eröffnungsbuch, Archiv/IndexedDB,
+    Laden), 03-board (Analyse, Darstellung, Varianten-Feedback), 04-interaction (Brett-Bedienung, Fenster), 05-import, 06-clock (Uhr +
+    abgeschaltete Spracheingabe), 07-settings (Sicherung, Update-Hinweis, Einstellungen), 08-review (Übersicht), 09-home (Startbildschirm,
+    Wertungen + Verlaufsdiagramm, `enrichStored`), 10-insights („Dein Spiel“), 11-training (Aus Fehlern lernen, Kritische Momente),
+    12-opponent (Gegner-Profil), 13-main (Ansichten, Start). Neue Teile: Nummer so wählen, dass Top-Level-Code nach seinen Abhängigkeiten läuft.
   - `build.py` – baut `index.html`, schreibt `version.json` (App-Version = Hash der Quellen, für den Update-Hinweis) und setzt die Cache-Version in `sw.js`
   - `test_chess.js` – Perft-/PGN-Tests für `chess.js`
 - `index.html` – **generiert**, nie von Hand bearbeiten
@@ -197,7 +203,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   tippt zuerst; Pause, Neu, Ton, Zugzähler, unter 20 s orange, unter 10 s Zehntel, Zeitablauf rot + Ton.
 - **Spracheingabe ist seit 09.12.2026 ausgeschaltet** (Wunsch des Nutzers: Idee gut, Umsetzung noch nicht; vielleicht später wieder).
   Schalter `VOICE_CLOCK = False` in `src/build.py`: `voice.js` wird nicht eingebaut, `window.SA_VOICE_CLOCK=false`, die Uhr öffnet
-  direkt die klassische Uhr (keine Modusauswahl, kein Testknopf). Der Code (`src/voice.js`, `Dict` in `app.js`, HTML/CSS `#clkVoice`)
+  direkt die klassische Uhr (keine Modusauswahl, kein Testknopf). Der Code (`src/voice.js`, `Dict` in `app/06-clock.js`, HTML/CSS `#clkVoice`)
   bleibt im Repo; zum Reaktivieren `VOICE_CLOCK = True` setzen und bauen. Letzter Stand mit aktiver Spracheingabe: Branch
   `archiv/sprachuhr-v1` (Commit 88e14f9). Beschreibung des Modus (Stand vor dem Ausschalten):
 - Spracheingabe-Modus (`#clkVoice`, Namen `S.clockNames`): oben/unten schmale Uhren, in der Mitte großes Brett (aktuelle

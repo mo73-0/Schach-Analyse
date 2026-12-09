@@ -1,0 +1,47 @@
+// Views (start screen / board / review), boot. Closes the app closure.
+// Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
+function renderHomeExtras() { renderTiles(); renderInsightCard(); renderTrainHome(); }
+
+// ---------- views: start screen <-> board ----------
+let view = 'home';
+function showView(v) {
+  view = v;
+  document.body.dataset.view = v;
+  $('viewHome').style.display = v === 'home' ? '' : 'none';
+  $('viewBoard').style.display = v === 'board' ? '' : 'none';
+  $('viewReview').style.display = v === 'review' ? '' : 'none';
+  $('viewInsights').style.display = v === 'insights' ? '' : 'none';
+  $('viewCrit').style.display = v === 'crit' ? '' : 'none';
+  if (v === 'insights') renderInsights();
+  $('btnHome').style.display = v !== 'home' ? '' : 'none';
+  $('bFlip').style.display = v === 'board' ? '' : 'none';
+  $('btnReview').style.display = v === 'board' && game && !game.free && cls.some(Boolean) && !analyzing ? '' : 'none';
+  if (v !== 'board' || !(game && game.trainer)) { document.body.classList.remove('training'); trainArrow = null; }
+  if (v !== 'board') document.body.classList.remove('traindone');
+  if (v === 'review') renderReview();
+  if (v === 'home') {
+    Engine.cancel('live');
+    renderHomeExtras();
+    renderAccList();
+    if (Date.now() - lastRatings > 10 * 60000) fetchRatings();
+    setTimeout(enrichStored, 400);
+    if (Date.now() - lastFetch > 60000) loadAccountGames(false);
+  }
+  window.scrollTo(0, 0);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && view === 'home') { renderAccList(); if (Date.now() - lastFetch > 60000) loadAccountGames(false); if (Date.now() - lastRatings > 10 * 60000) fetchRatings(); }
+});
+
+// ---------- boot ----------
+async function boot() {
+  renderAccInfo();
+  showView('home');
+  await Store.init();
+  renderHomeExtras(); renderAccList(); renderArchiveInfo();
+  setTimeout(enrichStored, 400);
+}
+boot();
+Engine.init().catch(() => {});
+
+})();

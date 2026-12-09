@@ -14,14 +14,20 @@ t = t.replace('<!--HEAD-->',
   '<meta name="apple-mobile-web-app-status-bar-style" content="black">')
 # App version = hash of all sources; written into the page and into version.json (update notice).
 src_hash = hashlib.sha256()
-for f in ['template.html', 'chess.js', 'pieces.js', 'analysis.js', 'explain.js', 'insights.js', 'voice.js', 'openings.js', 'app.js']:
+# app code is split into src/app/NN-*.js (one closure, concatenated in name order)
+APP_PARTS = sorted(f for f in os.listdir(os.path.join(here, 'app')) if f.endswith('.js'))
+def app_code():
+    return '\n'.join(open(os.path.join(here, 'app', f)).read() for f in APP_PARTS)
+for f in ['template.html', 'chess.js', 'pieces.js', 'analysis.js', 'explain.js', 'insights.js', 'voice.js', 'openings.js'] + ['app/' + f for f in APP_PARTS]:
     src_hash.update(open(os.path.join(here, f), 'rb').read())
 app_version = src_hash.hexdigest()[:8]
 built = datetime.datetime.now().strftime('%d.%m.%Y %H:%M')
 t = t.replace('/*FLAGS*/', 'window.SA_VERSION=%s;window.SA_BUILT=%s;window.SA_VOICE_CLOCK=%s;' % (json.dumps(app_version), json.dumps(built), 'true' if VOICE_CLOCK else 'false') + '/*FLAGS*/')
 t = t.replace('/*FLAGS*/', 'if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));')
-for k, f in [('CHESS', 'chess.js'), ('PIECES', 'pieces.js'), ('ANALYSIS', 'analysis.js'), ('EXPLAIN', 'explain.js'), ('INSIGHTS', 'insights.js'), ('VOICE', 'voice.js'), ('OPENINGS', 'openings.js'), ('APP', 'app.js')]:
-    code = open(os.path.join(here, f)).read() if (k != 'VOICE' or VOICE_CLOCK) else '/* voice.js not bundled (VOICE_CLOCK = False in build.py) */'
+for k, f in [('CHESS', 'chess.js'), ('PIECES', 'pieces.js'), ('ANALYSIS', 'analysis.js'), ('EXPLAIN', 'explain.js'), ('INSIGHTS', 'insights.js'), ('VOICE', 'voice.js'), ('OPENINGS', 'openings.js'), ('APP', None)]:
+    if k == 'APP': code = app_code()
+    elif k == 'VOICE' and not VOICE_CLOCK: code = '/* voice.js not bundled (VOICE_CLOCK = False in build.py) */'
+    else: code = open(os.path.join(here, f)).read()
     t = t.replace('/*%s*/' % k, code.replace('</script', '<\\/script'))
 root = os.path.join(here, '..')
 open(os.path.join(root, 'index.html'), 'w').write(t)
