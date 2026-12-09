@@ -76,6 +76,8 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - „Aus Fehlern lernen“ nimmt nur Aufgaben aus den letzten 20 eigenen Partien, höchstens 20 offene, neueste zuerst (`TASK_GAMES`, `TASK_OPEN`).
   Schwerpunkt-Auswahl (Chips „Alle“ + je Fehlerursache mit Anzahl, `trainFocus` in `sa_trainfocus`, Zuordnung `taskCause` über `CAUSES[c].train`);
   die größte Baustelle aus „Dein Spiel“ ist als „Schwerpunkt“ markiert (`topCause`).
+  Startkarte zeigt die echte Zahl: „20 von N offenen Aufgaben“ (`buildTasks(false, true)` = alle offenen der letzten 20 Partien
+  ohne Obergrenze) und „Heute X gelöst · Y gelöst insgesamt“ (`sa_train[id].at` = Zeitpunkt, seit 09.12.2026).
 - **Tiefenanalyse „Dein Spiel“** (seit 01.12.2026, Stufe 1): Startkarte `#insCard` (größte Baustelle = Ursache mit dem größten Anteil
   verlorener erwarteter Punkte), Ansicht `#viewInsights` (`renderInsights`) – reines Statistik-/Erkenntnis-Werkzeug, **kein Üben dort**:
   Fehlerursachen (letzte 50 Partien, Tipp → Erklärung, Beispiele öffnen die Partie am Zug), Spielphasen, Zeit

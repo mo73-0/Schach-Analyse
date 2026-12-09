@@ -4,7 +4,7 @@
 let trainTasks = [], trainIdx = 0, trainArrow = null, trainSt = null;
 const trainProg = () => LS.get('sa_train', {});
 const TASK_GAMES = 20, TASK_OPEN = 20;
-function buildTasks(includeSolved = false) {
+function buildTasks(includeSolved = false, noLimit = false) {
   const prog = trainProg();
   const all = [];
   for (const g of storedGames()) {
@@ -16,7 +16,7 @@ function buildTasks(includeSolved = false) {
   // only tasks from the last TASK_GAMES games (by game time), at most TASK_OPEN open ones, newest first
   const recent = new Set(storedGames().filter(g => g.st && g.st.me).sort((a, b) => gameTime(b) - gameTime(a)).slice(0, TASK_GAMES).map(g => g.id));
   return all.filter(t => recent.has(t.id.slice(0, t.id.lastIndexOf(':'))) && !(prog[t.id] && prog[t.id].ok))
-    .sort((a, b) => b.gt - a.gt || a.ply - b.ply).slice(0, TASK_OPEN);
+    .sort((a, b) => b.gt - a.gt || a.ply - b.ply).slice(0, noLimit ? Infinity : TASK_OPEN);
 }
 function renderTrainHome() {
   const el = $('trainHome');
@@ -26,6 +26,10 @@ function renderTrainHome() {
   el.style.display = '';
   const prog = trainProg();
   const solved = buildTasks(true).filter(t => prog[t.id] && prog[t.id].ok).length;
+  // real numbers: all open tasks of the last games (the list itself shows at most TASK_OPEN) and solved today
+  const openAll = buildTasks(false, true).length;
+  const day0 = new Date(); day0.setHours(0, 0, 0, 0);
+  const today = Object.values(prog).filter(x => x && x.ok && x.at >= day0.getTime()).length;
   // focus: all tasks or only one kind of mistake (the biggest weakness from „Dein Spiel“ is marked)
   const groups = {};
   tasks.forEach(t => { const c = taskCause(t); groups[c] = (groups[c] || 0) + 1; });
@@ -36,7 +40,7 @@ function renderTrainHome() {
     keys.map(c => `<button class="chip${trainFocus === c ? ' on' : ''}" data-tf="${c}">${esc(Insights.CAUSES[c].label)} ${groups[c]}${c === top ? ' <span class="tfmark">Schwerpunkt</span>' : ''}</button>`).join('') + `</div>` : '';
   const n = trainFocus === 'all' ? tasks.length : groups[trainFocus];
   el.innerHTML = `<div class="cardhead"><h3>Aus Fehlern lernen</h3></div>` + (tasks.length
-    ? chips + `<div class="trrow"><div><b>${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}</b>${trainFocus === 'all' ? ' aus deinen Fehlern' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}<div class="sub">${solved} gelöst · aus ${analysed} analysierten Partien</div></div><button class="primary" id="bTrain">Starten</button></div>`
+    ? chips + `<div class="trrow"><div><b>${trainFocus === 'all' && openAll > n ? `${n} von ${openAll} offenen Aufgaben` : `${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`}</b>${trainFocus === 'all' ? ' aus deinen Fehlern' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}<div class="sub">${today ? `Heute ${today} gelöst · ` : ''}${solved} gelöst insgesamt</div></div><button class="primary" id="bTrain">Starten</button></div>`
     : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Hier landen nur Fehler mit echtem Lerneffekt: verpasste Taktiken und Matts, eingestellte Figuren und übersehene Drohungen.</div>`) +
     (critPool().length >= 6 ? `<div class="trrow trcrit"><div><b>Kritische Momente erkennen</b><div class="sub">Stellungen aus deinen Partien: Musste man hier genau nachdenken?</div></div><button class="iconbtn" id="bCrit">Starten</button></div>` : '');
 }
@@ -248,7 +252,7 @@ function trainerMove(m) {
     if (finished) {
       trainSt.done = true;
       trainSt.msg = line.length > 1 && !isAlt ? `Richtig! ${mates ? 'Schachmatt.' : 'Alle Züge gefunden.'}` : `Richtig! ${san} ${isAlt ? 'ist genauso gut' : 'ist der beste Zug'}.`;
-      if (!trainSt.shown) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1 }; LS.set('sa_train', pr); }
+      if (!trainSt.shown) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
       renderBoardAndInfo(); renderTrainCard(); flashSolved();
       // single-move tasks: show the opponent's answer afterwards
       const reply = line.length === 1 && !isAlt && !mates && t.pv[1];
@@ -283,7 +287,7 @@ function trainerMove(m) {
       if (res.ok) {
         trainSt.done = true; trainSt.step = line.length;
         trainSt.msg = `Richtig! ${san} ist genauso gut.`;
-        const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1 }; LS.set('sa_train', pr);
+        const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr);
         renderBoardAndInfo(); renderTrainCard(); flashSolved(); continueFromTask();
       } else wrongTrainMove(t, san, mv, true, null, res.line);
     });
