@@ -109,6 +109,8 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   als Sätze; Tabellen nur über „Alle Zahlen anzeigen“ `insShowAll`; Eröffnungen kompakt (je Farbe 4); wiederkehrende Fehler nur wenn
   vorhanden), **Stil** (großer Weltmeister-Kasten mit „Davon kannst du lernen“ `PLAYERS[].tip`, „Auch ähnlich“ = zweitnächster, darunter
   die 4 Stil-Dimensionen). Erklärtexte stark gekürzt.
+  Reiterwechsel springt nicht: Scrollposition bleibt (höchstens bis zur Reiterleiste), Inhalt `.instab` hat Mindesthöhe
+  (Bildschirmhöhe), damit kürzere Reiter die Seite nicht schrumpfen lassen; Tipp auf eine Aussage in „Das Wichtigste“ scrollt zur Reiterleiste.
   Noch offen: Zeitmanagement vs. Komplexität, Elo-Einfluss/Rangliste.
 - Import: Liste der letzten Partien (chess.com-Monatsarchive rückwärts, Lichess mit `until`), „Ältere Partien laden“,
   bereits analysierte Partien markiert (Abgleich über PGN-Header).

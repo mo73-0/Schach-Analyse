@@ -199,7 +199,7 @@ function renderInsights() {
   h += `<div class="card kfind"><h3>Das Wichtigste</h3>${kf.map(k => `<div class="kf" data-it="${k.tab}">${toneDot(k.tone)}<span>${esc(k.text)}</span><span class="kpgo">›</span></div>`).join('') || note('Noch keine deutlichen Erkenntnisse.')}` +
     (d.top ? `<div class="knext"><b>Dein nächster Schritt</b><div>${esc(CAUSE_TIP[d.top])}${causeTaskFilter(d.top) && buildTasks().filter(causeTaskFilter(d.top)).length ? ` In „Aus Fehlern lernen“ kannst du genau das gezielt üben.` : ''}</div></div>` : '') + `</div>`;
   h += `<div class="seg instabs">${INS_TABS.map(([k, l]) => `<button data-it="${k}" class="${insTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  h += ({ err: insErrors, prog: insProgress, pat: insPatterns, style: insStyle }[insTab] || insErrors)(d);
+  h += `<div class="instab">${({ err: insErrors, prog: insProgress, pat: insPatterns, style: insStyle }[insTab] || insErrors)(d)}</div>`;
   el.innerHTML = h;
 }
 function insErrors(d) {
@@ -330,8 +330,12 @@ let insShowMap = false, insShowAll = false;
 $('viewInsights').addEventListener('click', e => {
   const t = e.target.closest('[data-it]');
   if (t) {
+    // switching tabs keeps the scroll position (no jump); a finding in „Das Wichtigste“ scrolls down to the tabs
+    const fromFinding = !t.closest('.instabs'), y = window.scrollY;
     insTab = t.dataset.it; insOpen = null; renderInsights();
-    const tabs = document.querySelector('#viewInsights .instabs'); if (tabs) window.scrollTo(0, tabs.getBoundingClientRect().top + window.scrollY - 60);
+    const tabs = document.querySelector('#viewInsights .instabs');
+    const tabsY = tabs ? tabs.getBoundingClientRect().top + window.scrollY - 8 : 0;
+    window.scrollTo(0, fromFinding ? tabsY : Math.min(y, tabsY));
     return;
   }
   if (e.target.closest('[data-map]')) { insShowMap = !insShowMap; renderInsights(); return; }

@@ -282,6 +282,7 @@ body:not([data-view=home]) header h1 .t{display:none}
 .kpgo{position:absolute;right:2px;top:7px;color:var(--muted)}
 .fbcause{font-size:12px;color:var(--muted);margin-top:1px}
 .institle{margin:14px 0 0}
+.instab{min-height:calc(100vh - 60px)}
 .kfind{margin-top:12px}.kfind h3{margin:0 0 4px}
 .kf{position:relative;display:flex;gap:10px;align-items:flex-start;padding:9px 16px 9px 0;border-top:1px solid #3a3733;font-size:14px;line-height:1.4}
 .kf:first-of-type{border-top:0}.kf[data-it]{cursor:pointer}
@@ -520,7 +521,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="1d503d36";window.SA_BUILT="09.12.2026 21:55";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="f8ebaa15";window.SA_BUILT="09.12.2026 22:01";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -4541,7 +4542,7 @@ function renderInsights() {
   h += `<div class="card kfind"><h3>Das Wichtigste</h3>${kf.map(k => `<div class="kf" data-it="${k.tab}">${toneDot(k.tone)}<span>${esc(k.text)}</span><span class="kpgo">›</span></div>`).join('') || note('Noch keine deutlichen Erkenntnisse.')}` +
     (d.top ? `<div class="knext"><b>Dein nächster Schritt</b><div>${esc(CAUSE_TIP[d.top])}${causeTaskFilter(d.top) && buildTasks().filter(causeTaskFilter(d.top)).length ? ` In „Aus Fehlern lernen“ kannst du genau das gezielt üben.` : ''}</div></div>` : '') + `</div>`;
   h += `<div class="seg instabs">${INS_TABS.map(([k, l]) => `<button data-it="${k}" class="${insTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  h += ({ err: insErrors, prog: insProgress, pat: insPatterns, style: insStyle }[insTab] || insErrors)(d);
+  h += `<div class="instab">${({ err: insErrors, prog: insProgress, pat: insPatterns, style: insStyle }[insTab] || insErrors)(d)}</div>`;
   el.innerHTML = h;
 }
 function insErrors(d) {
@@ -4672,8 +4673,12 @@ let insShowMap = false, insShowAll = false;
 $('viewInsights').addEventListener('click', e => {
   const t = e.target.closest('[data-it]');
   if (t) {
+    // switching tabs keeps the scroll position (no jump); a finding in „Das Wichtigste“ scrolls down to the tabs
+    const fromFinding = !t.closest('.instabs'), y = window.scrollY;
     insTab = t.dataset.it; insOpen = null; renderInsights();
-    const tabs = document.querySelector('#viewInsights .instabs'); if (tabs) window.scrollTo(0, tabs.getBoundingClientRect().top + window.scrollY - 60);
+    const tabs = document.querySelector('#viewInsights .instabs');
+    const tabsY = tabs ? tabs.getBoundingClientRect().top + window.scrollY - 8 : 0;
+    window.scrollTo(0, fromFinding ? tabsY : Math.min(y, tabsY));
     return;
   }
   if (e.target.closest('[data-map]')) { insShowMap = !insShowMap; renderInsights(); return; }
