@@ -162,10 +162,68 @@ const Insights = (() => {
   }
   const causeWord = c => (c ? CAUSES[c].label : '');
 
+  // ---------- key points in plain language ("Zug 11: Du hast deinen Springer hängen lassen …") ----------
+  // piece words: nominative, accusative with possessive, pronoun
+  const PW = {
+    p: { n: 'Bauer', a: 'Bauern', pr: 'ihn', g: 'm' }, n: { n: 'Springer', a: 'Springer', pr: 'ihn', g: 'm' },
+    b: { n: 'Läufer', a: 'Läufer', pr: 'ihn', g: 'm' }, r: { n: 'Turm', a: 'Turm', pr: 'ihn', g: 'm' },
+    q: { n: 'Dame', a: 'Dame', pr: 'sie', g: 'f' }, k: { n: 'König', a: 'König', pr: 'ihn', g: 'm' },
+  };
+  const yourA = t => (PW[t].g === 'f' ? 'deine ' : t === 'p' ? 'einen ' : 'deinen ') + PW[t].a;   // deinen Springer / deine Dame / einen Bauern
+  const hisA = t => (PW[t].g === 'f' ? 'seine ' : t === 'p' ? 'einen ' : 'seinen ') + PW[t].a;
+  const yourN = t => (PW[t].g === 'f' ? 'Deine ' : 'Dein ') + PW[t].n;                           // Dein Springer / Deine Dame
+  const hisN = t => (PW[t].g === 'f' ? 'Seine ' : 'Sein ') + PW[t].n;
+  const theA = t => (PW[t].g === 'f' ? 'die ' : 'den ') + PW[t].a;
+  const zug = i => `Zug ${Math.floor(i / 2) + 1}`;
+  // the piece that is lost/won in a line motif (or lostPiece fallback)
+  const pieceOf = (r, fallback) => (r && r.piece && PW[r.piece] && r.piece !== 'k' ? r.piece : fallback && fallback.piece && fallback.piece !== 'k' ? fallback.piece : null);
+  const mateIn = n => (n > 1 ? ` (Matt in ${n} Zügen)` : '');
+
+  // What went wrong with an own move – from the player's view ("du")
+  function ownErrorText(mv, next) {
+    const r = mv.ref || {}, p = pieceOf(r, mv.lost), played = next && r.pv && r.pv[0] === next.uci;
+    if (mv.cause === 'mate') return r.n === 1 ? 'Du hast ein Matt in einem Zug übersehen – dein Gegner konnte sofort mattsetzen.' : `Du hast übersehen, dass dein Gegner danach mattsetzen konnte${mateIn(r.n)}.`;
+    if (mv.cause === 'hung' && r.kind === 'fork') return `Du hast eine Gabel zugelassen – dein Gegner greift zwei Figuren gleichzeitig an${p ? ` und gewinnt ${yourA(p)}` : ' und gewinnt Material'}.`;
+    if (mv.cause === 'hung' && p) return played ? `Du hast ${yourA(p)} hängen lassen – dein Gegner hat ${PW[p].pr} sofort geschlagen.` : `Du hast ${yourA(p)} hängen lassen – dein Gegner hätte ${PW[p].pr} schlagen können.`;
+    if (mv.cause === 'threat' && p) return `Du hast eine Drohung deines Gegners übersehen und dadurch ${yourA(p)} verloren.`;
+    if (mv.cause === 'threat') return 'Du hast eine Drohung deines Gegners übersehen und dadurch Material verloren.';
+    if (mv.cause === 'calc') return `Du hast dich verrechnet – ein paar Züge später verlierst du ${p ? yourA(p) : 'Material'}.`;
+    if (mv.cause === 'hung') return 'Du hast Material eingestellt.';
+    if (mv.cause === 'missed') return missedText(mv, true);
+    return 'Ein schwacher Zug – danach stand dein Gegner deutlich besser.';
+  }
+  // A chance that was not used ("du hättest …")
+  function missedText(mv, du) {
+    const b = mv.best || {}, p = pieceOf(b, null);
+    const subj = du ? 'Du hättest' : 'Hier hätte man';
+    if (b.kind === 'mate') return `${subj} mattsetzen können${mateIn(b.n)}.`;
+    if (b.kind === 'fork') return `${subj} mit einer Gabel ${p ? (du ? hisA(p) : theA(p)) : 'eine Figur'} gewinnen können.`;
+    if (b.kind && p) return `${subj} ${du ? hisA(p) : theA(p)} gewinnen können.`;
+    if (b.kind) return `${subj} Material gewinnen können.`;
+    return du ? 'Dein Gegner hatte gerade einen Fehler gemacht – den hast du nicht ausgenutzt.' : 'Ein Fehler des Gegners blieb unbestraft.';
+  }
+  // What the opponent did wrong – from the player's view
+  // nextBad = the player did not use the chance with his next move
+  function oppErrorText(mv, next, nextBad, afterCp) {
+    const r = mv.ref || {}, p = pieceOf(r, mv.lost), took = next && r.pv && r.pv[0] === next.uci;
+    const miss = nextBad && !took ? ' – das hast du aber nicht gesehen' : '';
+    if (r.kind === 'mate') return took ? 'Dein Gegner hat ein Matt übersehen – du hast es gefunden und mattgesetzt.' : `Dein Gegner hat ein Matt zugelassen${mateIn(r.n)}${miss}.`;
+    if (r.kind === 'fork') return `Dein Gegner hat eine Gabel zugelassen${took ? ' – du hast sie genutzt' : miss}.`;
+    if (r.kind && p) return took ? `Dein Gegner hat ${hisA(p)} hängen lassen – du hast ${PW[p].pr} geschlagen.` : `Dein Gegner hat ${hisA(p)} hängen lassen${miss}.`;
+    if (r.kind) return `Dein Gegner hat Material eingestellt${miss}.`;
+    return `Dein Gegner hat einen Fehler gemacht – danach standest du ${afterCp >= 250 ? 'klar' : 'etwas'} besser.`;
+  }
+  function beforeText(cpMine) {
+    const a = Math.abs(cpMine);
+    if (a < 80) return 'Bis dahin war die Partie ausgeglichen.';
+    if (a < 250) return cpMine > 0 ? 'Bis dahin standest du etwas besser.' : 'Bis dahin standest du etwas schlechter.';
+    return cpMine > 0 ? 'Bis dahin standest du klar besser.' : 'Bis dahin standest du schon klar schlechter.';
+  }
+
   // → [{ text, ply, kind, w }] (max 3, most important first). me = 'w' | 'b' | null
   function keyPoints(f) {
     if (!f) return [];
-    const me = f.me, du = !!me;
+    const me = f.me;
     const out = [];
     const sideName = s => (s === 'w' ? 'Weiß' : 'Schwarz');
     const winner = f.res === '1-0' ? 'w' : f.res === '0-1' ? 'b' : null;
@@ -182,58 +240,51 @@ const Insights = (() => {
       cand.sort((a, b) => b.loss - a.loss);
       const t = cand[0];
       if (t) {
-        const before = sgn(me || loser) * evalAt(t.i);
-        const st = du ? stateText(before) : stateText3(evalAt(t.i));
-        const lbl = `${moveNo(t.i, t.side)} ${t.san}`;
-        const how = A.CLASSES[t.type] ? A.CLASSES[t.type].label : '';
+        const before = sgn(me || loser) * evalAt(t.i), next = mvs[t.i + 1];
         let text;
-        if (du && loser === me) {
-          let pun = punishText(t, 'opp');
-          if (!pun && t.best && t.best.san) pun = `besser war ${t.best.san}`;
-          text = `Entscheidend war ${lbl} (${causeWord(t.cause) || how})${pun ? ' – ' + pun : ''}. Bis dahin war die Partie ${st}.`;
-        } else if (du) {
-          const pun = punishText(t, 'you');
-          const was = before <= -250 ? `Bis dahin standest du klar schlechter (${pawns(before)}).` : `Bis dahin war die Partie ${st}.`;
-          const noun = { blunder: 'einem Patzer', mistake: 'einem Fehler', miss: 'einer verpassten Chance', inaccuracy: 'einer Ungenauigkeit' }[t.type] || 'einem Fehler';
-          text = `Die Wende kam mit ${lbl}, ${noun} deines Gegners${pun ? ': ' + pun : ''}. ${was}`;
-        } else {
-          const pun = punishText(t, winner);
-          text = `Entscheidend war ${lbl} von ${sideName(t.side)} (${causeWord(t.cause) || how})${pun ? ' – ' + pun : ''}. Bis dahin: ${st}.`;
+        if (me && loser === me) text = `${zug(t.i)}: ${ownErrorText(t, next)} ${beforeText(before)}`;
+        else if (me) {
+          const nextBad = next && next.loss >= 0.1;
+          if (nextBad) t.missNext = true;
+          const ot = oppErrorText(t, next, nextBad, sgn(me) * evalAt(t.i + 1));
+          text = before <= -250 ? `${zug(t.i)}: Du standest klar schlechter, aber d${ot.slice(1)}` : `${zug(t.i)}: ${ot}`;
         }
-        out.push({ text, ply: t.i + 1, kind: 'turn', w: 100, before });
-        // did the winner convert cleanly?
-        if (du && winner === me) {
+        else {
+          const r = t.ref || {}, p = pieceOf(r, t.lost);
+          const what = r.kind === 'mate' ? 'ließ ein Matt zu' : p ? `ließ ${(PW[p].g === 'f' ? 'die ' : 'den ') + PW[p].a} hängen` : 'spielte einen schweren Fehler';
+          text = `${zug(t.i)}: ${sideName(t.side)} ${what} – das hat die Partie entschieden.`;
+        }
+        out.push({ text, ply: t.i + 1, kind: 'turn', w: 100, before, skip: t.missNext ? t.i + 1 : -1 });
+        if (me && winner === me) {
           const later = mvs.filter(m => m.side === me && m.i > t.i && m.loss >= 0.15);
-          if (!later.length) out.push({ text: 'Danach hast du den Vorteil ohne groben Fehler verwertet.', ply: null, kind: 'convert', w: 45 });
+          if (!later.length) out.push({ text: 'Danach hast du den Vorteil sicher nach Hause gebracht.', ply: null, kind: 'convert', w: 45 });
         }
       }
     }
-    // 2) comeback / thrown advantage (from the user's view)
+    // 2) comeback / thrown advantage
     if (me) {
       let lo = { v: 1e9, i: 0 }, hi = { v: -1e9, i: 0 };
       for (let i = 0; i < f.e.length; i++) { const v = sgn(me) * evalAt(i); if (v < lo.v) lo = { v, i }; if (v > hi.v) hi = { v, i }; }
       const turn = out.find(o => o.kind === 'turn');
-      if ((winner === me || draw) && lo.v <= -300 && !(turn && turn.before <= -250)) out.push({ text: `Du lagst bei Zug ${Math.floor(lo.i / 2) + 1} klar hinten (${pawns(lo.v)}) und hast trotzdem ${winner === me ? 'gewonnen' : 'ein Remis geholt'}.`, ply: lo.i, kind: 'comeback', w: 85 });
-      if ((loser === me || draw) && hi.v >= 300) out.push({ text: `Bei Zug ${Math.floor(hi.i / 2) + 1} standest du klar besser (${pawns(hi.v)}) – den Vorteil hast du nicht verwertet.`, ply: hi.i, kind: 'thrown', w: 80 });
+      if ((winner === me || draw) && lo.v <= -300 && !(turn && turn.before <= -250)) out.push({ text: `${zug(lo.i)}: Du standest schon klar auf Verlust – hast aber weitergekämpft und trotzdem ${winner === me ? 'gewonnen' : 'ein Remis geholt'}.`, ply: lo.i, kind: 'comeback', w: 85 });
+      if ((loser === me || draw) && hi.v >= 300) out.push({ text: `${zug(hi.i)}: Du standest klar auf Gewinn – ${loser === me ? 'am Ende hast du die Partie trotzdem verloren' : 'am Ende wurde es nur ein Remis'}.`, ply: hi.i, kind: 'thrown', w: 80 });
     }
-    // 3) biggest missed chance of the user (or both sides when unknown)
+    // 3) biggest missed chance
     const sides = me ? [me] : ['w', 'b'];
     for (const s of sides) {
-      const miss = mvs.filter(m => m.side === s && m.cause === 'missed' && m.loss >= 0.1 && m.best && m.best.san).sort((a, b) => b.loss - a.loss)[0];
-      if (miss && !out.some(o => o.ply === miss.i + 1)) {
-        const who = me ? 'hast du eine Chance verpasst' : `hat ${sideName(s)} eine Chance verpasst`;
-        const bt = miss.best.kind ? E.bestText(miss.best) : `Besser war ${miss.best.san}.`;
-        out.push({ text: `Bei ${moveNo(miss.i, s)} ${miss.san} ${who}: ${bt}`, ply: miss.i + 1, kind: 'missed', w: 60 + 40 * Math.min(1, miss.loss) });
+      const miss = mvs.filter(m => m.side === s && m.cause === 'missed' && m.loss >= 0.1 && m.best && m.best.kind).sort((a, b) => b.loss - a.loss)[0];
+      if (miss && !out.some(o => o.ply === miss.i + 1 || o.skip === miss.i)) {
+        const txt = me ? missedText(miss, true) : `${sideName(s)}: ${missedText(miss, false)}`;
+        out.push({ text: `${zug(miss.i)}: ${txt}`, ply: miss.i, kind: 'missed', w: 60 + 40 * Math.min(1, miss.loss) });
       }
     }
     // 4) time trouble
     if (me) {
-      const own = errs(me);
-      const tt = own.filter(m => m.lowTime);
+      const own = errs(me), tt = own.filter(m => m.lowTime);
       if (tt.length >= 2 || (tt.length && own.length && tt.length / own.length >= 0.5 && tt.some(m => m.loss >= 0.15)))
-        out.push({ text: `${tt.length} von ${own.length} deiner Fehler kamen in Zeitnot (unter ${Math.round(f.lowTime)} s Restzeit).`, ply: tt[0].i + 1, kind: 'time', w: 65 });
+        out.push({ text: `Zeitnot: ${tt.length === 1 ? 'Ein Fehler' : tt.length + ' Fehler'} passierte${tt.length === 1 ? '' : 'n'}, als du kaum noch Zeit hattest (unter ${Math.round(f.lowTime)} Sekunden).`, ply: tt[0].i + 1, kind: 'time', w: 65 });
     }
-    // 5) phases / clean game
+    // 5) phase / clean game
     if (me) {
       const own = errs(me);
       const big = own.filter(m => ['mistake', 'blunder', 'miss'].includes(m.type));
@@ -241,15 +292,9 @@ const Insights = (() => {
       else if (own.length >= 2) {
         const by = { open: 0, mid: 0, end: 0 };
         own.forEach(m => { by[m.phase] += m.loss; });
-        const PH = { open: 'in der Eröffnung', mid: 'im Mittelspiel', end: 'im Endspiel' };
-        const top = Object.keys(by).sort((a, b) => by[b] - by[a])[0];
-        const tot = by.open + by.mid + by.end;
-        if (tot > 0 && by[top] / tot >= 0.6) {
-          const cause = {};
-          own.filter(m => m.phase === top).forEach(m => { cause[m.cause] = (cause[m.cause] || 0) + m.loss; });
-          const c = Object.keys(cause).sort((a, b) => cause[b] - cause[a])[0];
-          out.push({ text: `Die meisten Punkte hast du ${PH[top]} verloren${c ? ', vor allem durch „' + CAUSES[c].label + '“' : ''}.`, ply: null, kind: 'phase', w: 40 });
-        }
+        const PH = { open: 'in der Eröffnung (am Anfang der Partie)', mid: 'im Mittelspiel', end: 'im Endspiel (wenige Figuren auf dem Brett)' };
+        const top = Object.keys(by).sort((a, b) => by[b] - by[a])[0], tot = by.open + by.mid + by.end;
+        if (tot > 0 && by[top] / tot >= 0.6) out.push({ text: `Die meisten Fehler hast du ${PH[top]} gemacht.`, ply: null, kind: 'phase', w: 40 });
       }
     }
     out.sort((a, b) => b.w - a.w);

@@ -79,6 +79,8 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   vor dem Zug), Rechenfehler (Materialgewinn erst ab Halbzug 4 der Widerlegung), Chance verpasst (eigene Taktik nicht gespielt
   oder Typ „Verpasst“), Stellungsfehler (Rest). Feedback-Karte zeigt „Ursache: …“. Übersicht zeigt „Das Wichtigste“ (1–3 Sätze aus
   `keyPoints`: Wendepunkt, Aufholjagd/verschenkter Vorteil, verpasste Chance, Zeitnot, Phase/saubere Partie; Tipp → Zug).
+  Seit 09.12.2026 in Alltagssprache ohne Notation/Fachbegriffe („Zug 11: Du hast deinen Springer hängen lassen – dein Gegner hat ihn sofort
+  geschlagen. Bis dahin war die Partie ausgeglichen.“): `ownErrorText`, `oppErrorText`, `missedText`, Figurennamen über `PW`.
   Seit 01.12.2026 abends: Ansicht mit Reitern (`insTab`): **Fehler** (Ursachen, „Welche Figuren du verlierst“ + Gefahrenfelder-Brett
   `lossMap`, bei Schwarz gespiegelt; Spielphasen + Zug des ersten groben Fehlers; Zeit), **Verlauf** (Ziele `GOALS`/`goalProgress`,
   aktiv in `sa_goals`, erstes Ziel auch auf der Startkarte; Fortschritt `progress` = neueste Hälfte (max. 50) gegen die davor, ab 20;
