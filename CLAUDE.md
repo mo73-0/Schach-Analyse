@@ -189,11 +189,15 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   geprüft 17.11.2026, nicht-freie bzw. unklare Sets bewusst ausgelassen).
 - Töne: `S.soundSet` = wood/click/soft/digital/glass (im Code synthetisiert, `Synth`) oder custom (eigene Dateien wie bisher).
   Bestehende Nutzer mit eigenen Tönen starten mit „custom“. Beim Umschalten kurze Hörprobe (Zug + Schlag).
-- Schachuhr: große Karte auf dem Startbildschirm direkt unter „Deine Eröffnungen“ (`#bHomeClock`). Erst Auswahl (`#clkMode`): „Klassische Uhr“
-  oder „Uhr mit Spracheingabe“, dann Bedenkzeit (`#clkSetup`, Vorgaben 1+0 … 90+30 oder eigene, `S.clockTC`).
+- Schachuhr: große Karte auf dem Startbildschirm direkt unter „Deine Eröffnungen“ (`#bHomeClock`). Bei aktiver Spracheingabe erst Auswahl (`#clkMode`), sonst direkt Bedenkzeit (`#clkSetup`, Vorgaben 1+0 … 90+30 oder eigene, `S.clockTC`).
   `Clock` in `app.js` (Zeit über `performance.now()`, Wake Lock iOS 16.4+, `Clock.moved(side)` = Zug + Inkrement + Wechsel).
   Klassisch (`#clkPlay`): zwei große Hälften (obere 180° gedreht), Tippen auf die eigene Hälfte (`pointerdown`), Schwarz
   tippt zuerst; Pause, Neu, Ton, Zugzähler, unter 20 s orange, unter 10 s Zehntel, Zeitablauf rot + Ton.
+- **Spracheingabe ist seit 09.12.2026 ausgeschaltet** (Wunsch des Nutzers: Idee gut, Umsetzung noch nicht; vielleicht später wieder).
+  Schalter `VOICE_CLOCK = False` in `src/build.py`: `voice.js` wird nicht eingebaut, `window.SA_VOICE_CLOCK=false`, die Uhr öffnet
+  direkt die klassische Uhr (keine Modusauswahl, kein Testknopf). Der Code (`src/voice.js`, `Dict` in `app.js`, HTML/CSS `#clkVoice`)
+  bleibt im Repo; zum Reaktivieren `VOICE_CLOCK = True` setzen und bauen. Letzter Stand mit aktiver Spracheingabe: Branch
+  `archiv/sprachuhr-v1` (Commit 88e14f9). Beschreibung des Modus (Stand vor dem Ausschalten):
 - Spracheingabe-Modus (`#clkVoice`, Namen `S.clockNames`): oben/unten schmale Uhren, in der Mitte großes Brett (aktuelle
   Brettfarbe/Figuren). „Start“ startet die Uhr von Weiß (und entsperrt die Sprachausgabe). Züge werden angesagt, die Uhr
   wechselt nach erkanntem Zug selbst (kein Tippen). `src/voice.js` (`Voice.match`, `normalise`) wandelt gesprochenes Deutsch

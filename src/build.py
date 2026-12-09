@@ -1,6 +1,10 @@
 """Builds ../index.html (GitHub Pages version) from the sources in this folder.
 Run:  python3 src/build.py   (from the repository root)"""
 import os, hashlib, json, datetime
+# Voice input for the chess clock (src/voice.js + Dict in app.js) is switched off for now (09.12.2026).
+# Set to True to bring it back: voice.js is bundled again and the clock shows the mode choice
+# (classic / voice). Full working state also on branch `archiv/sprachuhr-v1`.
+VOICE_CLOCK = False
 here = os.path.dirname(os.path.abspath(__file__))
 t = open(os.path.join(here, 'template.html')).read()
 t = t.replace('<!--HEAD-->',
@@ -14,10 +18,11 @@ for f in ['template.html', 'chess.js', 'pieces.js', 'analysis.js', 'explain.js',
     src_hash.update(open(os.path.join(here, f), 'rb').read())
 app_version = src_hash.hexdigest()[:8]
 built = datetime.datetime.now().strftime('%d.%m.%Y %H:%M')
-t = t.replace('/*FLAGS*/', 'window.SA_VERSION=%s;window.SA_BUILT=%s;' % (json.dumps(app_version), json.dumps(built)) + '/*FLAGS*/')
+t = t.replace('/*FLAGS*/', 'window.SA_VERSION=%s;window.SA_BUILT=%s;window.SA_VOICE_CLOCK=%s;' % (json.dumps(app_version), json.dumps(built), 'true' if VOICE_CLOCK else 'false') + '/*FLAGS*/')
 t = t.replace('/*FLAGS*/', 'if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));')
 for k, f in [('CHESS', 'chess.js'), ('PIECES', 'pieces.js'), ('ANALYSIS', 'analysis.js'), ('EXPLAIN', 'explain.js'), ('INSIGHTS', 'insights.js'), ('VOICE', 'voice.js'), ('OPENINGS', 'openings.js'), ('APP', 'app.js')]:
-    t = t.replace('/*%s*/' % k, open(os.path.join(here, f)).read().replace('</script', '<\\/script'))
+    code = open(os.path.join(here, f)).read() if (k != 'VOICE' or VOICE_CLOCK) else '/* voice.js not bundled (VOICE_CLOCK = False in build.py) */'
+    t = t.replace('/*%s*/' % k, code.replace('</script', '<\\/script'))
 root = os.path.join(here, '..')
 open(os.path.join(root, 'index.html'), 'w').write(t)
 open(os.path.join(root, 'version.json'), 'w').write(json.dumps({'version': app_version, 'built': built}) + '\n')

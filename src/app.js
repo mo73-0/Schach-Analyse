@@ -1567,13 +1567,16 @@ $('bHomeFree').onclick = () => freeBoard();
 const CLOCK_PRESETS = [[1, 0, 'Bullet'], [2, 1, 'Bullet'], [3, 0, 'Blitz'], [3, 2, 'Blitz'], [5, 0, 'Blitz'], [5, 3, 'Blitz'],
   [10, 0, 'Schnell'], [10, 5, 'Schnell'], [15, 10, 'Schnell'], [30, 0, 'Klassisch'], [60, 0, 'Klassisch'], [90, 30, 'Klassisch']];
 const clkPages = ['clkMode', 'clkSetup', 'clkPlay', 'clkVoice'];
+// Voice input is switched off for now (VOICE_CLOCK in build.py); then the clock opens directly as classic clock.
+const VOICE_CLOCK = !!window.SA_VOICE_CLOCK && typeof Voice !== 'undefined';
 function clkPage(id) { clkPages.forEach(p => { $(p).style.display = p === id ? '' : 'none'; }); }
 const Clock = {
   mode: 'classic', tc: null, left: { w: 0, b: 0 }, moves: { w: 0, b: 0 }, turn: null, running: false, last: 0, timer: null, flag: null, lock: null, sound: true,
   open() {
     Dict.stop(); this.stop(); this.turn = null; this.flag = null;
     $('dRes').style.display = 'none';
-    clkPage('clkMode');
+    if (VOICE_CLOCK) clkPage('clkMode'); else this.setup('classic');
+    $('clkBack').style.display = VOICE_CLOCK ? '' : 'none';
     $('clockView').classList.add('open');
   },
   setup(mode) {
@@ -1583,7 +1586,7 @@ const Clock = {
     const nm = S.clockNames || [S.ccUser || S.liUser || '', ''];
     $('clkWName').value = nm[0] || ''; $('clkBName').value = nm[1] || '';
     const v = mode === 'voice';
-    $('clkSetTitle').textContent = v ? 'Uhr mit Spracheingabe' : 'Klassische Uhr';
+    $('clkSetTitle').textContent = v ? 'Uhr mit Spracheingabe' : VOICE_CLOCK ? 'Klassische Uhr' : 'Schachuhr';
     $('clkNames').style.display = v ? '' : 'none';
     $('vTestBox').style.display = v ? '' : 'none';
     $('clkHint').textContent = v
@@ -1874,6 +1877,7 @@ function openResult() {
 function confirmClock(msg) { return window.confirm(msg); }
 
 $('bHomeClock').onclick = () => Clock.open();
+if (!VOICE_CLOCK) $('bHomeClock').querySelector('small').textContent = 'Für Partien am echten Brett';
 document.querySelectorAll('[data-clkclose]').forEach(b => { b.onclick = () => Clock.close(); });
 $('clkMode').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) Clock.setup(b.dataset.mode); });
 $('clkBack').onclick = () => clkPage('clkMode');
