@@ -144,14 +144,20 @@ function renderTrainCard() {
 function fitTrainCard() {
   const b = document.body, el = $('trainCard');
   const on = (b.classList.contains('training') || b.classList.contains('traindone')) && $('viewBoard').style.display !== 'none' && window.innerWidth < 900;
-  if (on && !b.classList.contains('trainfit')) window.scrollTo(0, 0);
-  const top = on ? el.getBoundingClientRect().top : 0;
-  const sab = safeBottom();
-  const avail = Math.floor(window.innerHeight - top - Math.max(10, sab - 14)); // the home indicator only needs a small gap
+  if (!on) { el.style.minHeight = ''; if (b.classList.contains('trainfit')) b.classList.remove('trainfit'); return; }
+  // position of the card in the page (independent of the current lock offset)
+  const off = scrollLockY != null ? scrollLockY : window.scrollY;
+  const top = el.getBoundingClientRect().top + off;
+  const gap = Math.max(10, safeBottom() - 14); // the home indicator only needs a small gap
+  const avail = Math.floor(window.innerHeight - top - gap);
   el.style.minHeight = '';
-  const fit = on && el.offsetHeight <= avail;   // content fits → card fills the rest of the screen, no scrolling at all
-  el.style.minHeight = fit ? avail + 'px' : '';
-  if (b.classList.contains('trainfit') !== fit) b.classList.toggle('trainfit', fit);
+  const h = el.offsetHeight;
+  // fits → card fills the rest of the screen; too tall (e.g. long message) → page shifted up just enough to show the
+  // card's bottom edge. Either way the page is locked: no scrolling anywhere in „Aus Fehlern lernen“.
+  const y = h <= avail ? 0 : Math.ceil(h - avail);
+  el.style.minHeight = h <= avail ? avail + 'px' : '';
+  if (!b.classList.contains('trainfit')) { window.scrollTo(0, y); b.classList.add('trainfit'); }
+  else if (scrollLockY != null && scrollLockY !== y) { scrollLockY = y; b.style.top = -y + 'px'; }
 }
 window.addEventListener('resize', () => fitTrainCard());
 // the board column changes height when the variation bar appears or wraps → fit again
@@ -188,8 +194,7 @@ function renderTrainCard0() {
   }
   el.innerHTML = `<div class="meta"><span>Aufgabe ${trainIdx + 1} von ${trainTasks.length} · gegen ${esc(opp || '?')}</span><span>${t.gt ? timeAgo(t.gt) : ''}</span></div>
     <div class="ttask">${nOwn > 1 ? `Finde die beste Fortsetzung für ${side}` : `Finde den besten Zug für ${side}`}${nOwn > 1 ? `<span class="tsteps">Zug ${Math.min(Math.floor(trainSt.step / 2) + 1, nOwn)} von ${nOwn}</span>` : ''}</div>
-    <div class="tplayed"><span class="tpline"></span>Gespielt: <b>${esc(t.played)}</b>${badge(t.type)}<span>${esc(info.label)}</span></div>
-    ${status}
+    <div class="tinfo">${trainSt.msg ? status : `<div class="tplayed"><span class="tpline"></span>Gespielt: <b>${esc(t.played)}</b>${badge(t.type)}<span>${esc(info.label)}</span></div>${status}`}</div>
     <div class="row">${trainSt.done ? '' : `${t.mo && !trainSt.tip ? '<button class="iconbtn" id="bTrTip">Tipp</button>' : ''}<button class="iconbtn" id="bTrHint">Lösung zeigen</button>`}<button class="${trainSt.done ? 'primary' : 'iconbtn'}" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
 }
 $('trainCard').onclick = e => {

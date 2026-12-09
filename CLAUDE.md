@@ -207,8 +207,11 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Bewertungsleiste. Die Aufgabenkarte (gelöst + „Nächste Aufgabe“) bleibt sichtbar über `body.traindone`.
 - Training auf dem Handy (seit 09.12.2026): unter der Aufgabenkarte nichts mehr (alle anderen `.side`-Karten, Fußzeile, nach dem
   Lösen auch Variantenleiste ausgeblendet); `fitTrainCard` macht die Karte genau so hoch, dass sie mit dem Bildschirm abschließt
-  (Safe Area unten, `min-height`), Knöpfe unten, und sperrt das Scrollen (`body.trainfit` → `syncScrollLock`). **Kein Scrollen
-  innerhalb der Karte** (Wunsch des Nutzers): passt der Inhalt nicht (kleine Handys) oder ≥ 900 px Breite → normales Scrollen.
+  (Safe Area unten, `min-height`), Knöpfe unten, und sperrt das Scrollen (`body.trainfit` → `syncScrollLock`). **Im ganzen Training
+  nie scrollen und kein Scrollen innerhalb der Karte** (Wunsch des Nutzers): Sperre gilt immer (< 900 px Breite); ist die Karte zu hoch
+  (kleine Handys), wird die Seite gesperrt um genau so viel nach oben verschoben, dass der Kartenrand sichtbar ist (`body.style.top`).
+  Damit die Höhe beim Lösen gleich bleibt, gibt es einen festen Infobereich `.tinfo` (min. 2 Zeilen): zeigt „Gespielt: …“ oder,
+  sobald es eine Meldung gibt (falscher Zug, Prüfung, Lösung), stattdessen die Meldung (+ Tipp).
   Neu angepasst bei Größenänderung (`resize`, ResizeObserver auf `.main`). Kompakte Karte: Kopf „Aufgabe N von M · gegen X“,
   „Finde den besten Zug …“ (+ „Zug k von n“), Zeile „Gespielt: Qc2 [Symbol] Fehler“ statt Satz; der gespielte Zug steht als
   roter Pfeil auf dem Brett (`playedUci`, nur in der Aufgabenstellung vor dem ersten Zug, nicht während Animationen).

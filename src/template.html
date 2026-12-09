@@ -360,6 +360,10 @@ body:not([data-view=home]) header h1 .t{display:none}
 #trainCard .tplayed b{color:#fff}
 #trainCard .tplayed .badge{width:20px;height:20px;font-size:11px;margin-left:2px}
 #trainCard.solved .fbwhy,#trainCard.helped .fbwhy{font-size:14px;margin-top:6px}
+/* one fixed info area (played move, or the latest message / tip) – the card keeps its height while solving */
+#trainCard .tinfo{min-height:42px}
+#trainCard .tinfo .tstat{margin:0;line-height:1.35}
+#trainCard .tinfo .fbwhy{margin-top:2px}
 #trainCard .tbest{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:15px;color:var(--muted);margin:8px 0 2px}
 #trainCard .tbest b{color:#fff}
 #trainCard .tbline{width:16px;height:4px;border-radius:2px;background:#81b64c;flex:none}
