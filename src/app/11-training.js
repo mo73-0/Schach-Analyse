@@ -131,6 +131,35 @@ function openTask(i) {
   }, 450);
 }
 function renderTrainCard() {
+  renderTrainCard0();
+  // text in a scrollable body, buttons always visible at the bottom of the card
+  const el = $('trainCard'), body = document.createElement('div'); body.className = 'tcbody';
+  [...el.children].filter(c => !c.classList.contains('row')).forEach(c => body.appendChild(c));
+  el.prepend(body);
+  fitTrainCard();
+}
+// Training on the phone: nothing below the task card, the card ends exactly at the bottom of the screen and the page does
+// not scroll (body locked via syncScrollLock + class trainfit). Long card text scrolls inside the card.
+function fitTrainCard() {
+  const b = document.body, el = $('trainCard');
+  const on = (b.classList.contains('training') || b.classList.contains('traindone')) && $('viewBoard').style.display !== 'none' && window.innerWidth < 900;
+  if (on && !b.classList.contains('trainfit')) window.scrollTo(0, 0);
+  const top = on ? el.getBoundingClientRect().top : 0;
+  const sab = safeBottom();
+  const avail = Math.floor(window.innerHeight - top - Math.max(10, sab));
+  const fit = on && avail >= 110;
+  el.style.height = fit ? avail + 'px' : '';
+  if (b.classList.contains('trainfit') !== fit) b.classList.toggle('trainfit', fit);
+}
+window.addEventListener('resize', () => fitTrainCard());
+// the board column changes height when the variation bar appears or wraps → fit again
+if (window.ResizeObserver) new ResizeObserver(() => fitTrainCard()).observe(document.querySelector('#viewBoard .main'));
+let sabProbe = null;
+function safeBottom() {
+  if (!sabProbe) { sabProbe = document.createElement('div'); sabProbe.style.cssText = 'position:fixed;left:0;bottom:0;height:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)'; document.body.appendChild(sabProbe); }
+  return parseFloat(getComputedStyle(sabProbe).paddingBottom) || 0;
+}
+function renderTrainCard0() {
   const t = trainTasks[trainIdx], el = $('trainCard');
   if (!t) return;
   const info = A.CLASSES[t.type];
@@ -225,8 +254,8 @@ function trainerMove(m) {
         renderBoardAndInfo(); renderTrainCard();
       }, 650);
     }
-  } else if (step === 0 && t.bestCp != null && !trainSt.shown) {
-    // a different first move can be just as good: let the engine judge it
+  } else if (t.bestCp != null && !trainSt.shown) {
+    // a different move can be just as good (other move order, other winning move): let the engine judge it
     trainSt.busy = true; trainSt.msg = `${san} wird geprüft …`; trainSt.good = true; trainSt.moveAt = Date.now();
     const mv = trainerApply(u);
     renderBoard(); renderTrainCard();

@@ -59,7 +59,7 @@ function gameStats(g, pos, ev, cl) {
     // the same tactic often stays on the board for several moves – keep it only once
     if (task && !tr.some(x => x.best === task.best && x.mo === task.mo)) tr.push(task);
   });
-  return { v: 8, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
+  return { v: 9, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
 }
 // Only mistakes with a real learning effect become training tasks:
 //  - a missed tactic: mate in <= 5, or a short line that wins >= 2 points of material (fork, loose piece, combination),
@@ -111,8 +111,8 @@ function solutionLine(fen, l, mo) {
       for (const u of pv.slice(0, n)) { const m = C.legal(p).find(x => C.uci(x) === u); if (!m) return pv.slice(0, 1); p = C.make(p, m); }
       return C.status(p) === 'mate' ? pv.slice(0, n) : pv.slice(0, 1);
     }
-    // the key move alone when it already wins the material, otherwise key move + follow-up (max. 2 own moves)
-    for (let k = 1; k <= Math.min(3, pv.length); k += 2) {
+    // all own moves until the material is really won and kept (e.g. check, forced reply, capture; max. 4 own moves)
+    for (let k = 1; k <= Math.min(7, pv.length); k += 2) {
       const g1 = Explain.pvGain(fen, pv, k), g2 = pv.length > k ? Explain.pvGain(fen, pv, k + 1) : g1;
       if (g1 >= 2 && g2 >= 2) return pv.slice(0, k);
     }

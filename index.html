@@ -352,6 +352,12 @@ body:not([data-view=home]) header h1 .t{display:none}
 #trainCard{display:none}
 .training #trainCard,.traindone #trainCard{display:block}
 .training #fbCard,.training #engCard,.training #sumCard,.training #graphCard,.training #movesCard,.training #varbar,.training #btnReview,.training #progressWrap{display:none!important}
+.training .side>:not(#trainCard),.traindone .side>:not(#trainCard){display:none!important}
+.traindone #varbar,.traindone #btnReview{display:none!important}
+.trainfit #trainCard.solved .meta,.trainfit #trainCard.helped .meta{display:none}
+.trainfit #trainCard{overflow:hidden;margin-bottom:0;display:flex;flex-direction:column}
+.trainfit #trainCard .tcbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.trainfit #trainCard>.row{flex:none;padding-top:8px}
 #trainCard{transition:background .3s,border-color .3s;border:2px solid transparent}
 #trainCard.solved{border-color:#81b64c;background:linear-gradient(180deg,rgba(129,182,76,.22),rgba(129,182,76,.06))}
 #trainCard.helped{border-color:#e6a23c;background:linear-gradient(180deg,rgba(230,162,60,.18),rgba(230,162,60,.05))}
@@ -521,7 +527,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="f8ebaa15";window.SA_BUILT="09.12.2026 22:01";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="d254b1ca";window.SA_BUILT="09.12.2026 22:30";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -2117,7 +2123,7 @@ function gameStats(g, pos, ev, cl) {
     // the same tactic often stays on the board for several moves – keep it only once
     if (task && !tr.some(x => x.best === task.best && x.mo === task.mo)) tr.push(task);
   });
-  return { v: 8, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
+  return { v: 9, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
 }
 // Only mistakes with a real learning effect become training tasks:
 //  - a missed tactic: mate in <= 5, or a short line that wins >= 2 points of material (fork, loose piece, combination),
@@ -2169,8 +2175,8 @@ function solutionLine(fen, l, mo) {
       for (const u of pv.slice(0, n)) { const m = C.legal(p).find(x => C.uci(x) === u); if (!m) return pv.slice(0, 1); p = C.make(p, m); }
       return C.status(p) === 'mate' ? pv.slice(0, n) : pv.slice(0, 1);
     }
-    // the key move alone when it already wins the material, otherwise key move + follow-up (max. 2 own moves)
-    for (let k = 1; k <= Math.min(3, pv.length); k += 2) {
+    // all own moves until the material is really won and kept (e.g. check, forced reply, capture; max. 4 own moves)
+    for (let k = 1; k <= Math.min(7, pv.length); k += 2) {
       const g1 = Explain.pvGain(fen, pv, k), g2 = pv.length > k ? Explain.pvGain(fen, pv, k + 1) : g1;
       if (g1 >= 2 && g2 >= 2) return pv.slice(0, k);
     }
@@ -3109,7 +3115,7 @@ function openModal(id) { $(id).classList.add('open'); }
 // so the body is pinned with position:fixed and the scroll position restored afterwards).
 let scrollLockY = null;
 function syncScrollLock() {
-  const open = !!document.querySelector('.modal.open, #anaov.open, #clockView.open');
+  const open = !!document.querySelector('.modal.open, #anaov.open, #clockView.open, body.trainfit');
   const b = document.body.style;
   if (open && scrollLockY == null) {
     scrollLockY = window.scrollY;
@@ -3120,7 +3126,7 @@ function syncScrollLock() {
     window.scrollTo(0, y);
   }
 }
-new MutationObserver(syncScrollLock).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+new MutationObserver(() => { fitTrainCard(); syncScrollLock(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); }
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeModals(); }));
 function openPgnModal() { $('impErr').style.display = 'none'; $('multiPick').innerHTML = ''; openModal('mImport'); }
@@ -4161,15 +4167,15 @@ function gameTime(g) {
 // Fill in stats for analyses saved before stats existed (one game per tick, in the background).
 function enrichStored() {
   const list = storedGames();
-  const g = list.find(x => x.ev && (!x.st || x.st.v !== 8 || !x.pf)); // v8 = recalibration 01.12.2026 evening; v7 = great/brilliant rules; pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
+  const g = list.find(x => x.ev && (!x.st || x.st.v !== 9 || !x.pf)); // v9 = longer training lines for combinations (09.12.2026); v8 = recalibration 01.12.2026 evening; v7 = great/brilliant rules; pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
   if (!g) return;
   try {
     const pg = C.parsePgn(g.pgn);
     const pos = [pg.startFen, ...pg.moves.map(m => m.fenAfter)];
     const ev = unslim(g.ev);
     if (ev.length === pos.length) { const cl = classifyGame(pg, pos, ev); g.st = gameStats(pg, pos, ev, cl); g.pf = buildProfile(pg, pos, ev, cl, g.depth); }
-    else { g.st = { v: 8, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
-  } catch (e) { g.st = { v: 8, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+    else { g.st = { v: 9, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+  } catch (e) { g.st = { v: 9, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
   Store.put(g);
   renderHomeExtras();
   setTimeout(enrichStored, 50);
@@ -4841,6 +4847,35 @@ function openTask(i) {
   }, 450);
 }
 function renderTrainCard() {
+  renderTrainCard0();
+  // text in a scrollable body, buttons always visible at the bottom of the card
+  const el = $('trainCard'), body = document.createElement('div'); body.className = 'tcbody';
+  [...el.children].filter(c => !c.classList.contains('row')).forEach(c => body.appendChild(c));
+  el.prepend(body);
+  fitTrainCard();
+}
+// Training on the phone: nothing below the task card, the card ends exactly at the bottom of the screen and the page does
+// not scroll (body locked via syncScrollLock + class trainfit). Long card text scrolls inside the card.
+function fitTrainCard() {
+  const b = document.body, el = $('trainCard');
+  const on = (b.classList.contains('training') || b.classList.contains('traindone')) && $('viewBoard').style.display !== 'none' && window.innerWidth < 900;
+  if (on && !b.classList.contains('trainfit')) window.scrollTo(0, 0);
+  const top = on ? el.getBoundingClientRect().top : 0;
+  const sab = safeBottom();
+  const avail = Math.floor(window.innerHeight - top - Math.max(10, sab));
+  const fit = on && avail >= 110;
+  el.style.height = fit ? avail + 'px' : '';
+  if (b.classList.contains('trainfit') !== fit) b.classList.toggle('trainfit', fit);
+}
+window.addEventListener('resize', () => fitTrainCard());
+// the board column changes height when the variation bar appears or wraps → fit again
+if (window.ResizeObserver) new ResizeObserver(() => fitTrainCard()).observe(document.querySelector('#viewBoard .main'));
+let sabProbe = null;
+function safeBottom() {
+  if (!sabProbe) { sabProbe = document.createElement('div'); sabProbe.style.cssText = 'position:fixed;left:0;bottom:0;height:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)'; document.body.appendChild(sabProbe); }
+  return parseFloat(getComputedStyle(sabProbe).paddingBottom) || 0;
+}
+function renderTrainCard0() {
   const t = trainTasks[trainIdx], el = $('trainCard');
   if (!t) return;
   const info = A.CLASSES[t.type];
@@ -4935,8 +4970,8 @@ function trainerMove(m) {
         renderBoardAndInfo(); renderTrainCard();
       }, 650);
     }
-  } else if (step === 0 && t.bestCp != null && !trainSt.shown) {
-    // a different first move can be just as good: let the engine judge it
+  } else if (t.bestCp != null && !trainSt.shown) {
+    // a different move can be just as good (other move order, other winning move): let the engine judge it
     trainSt.busy = true; trainSt.msg = `${san} wird geprüft …`; trainSt.good = true; trainSt.moveAt = Date.now();
     const mv = trainerApply(u);
     renderBoard(); renderTrainCard();

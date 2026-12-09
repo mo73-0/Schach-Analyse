@@ -144,7 +144,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   wird um `EP.liOffset` = 400 gesenkt (Lichess-Zahlen liegen höher als chess.com; Genauigkeit RMSE dieser Partien 6,98 → 5,82, Bias −4,9 → −2,4),
   `greatGap` 0.08 → 0.10 (Großartig neue Partien 19 → 14 bei chess.com 10), `missOpp` 0.10 → 0.12. Getestet, nicht übernommen: `bestRaw` 0.03,
   Matt-Regel (`mateBl`/`mateMi`, aus), andere Grenzen/Steilheit. Bekannt: wir zählen weniger Patzer (23 vs. 44) und mehr „Gut“ als chess.com.
-  Gespeicherte Statistiken tragen `st.v = 8` (v8 = Nachkalibrierung 01.12.2026, v7 = neue Großartig/Brillant-Regeln) (v3 gefilterte, v4 mehrzügige, v5 Aufgaben mit Vorzug `pre` und `bestCp`, v6 Theoriezüge = 100).
+  Gespeicherte Statistiken tragen `st.v = 9` (v9 = längere Lösungen für Kombinationen 09.12.2026, v8 = Nachkalibrierung 01.12.2026, v7 = neue Großartig/Brillant-Regeln) (v3 gefilterte, v4 mehrzügige, v5 Aufgaben mit Vorzug `pre` und `bestCp`, v6 Theoriezüge = 100).
   Nachkalibrierung 17.11.2026 mit 3 Lichess-Partien (PGN bei chess.com eingefügt): Genauigkeit RMSE chess.com-Partien
   5,6 → 5,1, Lichess-Partien 11,1 → 8,4. Arbeitsdaten/Notizen außerhalb des Repos (`/home/claude/calib`, `li/NOTES.md`).
 - „Gespeicherte Analysen“: einzelne löschen (✕) oder „Alle Analysen löschen“ (`#bDelAll`, rot, mit Rückfrage) – entfernt nur Engine-Daten, s. Archiv oben.
@@ -183,8 +183,9 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Gleiche Taktik nur einmal pro Partie. Gelöste Aufgaben verschwinden aus der Liste (`buildTasks(true)` = alle, für „gelöst“).
 - Trainer: Aufgabe startet eine Stellung früher und spielt den Gegnerzug animiert (`t.pre`). Tipp (Motiv `mo`) nur per
   Knopf „Tipp“ neben „Lösung zeigen“. Lösung (`line`, `solutionLine`): Matt in N → alle Züge (nur wenn die Zeile im Matt
-  endet); Material → nur der Schlüsselzug, wenn er das Material schon gewinnt, sonst max. 2 eigene Züge; Gegnerzüge spielt
-  die App. Abweichender 1. Zug wird von der Engine geprüft (`checkTrainMove`): richtig, wenn er die Bewertung von `bestCp`
+  endet); Material → alle eigenen Züge, bis das Material wirklich gewonnen ist und bleibt (Schach, erzwungene Antwort, Schlagen;
+  max. 4 eigene Züge, seit 09.12.2026 – vorher max. 2, Kombinationen endeten oft nach 1 Zug); Gegnerzüge spielt
+  die App. Abweichender Zug (bei jedem Schritt) wird von der Engine geprüft (`checkTrainMove`): richtig, wenn er die Bewertung von `bestCp`
   hält (−60 cp; bei Matt-Aufgaben muss Matt bleiben). Jeder sofort mattsetzende Zug zählt. `why` nach der Lösung.
 - Trainer-Navigation: Steuerleiste (Anfang/◀/▶/Ende) ist auch im Training sichtbar, z. B. um den Gegnerzug nochmal
   anzusehen. Züge nur in der aktuellen Aufgabenstellung (`ply === positions.length - 1`); ein Tipp aufs Brett beim
@@ -198,6 +199,11 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - Nach gelöster Aufgabe geht es automatisch frei weiter (`continueFromTask`, kein Extra-Knopf): Aufgabe wird zur normalen
   Partie (`game.sandbox`), weitere Züge (beide Seiten) laufen als Variante mit Bewertungssymbolen, Engine-Zeilen und
   Bewertungsleiste. Die Aufgabenkarte (gelöst + „Nächste Aufgabe“) bleibt sichtbar über `body.traindone`.
+- Training auf dem Handy (seit 09.12.2026): unter der Aufgabenkarte nichts mehr (alle anderen `.side`-Karten, Fußzeile, nach dem
+  Lösen auch Variantenleiste ausgeblendet); `fitTrainCard` macht die Karte genau so hoch, dass sie mit dem Bildschirm abschließt
+  (Safe Area unten), und sperrt das Scrollen (`body.trainfit` → `syncScrollLock`). Text liegt in `.tcbody` (scrollt bei Bedarf
+  in der Karte), Knöpfe bleiben unten sichtbar. Neu angepasst bei Größenänderung (`resize`, ResizeObserver auf `.main`).
+  Weniger als 110 px Platz (kleine Handys) oder ≥ 900 px Breite → normales Scrollen.
 - Bewertungsleiste ist im Training immer sichtbar: zeigt die bekannte Bewertung der Aufgabenstellung (`t.bestCp`,
   bei Matt „M N“ aus `t.mo`) über `currentLines()` – keine Live-Engine während des Lösens, Brett springt nicht.
 - Aussehen (Einstellungen → „Aussehen“): 12 eigene Brettfarben (`THEMES`) + „Eigene Farben“ (`S.boardLight/boardDark`)

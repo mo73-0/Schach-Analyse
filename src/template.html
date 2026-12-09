@@ -349,6 +349,12 @@ body:not([data-view=home]) header h1 .t{display:none}
 #trainCard{display:none}
 .training #trainCard,.traindone #trainCard{display:block}
 .training #fbCard,.training #engCard,.training #sumCard,.training #graphCard,.training #movesCard,.training #varbar,.training #btnReview,.training #progressWrap{display:none!important}
+.training .side>:not(#trainCard),.traindone .side>:not(#trainCard){display:none!important}
+.traindone #varbar,.traindone #btnReview{display:none!important}
+.trainfit #trainCard.solved .meta,.trainfit #trainCard.helped .meta{display:none}
+.trainfit #trainCard{overflow:hidden;margin-bottom:0;display:flex;flex-direction:column}
+.trainfit #trainCard .tcbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.trainfit #trainCard>.row{flex:none;padding-top:8px}
 #trainCard{transition:background .3s,border-color .3s;border:2px solid transparent}
 #trainCard.solved{border-color:#81b64c;background:linear-gradient(180deg,rgba(129,182,76,.22),rgba(129,182,76,.06))}
 #trainCard.helped{border-color:#e6a23c;background:linear-gradient(180deg,rgba(230,162,60,.18),rgba(230,162,60,.05))}
