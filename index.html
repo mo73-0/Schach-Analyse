@@ -207,7 +207,7 @@ textarea{width:100%;min-height:140px;background:#1e1d1b;color:#fff;border:1px so
 .updbar span{flex:1}.updbar .primary{padding:8px 14px;font-size:14px;box-shadow:none}
 header .iconbtn{white-space:nowrap}
 /* Homescreen app: iOS blurs/fades content close to the status bar edge -> keep the header clear of that zone */
-@media (display-mode: standalone){.app{padding-top:calc(env(safe-area-inset-top) + var(--topgap,18px))}}
+@media (display-mode: standalone){.app{padding-top:calc(env(safe-area-inset-top) + var(--topgap,20px))}}
 body:not([data-view=home]) header h1 .t{display:none}
 .spinning svg{animation:sp .9s linear infinite}
 .rv{padding:14px}
@@ -536,7 +536,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="d2739d08";window.SA_BUILT="09.12.2026 22:59";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="25713118";window.SA_BUILT="09.12.2026 23:00";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
