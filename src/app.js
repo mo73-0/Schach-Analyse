@@ -1514,14 +1514,13 @@ function renderAccInfo() {
   const parts = [];
   if (S.ccUser) parts.push('chess.com: <b>' + esc(S.ccUser) + '</b>');
   if (S.liUser) parts.push('Lichess: <b>' + esc(S.liUser) + '</b>');
-  $('accInfo').innerHTML = parts.length ? parts.join(' · ') + ' · <button id="bEditAcc">ändern</button>' : '';
-  if (!parts.length) { $('accCard').style.display = ''; }
+  $('accInfo').innerHTML = '';   // accounts are edited in the settings now (09.12.2026)
+  $('accCard').style.display = parts.length ? 'none' : '';
 }
 function renderAccList() {
   const el = $('accList');
   renderFilters();
   renderBilanz();
-  renderOpenings();
   renderTiles();
   if (!accGames.length) {
     el.innerHTML = (S.ccUser || S.liUser) && !fetching ? '<div class="hint">Keine Partien gefunden.</div>' : '';
@@ -1552,11 +1551,6 @@ $('accList').onclick = e => {
 };
 $('bLoadGames').onclick = () => loadAccountGames(false, true);
 $('bRefresh').onclick = () => loadAccountGames(false);
-$('accInfo').onclick = e => {
-  if (!e.target.closest('#bEditAcc')) return;
-  $('ccUser').value = S.ccUser || ''; $('liUser').value = S.liUser || '';
-  const c = $('accCard'); c.style.display = c.style.display === 'none' ? '' : 'none';
-};
 $('bHomePgn').onclick = openPgnModal;
 $('bHomeSaved').onclick = () => { renderGameList(); openModal('mSaved'); };
 $('bHomeFree').onclick = () => freeBoard();
@@ -2092,6 +2086,9 @@ function renderSettings() {
   };
   const img = LS.get('sa_board_img', null);
   $('setList').innerHTML =
+    `<h4 class="seth" style="margin-top:0">Deine Konten</h4><div class="acc"><input id="setCc" placeholder="chess.com-Name" value="${esc(S.ccUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="setLi" placeholder="Lichess-Name" value="${esc(S.liUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` +
+    `<button class="iconbtn" id="setAccSave" style="width:100%;margin:6px 0 4px">Speichern &amp; Partien laden</button>` +
+    `<h4 class="seth">Analyse</h4>` +
     `<div class="set"><label>Analyse-Stärke<small>Schnell ≈ 0,25 s, Standard ≈ 0,6 s, Gründlich ≈ 1,5 s pro Stellung</small></label><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>` +
     rng('liveDepth', 'Tiefe für eigene Varianten', 10, 24, 'Nur wenn du selbst Züge auf dem Brett ausprobierst') +
     rng('lines', 'Engine-Linien', 1, 3) +
@@ -2120,6 +2117,10 @@ function renderSettings() {
     tog('coords', 'Koordinaten');
 }
 $('setList').addEventListener('click', e => {
+  if (e.target.closest('#setAccSave')) {
+    $('ccUser').value = $('setCc').value; $('liUser').value = $('setLi').value;
+    accGames = []; closeModals(); loadAccountGames(false, true); return;
+  }
   const th = e.target.closest('[data-theme]');
   if (th) { S.theme = th.dataset.theme; saveSettings(); renderSettings(); renderAll(); return; }
   const ps = e.target.closest('[data-pieces]');
@@ -2389,21 +2390,6 @@ function openingFamily(s) {
   }
   return s.split(':')[0].trim();
 }
-let openColor = 'w';
-function renderOpenings() {
-  const el = $('openCard');
-  const list = accGames.filter(g => g.open && passFilter(g));
-  if (list.length < 3) { el.style.display = 'none'; return; }
-  el.style.display = '';
-  const mine = list.filter(g => (openColor === 'w') === !!g.white);
-  const by = new Map();
-  for (const g of mine) { const o = by.get(g.open) || { n: 0, s: 0 }; o.n++; o.s += g.res === 'w' ? 1 : g.res === 'd' ? 0.5 : 0; by.set(g.open, o); }
-  const top = [...by.entries()].sort((x, y) => y[1].n - x[1].n).slice(0, 5);
-  el.innerHTML = `<div class="cardhead"><h3>Deine Eröffnungen</h3><div class="seg"><button data-oc="w" class="${openColor === 'w' ? 'on' : ''}">Weiß</button><button data-oc="b" class="${openColor === 'b' ? 'on' : ''}">Schwarz</button></div></div>` +
-    (top.length ? top.map(([name, o]) => { const p = Math.round(o.s / o.n * 100); return `<div class="orow"><span class="on">${esc(name)}</span><span class="oc">${o.n}×</span><span class="obar"><i style="width:${p}%;background:${p >= 55 ? '#81b64c' : p >= 45 ? '#c9b458' : '#e06a5a'}"></i></span><span class="op">${p}%</span></div>`; }).join('') + `<div class="hint" style="margin:8px 0 0">Aus ${list.length} geladenen Partien · Prozent = erzielte Punkte</div>`
-      : `<div class="hint">Keine Partien mit ${openColor === 'w' ? 'Weiß' : 'Schwarz'} geladen.</div>`);
-}
-$('openCard').onclick = e => { const b = e.target.closest('[data-oc]'); if (b) { openColor = b.dataset.oc; renderOpenings(); } };
 
 // ---------- deeper analysis „Dein Spiel“ (src/insights.js) ----------
 const INS_CAUSE_GAMES = 50, INS_STYLE_GAMES = 100, INS_MIN_GAMES = 5;
@@ -2729,23 +2715,6 @@ function gameTime(g) {
   const d = (h.UTCDate || h.Date || '').replace(/\./g, '-'), tm = h.UTCTime || h.EndTime || '00:00:00';
   const t = Date.parse(d + 'T' + tm + 'Z');
   return isNaN(t) ? g.date || 0 : t;
-}
-function renderTrend() {
-  const el = $('trendCard');
-  const pts = storedGames().filter(g => g.st && g.st.me && (g.st.me === 'w' ? g.st.aw : g.st.ab) != null)
-    .map(g => ({ t: gameTime(g), a: g.st.me === 'w' ? g.st.aw : g.st.ab })).sort((x, y) => x.t - y.t).slice(-20);
-  if (pts.length < 2) { el.style.display = 'none'; return; }
-  el.style.display = '';
-  const W = 300, H = 70, n = pts.length;
-  const lo = Math.max(0, Math.min(...pts.map(p => p.a)) - 5), hi = Math.min(100, Math.max(...pts.map(p => p.a)) + 5);
-  const xy = pts.map((p, i) => [i / (n - 1) * (W - 8) + 4, H - 6 - (p.a - lo) / (hi - lo || 1) * (H - 12)]);
-  const avg = pts.reduce((s, p) => s + p.a, 0) / n;
-  const l5 = pts.slice(-5), p5 = pts.slice(-10, -5);
-  const m = l => l.reduce((s, p) => s + p.a, 0) / l.length;
-  const diff = p5.length ? m(l5) - m(p5) : null;
-  el.innerHTML = `<div class="cardhead"><h3>Deine Genauigkeit</h3><span class="tstat">Ø ${avg.toFixed(1)}${diff != null ? ` · <b style="color:${diff >= 0 ? '#81b64c' : '#e06a5a'}">${diff >= 0 ? '▲' : '▼'} ${Math.abs(diff).toFixed(1)}</b>` : ''}</span></div>
-    <svg viewBox="0 0 ${W} ${H}" class="spark" preserveAspectRatio="none"><polyline points="${xy.map(p => p.join(',')).join(' ')}" fill="none" stroke="#81b64c" stroke-width="2" vector-effect="non-scaling-stroke"/>${xy.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="#81b64c"/>`).join('')}</svg>
-    <div class="hint" style="margin:6px 0 0">Letzte ${n} analysierte Partien${diff != null ? ' · Pfeil: letzte 5 im Vergleich zu den 5 davor' : ''}</div>`;
 }
 // Fill in stats for analyses saved before stats existed (one game per tick, in the background).
 function enrichStored() {
@@ -3310,7 +3279,7 @@ function continueFromTask() {
   renderBoardAndInfo(); renderTrainCard();
 }
 
-function renderHomeExtras() { renderTiles(); renderTrend(); renderInsightCard(); renderTrainHome(); renderOpenings(); }
+function renderHomeExtras() { renderTiles(); renderInsightCard(); renderTrainHome(); }
 
 // ---------- views: start screen <-> board ----------
 let view = 'home';

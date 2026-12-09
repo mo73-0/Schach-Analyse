@@ -99,11 +99,13 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   bereits analysierte Partien markiert (Abgleich über PGN-Header).
 - Startbildschirm (`#viewHome`): beim Öffnen der App kein Brett, sondern „Zuletzt gespielt“ mit Plattform (chess.com/Lichess),
   Ergebnis, Gegner und „vor X Std.“; Tipp → Analyse (`#viewBoard`), „‹ Start“ führt zurück. Darunter: PGN einfügen,
-  gespeicherte Analysen, Analysebrett. Konten (Benutzernamen) werden auf dem Startbildschirm eingetragen.
+  gespeicherte Analysen, Analysebrett. Konten (Benutzernamen): beim ersten Start auf dem Startbildschirm, danach in den Einstellungen.
 - Startbildschirm-Extras: Wertungs-Kacheln (chess.com `/stats`, Lichess `/api/user`; Tipp → Verlaufsdiagramm mit Insights, Zeiträume 1 Tag/1 Woche/1 Monat/3 Monate/1 Jahr,
   Daten 12 Monate: chess.com-Monatsarchive, abgeschlossene Monate kompakt in `localStorage` `sa_cch_*` gecacht, nicht in Sicherung;
   Lichess `/api/games/user?perfType=…`), Bilanz (heute / letzte 10 / Serie), Filter nach Zeitkontrolle und Plattform,
-  Liste zeigt 10 Partien + „Mehr anzeigen“, Karten „Aus Fehlern lernen“, „Deine Genauigkeit“ (Trend), „Deine Eröffnungen“.
+  Liste zeigt 10 Partien + „Mehr anzeigen“, Karten „Dein Spiel“, „Aus Fehlern lernen“. Seit 09.12.2026 aufgeräumt: Karten „Deine Genauigkeit“
+  und „Deine Eröffnungen“ entfernt (stecken in „Dein Spiel“ → Verlauf/Eröffnungen); Konten werden in den Einstellungen ganz oben
+  bearbeitet („Deine Konten“, `#setCc`/`#setLi`/`#setAccSave`), die Konto-Karte auf dem Startbildschirm erscheint nur ohne Konto.
 - Gespeicherte Analysen enthalten `st` (Genauigkeit, eigene Farbe, Trainingsaufgaben = eigene Fehler/Patzer/Verpasst mit bestem Zug);
   ältere Einträge werden im Hintergrund nachberechnet (`enrichStored`). Trainer: Brett im Modus `game.trainer` (`body.training`),
   Fortschritt in `sa_train`.
@@ -189,7 +191,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   geprüft 17.11.2026, nicht-freie bzw. unklare Sets bewusst ausgelassen).
 - Töne: `S.soundSet` = wood/click/soft/digital/glass (im Code synthetisiert, `Synth`) oder custom (eigene Dateien wie bisher).
   Bestehende Nutzer mit eigenen Tönen starten mit „custom“. Beim Umschalten kurze Hörprobe (Zug + Schlag).
-- Schachuhr: große Karte auf dem Startbildschirm direkt unter „Deine Eröffnungen“ (`#bHomeClock`). Bei aktiver Spracheingabe erst Auswahl (`#clkMode`), sonst direkt Bedenkzeit (`#clkSetup`, Vorgaben 1+0 … 90+30 oder eigene, `S.clockTC`).
+- Schachuhr: große Karte auf dem Startbildschirm unter „Aus Fehlern lernen“ (`#bHomeClock`). Bei aktiver Spracheingabe erst Auswahl (`#clkMode`), sonst direkt Bedenkzeit (`#clkSetup`, Vorgaben 1+0 … 90+30 oder eigene, `S.clockTC`).
   `Clock` in `app.js` (Zeit über `performance.now()`, Wake Lock iOS 16.4+, `Clock.moved(side)` = Zug + Inkrement + Wechsel).
   Klassisch (`#clkPlay`): zwei große Hälften (obere 180° gedreht), Tippen auf die eigene Hälfte (`pointerdown`), Schwarz
   tippt zuerst; Pause, Neu, Ton, Zugzähler, unter 20 s orange, unter 10 s Zehntel, Zeitablauf rot + Ton.
