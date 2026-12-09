@@ -187,6 +187,10 @@ function arrowSvg(from, to, color) {
 function renderArrows() {
   const svg = $('arrows');
   let h = '';
+  if (game && game.trainer && !trainSt.done && !trainSt.busy && trainSt.step === 0 && curFen() === trainTasks[trainIdx]?.fen && ply === positions.length - 1 && trainTasks[trainIdx]) {
+    const pu = playedUci(trainTasks[trainIdx]);
+    if (pu && pu !== trainArrow) h += arrowSvg(C.sqIdx(pu.slice(0, 2)), C.sqIdx(pu.slice(2, 4)), 'rgba(220,70,55,.6)');
+  }
   if (trainArrow) h += arrowSvg(C.sqIdx(trainArrow.slice(0, 2)), C.sqIdx(trainArrow.slice(2, 4)), 'rgba(70,140,230,.85)');
   else if (S.arrow && game && !game.trainer) {
     const cl = currentLines();

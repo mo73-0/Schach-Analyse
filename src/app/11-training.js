@@ -132,10 +132,7 @@ function openTask(i) {
 }
 function renderTrainCard() {
   renderTrainCard0();
-  // text in a scrollable body, buttons always visible at the bottom of the card
-  const el = $('trainCard'), body = document.createElement('div'); body.className = 'tcbody';
-  [...el.children].filter(c => !c.classList.contains('row')).forEach(c => body.appendChild(c));
-  el.prepend(body);
+  if (game && game.trainer) renderArrows(); // red arrow of the played move depends on the task state
   fitTrainCard();
 }
 // Training on the phone: nothing below the task card, the card ends exactly at the bottom of the screen and the page does
@@ -147,8 +144,9 @@ function fitTrainCard() {
   const top = on ? el.getBoundingClientRect().top : 0;
   const sab = safeBottom();
   const avail = Math.floor(window.innerHeight - top - Math.max(10, sab));
-  const fit = on && avail >= 110;
-  el.style.height = fit ? avail + 'px' : '';
+  el.style.minHeight = '';
+  const fit = on && el.offsetHeight <= avail;   // content fits → card fills the rest of the screen, no scrolling at all
+  el.style.minHeight = fit ? avail + 'px' : '';
   if (b.classList.contains('trainfit') !== fit) b.classList.toggle('trainfit', fit);
 }
 window.addEventListener('resize', () => fitTrainCard());
@@ -176,13 +174,14 @@ function renderTrainCard0() {
     // clearly marked result: big banner instead of the task text
     const ok = !trainSt.shown;
     el.innerHTML = `<div class="meta"><span>Aufgabe ${trainIdx + 1} von ${trainTasks.length}</span><span>${t.gt ? timeAgo(t.gt) : ''}</span></div>
-      <div class="tsolved"><div class="tsico">${ok ? '✓' : '!'}</div><div><div class="tst">${ok ? 'Aufgabe gelöst!' : 'Mit Lösungshilfe geschafft'}</div><div class="tss">${esc(ok ? trainSt.msg.replace(/^Richtig!\s*/, '') : 'Diese Aufgabe bleibt in deiner Liste, damit du sie später nochmal allein lösen kannst.')}</div></div></div>
+      <div class="tsolved"><div class="tsico">${ok ? '✓' : '!'}</div><div><div class="tst">${ok ? 'Aufgabe gelöst!' : 'Mit Lösungshilfe geschafft'}</div><div class="tss">${esc(ok ? trainSt.msg.replace(/^Richtig!\s*/, '') : 'Bleibt in deiner Liste zum Wiederholen.')}</div></div></div>
       ${t.why ? `<div class="fbwhy">${esc(t.why)}</div>` : ''}
       <div class="row"><button class="primary" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
     return;
   }
-  el.innerHTML = `<div class="meta"><span>Aufgabe ${trainIdx + 1} von ${trainTasks.length}${nOwn > 1 ? ` · Zug ${Math.min(Math.floor(trainSt.step / 2) + 1, nOwn)}/${nOwn}` : ''}</span><span>${t.gt ? timeAgo(t.gt) : ''}</span></div>
-    <div class="fb">${badge(t.type)}<div><div class="t">${nOwn > 1 ? `Finde die beste Fortsetzung für ${side} (${nOwn} Züge)` : `Finde den besten Zug für ${side}`}</div><div class="s">Gegen ${esc(opp || '?')} hast du hier <b style="color:#fff">${esc(t.played)}</b> gespielt – ${info.label.toLowerCase() === 'verpasst' ? 'eine verpasste Chance' : info.label === 'Patzer' ? 'ein Patzer' : 'ein Fehler'}.</div></div></div>
+  el.innerHTML = `<div class="meta"><span>Aufgabe ${trainIdx + 1} von ${trainTasks.length} · gegen ${esc(opp || '?')}</span><span>${t.gt ? timeAgo(t.gt) : ''}</span></div>
+    <div class="ttask">${nOwn > 1 ? `Finde die beste Fortsetzung für ${side}` : `Finde den besten Zug für ${side}`}${nOwn > 1 ? `<span class="tsteps">Zug ${Math.min(Math.floor(trainSt.step / 2) + 1, nOwn)} von ${nOwn}</span>` : ''}</div>
+    <div class="tplayed"><span class="tpline"></span>Gespielt: <b>${esc(t.played)}</b>${badge(t.type)}<span>${esc(info.label)}</span></div>
     ${status}
     <div class="row">${trainSt.done ? '' : `${t.mo && !trainSt.tip ? '<button class="iconbtn" id="bTrTip">Tipp</button>' : ''}<button class="iconbtn" id="bTrHint">Lösung zeigen</button>`}<button class="${trainSt.done ? 'primary' : 'iconbtn'}" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
 }
@@ -211,6 +210,13 @@ function trainerApply(u) {
   game.moves.push(mv);
   positions.push(C.toFen(np)); ply = positions.length - 1;
   return mv;
+}
+// the move played in the game (uci) – shown as a red arrow while the task is open
+function playedUci(t) {
+  if (t._pu !== undefined) return t._pu;
+  let u = null;
+  try { const p = C.parseFen(t.fen), m = C.legal(p).find(x => C.san(p, x) === t.played); if (m) u = C.uci(m); } catch (e) { /* ignore */ }
+  return (t._pu = u);
 }
 const taskLine = t => (t.line && t.line.length ? t.line : [t.best]);
 function trainerMove(m) {

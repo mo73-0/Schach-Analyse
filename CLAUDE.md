@@ -201,9 +201,11 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Bewertungsleiste. Die Aufgabenkarte (gelöst + „Nächste Aufgabe“) bleibt sichtbar über `body.traindone`.
 - Training auf dem Handy (seit 09.12.2026): unter der Aufgabenkarte nichts mehr (alle anderen `.side`-Karten, Fußzeile, nach dem
   Lösen auch Variantenleiste ausgeblendet); `fitTrainCard` macht die Karte genau so hoch, dass sie mit dem Bildschirm abschließt
-  (Safe Area unten), und sperrt das Scrollen (`body.trainfit` → `syncScrollLock`). Text liegt in `.tcbody` (scrollt bei Bedarf
-  in der Karte), Knöpfe bleiben unten sichtbar. Neu angepasst bei Größenänderung (`resize`, ResizeObserver auf `.main`).
-  Weniger als 110 px Platz (kleine Handys) oder ≥ 900 px Breite → normales Scrollen.
+  (Safe Area unten, `min-height`), Knöpfe unten, und sperrt das Scrollen (`body.trainfit` → `syncScrollLock`). **Kein Scrollen
+  innerhalb der Karte** (Wunsch des Nutzers): passt der Inhalt nicht (kleine Handys) oder ≥ 900 px Breite → normales Scrollen.
+  Neu angepasst bei Größenänderung (`resize`, ResizeObserver auf `.main`). Kompakte Karte: Kopf „Aufgabe N von M · gegen X“,
+  „Finde den besten Zug …“ (+ „Zug k von n“), Zeile „Gespielt: Qc2 [Symbol] Fehler“ statt Satz; der gespielte Zug steht als
+  roter Pfeil auf dem Brett (`playedUci`, nur in der Aufgabenstellung vor dem ersten Zug, nicht während Animationen).
 - Bewertungsleiste ist im Training immer sichtbar: zeigt die bekannte Bewertung der Aufgabenstellung (`t.bestCp`,
   bei Matt „M N“ aus `t.mo`) über `currentLines()` – keine Live-Engine während des Lösens, Brett springt nicht.
 - Aussehen (Einstellungen → „Aussehen“): 12 eigene Brettfarben (`THEMES`) + „Eigene Farben“ (`S.boardLight/boardDark`)
