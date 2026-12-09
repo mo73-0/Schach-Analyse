@@ -362,6 +362,7 @@ body:not([data-view=home]) header h1 .t{display:none}
 #trainCard .tplayed{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
 #trainCard .tplayed b{color:#fff}
 #trainCard .tplayed .badge{width:20px;height:20px;font-size:11px;margin-left:2px}
+#trainCard.solved .fbwhy,#trainCard.helped .fbwhy{font-size:14px;margin-top:6px}
 #trainCard .tbest{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:15px;color:var(--muted);margin:8px 0 2px}
 #trainCard .tbest b{color:#fff}
 #trainCard .tbline{width:16px;height:4px;border-radius:2px;background:#81b64c;flex:none}
@@ -369,10 +370,10 @@ body:not([data-view=home]) header h1 .t{display:none}
 #trainCard{transition:background .3s,border-color .3s;border:2px solid transparent}
 #trainCard.solved{border-color:#81b64c;background:linear-gradient(180deg,rgba(129,182,76,.22),rgba(129,182,76,.06))}
 #trainCard.helped{border-color:#e6a23c;background:linear-gradient(180deg,rgba(230,162,60,.18),rgba(230,162,60,.05))}
-.tsolved{display:flex;align-items:center;gap:12px;margin:6px 0 4px}
-.tsico{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:900;color:#fff;background:#81b64c;animation:tpop .45s cubic-bezier(.2,1.6,.4,1)}
+.tsolved{display:flex;align-items:center;gap:10px;margin:0 0 2px}
+.tsico{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:18px;font-weight:900;color:#fff;background:#81b64c;animation:tpop .45s cubic-bezier(.2,1.6,.4,1)}
 #trainCard.helped .tsico{background:#e6a23c}
-.tst{font-size:19px;font-weight:800;color:#fff}.tss{font-size:13px;color:#ddd;margin-top:2px}
+.tst{font-size:16px;font-weight:800;color:#fff}.tss{font-size:13px;color:#ddd;margin-top:2px}.tss b{color:#fff}
 #trainCard.solved .tst{color:#a3d36b}#trainCard.helped .tst{color:#f0b75e}
 #trainCard .row .primary{flex:1}
 @keyframes tpop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
@@ -535,7 +536,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="2651a2fe";window.SA_BUILT="09.12.2026 22:42";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="3da505ac";window.SA_BUILT="09.12.2026 22:53";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -4874,7 +4875,7 @@ function fitTrainCard() {
   if (on && !b.classList.contains('trainfit')) window.scrollTo(0, 0);
   const top = on ? el.getBoundingClientRect().top : 0;
   const sab = safeBottom();
-  const avail = Math.floor(window.innerHeight - top - Math.max(10, sab));
+  const avail = Math.floor(window.innerHeight - top - Math.max(10, sab - 14)); // the home indicator only needs a small gap
   el.style.minHeight = '';
   const fit = on && el.offsetHeight <= avail;   // content fits → card fills the rest of the screen, no scrolling at all
   el.style.minHeight = fit ? avail + 'px' : '';
@@ -4904,9 +4905,11 @@ function renderTrainCard0() {
   if (trainSt.done) {
     // clearly marked result: big banner instead of the task text
     const ok = !trainSt.shown;
-    el.innerHTML = `<div class="meta"><span>Aufgabe ${trainIdx + 1} von ${trainTasks.length}</span><span>${t.gt ? timeAgo(t.gt) : ''}</span></div>
-      <div class="tsolved"><div class="tsico">${ok ? '✓' : '!'}</div><div><div class="tst">${ok ? 'Aufgabe gelöst!' : 'Mit Lösungshilfe geschafft'}</div><div class="tss">${esc(ok ? (trainSt.msg.replace(/^Richtig!\s*/, '').replace(/^\S+ ist der beste Zug\.\s*/, '') || 'Gut gemacht.') : 'Bleibt in deiner Liste zum Wiederholen.')}</div></div></div>
-      <div class="tbest"><span class="tbline"></span>${taskLine(t).length > 1 ? 'Beste Fortsetzung' : 'Bester Zug'}: ${solutionHtml(t)}</div>
+    // best move only when it was not the player's own solution (solution shown, or a different equally good move)
+    const alt = ok && /genauso gut/.test(trainSt.msg);
+    const best = `${taskLine(t).length > 1 ? 'Beste Fortsetzung' : 'Bester Zug'}: ${solutionHtml(t)}`;
+    const sub = !ok ? `${best} · bleibt in deiner Liste` : alt ? `${esc(trainSt.msg.replace(/^Richtig!\s*/, ''))} ${best}` : esc(trainSt.msg.replace(/^Richtig!\s*/, '').replace(/^\S+ ist der beste Zug\.\s*/, '') || 'Gut gemacht.');
+    el.innerHTML = `<div class="tsolved"><div class="tsico">${ok ? '✓' : '!'}</div><div><div class="tst">${ok ? 'Aufgabe gelöst!' : 'Mit Lösungshilfe geschafft'}</div><div class="tss">${sub}</div></div></div>
       ${t.why ? `<div class="fbwhy">${esc(t.why)}</div>` : ''}
       <div class="row"><button class="primary" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
     return;

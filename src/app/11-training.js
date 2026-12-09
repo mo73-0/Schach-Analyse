@@ -143,7 +143,7 @@ function fitTrainCard() {
   if (on && !b.classList.contains('trainfit')) window.scrollTo(0, 0);
   const top = on ? el.getBoundingClientRect().top : 0;
   const sab = safeBottom();
-  const avail = Math.floor(window.innerHeight - top - Math.max(10, sab));
+  const avail = Math.floor(window.innerHeight - top - Math.max(10, sab - 14)); // the home indicator only needs a small gap
   el.style.minHeight = '';
   const fit = on && el.offsetHeight <= avail;   // content fits → card fills the rest of the screen, no scrolling at all
   el.style.minHeight = fit ? avail + 'px' : '';
@@ -173,9 +173,11 @@ function renderTrainCard0() {
   if (trainSt.done) {
     // clearly marked result: big banner instead of the task text
     const ok = !trainSt.shown;
-    el.innerHTML = `<div class="meta"><span>Aufgabe ${trainIdx + 1} von ${trainTasks.length}</span><span>${t.gt ? timeAgo(t.gt) : ''}</span></div>
-      <div class="tsolved"><div class="tsico">${ok ? '✓' : '!'}</div><div><div class="tst">${ok ? 'Aufgabe gelöst!' : 'Mit Lösungshilfe geschafft'}</div><div class="tss">${esc(ok ? (trainSt.msg.replace(/^Richtig!\s*/, '').replace(/^\S+ ist der beste Zug\.\s*/, '') || 'Gut gemacht.') : 'Bleibt in deiner Liste zum Wiederholen.')}</div></div></div>
-      <div class="tbest"><span class="tbline"></span>${taskLine(t).length > 1 ? 'Beste Fortsetzung' : 'Bester Zug'}: ${solutionHtml(t)}</div>
+    // best move only when it was not the player's own solution (solution shown, or a different equally good move)
+    const alt = ok && /genauso gut/.test(trainSt.msg);
+    const best = `${taskLine(t).length > 1 ? 'Beste Fortsetzung' : 'Bester Zug'}: ${solutionHtml(t)}`;
+    const sub = !ok ? `${best} · bleibt in deiner Liste` : alt ? `${esc(trainSt.msg.replace(/^Richtig!\s*/, ''))} ${best}` : esc(trainSt.msg.replace(/^Richtig!\s*/, '').replace(/^\S+ ist der beste Zug\.\s*/, '') || 'Gut gemacht.');
+    el.innerHTML = `<div class="tsolved"><div class="tsico">${ok ? '✓' : '!'}</div><div><div class="tst">${ok ? 'Aufgabe gelöst!' : 'Mit Lösungshilfe geschafft'}</div><div class="tss">${sub}</div></div></div>
       ${t.why ? `<div class="fbwhy">${esc(t.why)}</div>` : ''}
       <div class="row"><button class="primary" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
     return;

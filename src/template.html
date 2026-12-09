@@ -359,6 +359,7 @@ body:not([data-view=home]) header h1 .t{display:none}
 #trainCard .tplayed{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
 #trainCard .tplayed b{color:#fff}
 #trainCard .tplayed .badge{width:20px;height:20px;font-size:11px;margin-left:2px}
+#trainCard.solved .fbwhy,#trainCard.helped .fbwhy{font-size:14px;margin-top:6px}
 #trainCard .tbest{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:15px;color:var(--muted);margin:8px 0 2px}
 #trainCard .tbest b{color:#fff}
 #trainCard .tbline{width:16px;height:4px;border-radius:2px;background:#81b64c;flex:none}
@@ -366,10 +367,10 @@ body:not([data-view=home]) header h1 .t{display:none}
 #trainCard{transition:background .3s,border-color .3s;border:2px solid transparent}
 #trainCard.solved{border-color:#81b64c;background:linear-gradient(180deg,rgba(129,182,76,.22),rgba(129,182,76,.06))}
 #trainCard.helped{border-color:#e6a23c;background:linear-gradient(180deg,rgba(230,162,60,.18),rgba(230,162,60,.05))}
-.tsolved{display:flex;align-items:center;gap:12px;margin:6px 0 4px}
-.tsico{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:900;color:#fff;background:#81b64c;animation:tpop .45s cubic-bezier(.2,1.6,.4,1)}
+.tsolved{display:flex;align-items:center;gap:10px;margin:0 0 2px}
+.tsico{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:18px;font-weight:900;color:#fff;background:#81b64c;animation:tpop .45s cubic-bezier(.2,1.6,.4,1)}
 #trainCard.helped .tsico{background:#e6a23c}
-.tst{font-size:19px;font-weight:800;color:#fff}.tss{font-size:13px;color:#ddd;margin-top:2px}
+.tst{font-size:16px;font-weight:800;color:#fff}.tss{font-size:13px;color:#ddd;margin-top:2px}.tss b{color:#fff}
 #trainCard.solved .tst{color:#a3d36b}#trainCard.helped .tst{color:#f0b75e}
 #trainCard .row .primary{flex:1}
 @keyframes tpop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
