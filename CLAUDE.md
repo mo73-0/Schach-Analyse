@@ -100,6 +100,15 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   blinde Selbsteinschätzung (Einstellung `S.blindReview`: Übersicht zeigt erst Zug-Chips zum Markieren, Ergebnis `sa_self`, Karte
   „Deine Selbsteinschätzung“); Gegner-Profil (`openOpponent`, Modal `#mOpp`, Knopf in der Übersicht: letzte ≤ 60 öffentliche Partien
   über `loadChesscom`/`loadLichess`, Bilanz, Wertung, Eröffnungen je Farbe, Niederlagen auf Zeit/Matt, Bilanz gegen dich).
+  **Umbau 09.12.2026 (Wunsch: übersichtlicher, klarer Fokus auf Weiterentwicklung; Weltmeister-Vergleich bleibt, weil er das eigene Spiel
+  näherbringt und unterhält):** oben Karte „Das Wichtigste“ (`keyFindings`: 3–5 Sätze mit Punkt grün/rot/blau – größte Ursache + Figur,
+  Fortschritt, Zeitnot, stärkste Muster; Tipp → passender Reiter) + „Dein nächster Schritt“ (`CAUSE_TIP` zur größten Ursache).
+  Darunter 4 Reiter (`INS_TABS`): **Fehler** („Was dich Punkte kostet“ mit Tipp je Ursache, „Welche Figuren du verlierst“ –
+  Gefahrenfelder aufklappbar `insShowMap`, „Wann es passiert“ = Phasen + Zeitnot + erster Fehler + Bedenkzeit), **Fortschritt** (Ziele,
+  Vorher–nachher, Bestwerte, Selbsteinschätzung/Kritische Momente nur mit Daten), **Muster** (`patternStatements`: nur belegte Aussagen
+  als Sätze; Tabellen nur über „Alle Zahlen anzeigen“ `insShowAll`; Eröffnungen kompakt (je Farbe 4); wiederkehrende Fehler nur wenn
+  vorhanden), **Stil** (großer Weltmeister-Kasten mit „Davon kannst du lernen“ `PLAYERS[].tip`, „Auch ähnlich“ = zweitnächster, darunter
+  die 4 Stil-Dimensionen). Erklärtexte stark gekürzt.
   Noch offen: Zeitmanagement vs. Komplexität, Elo-Einfluss/Rangliste.
 - Import: Liste der letzten Partien (chess.com-Monatsarchive rückwärts, Lichess mit `until`), „Ältere Partien laden“,
   bereits analysierte Partien markiert (Abgleich über PGN-Header).

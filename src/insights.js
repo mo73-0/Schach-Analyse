@@ -355,13 +355,13 @@ const Insights = (() => {
     return s;
   }
   const PLAYERS = [
-    { name: 'Michail Tal', era: 'Weltmeister 1960', known: 'berühmt für kühne Angriffe und Opfer, die Gegner vor schwere Rechenaufgaben stellen', v: { attack: 2, sac: 2.5, simplify: -1.5, safety: -1 } },
-    { name: 'Garri Kasparow', era: 'Weltmeister 1985–2000', known: 'bekannt für dynamisches Spiel mit viel Initiative und scharfer Eröffnungsvorbereitung', v: { attack: 1.8, sac: 1, simplify: -1, safety: 0.5 } },
-    { name: 'Bobby Fischer', era: 'Weltmeister 1972', known: 'bekannt für klares, aktives Figurenspiel und gnadenlose Konsequenz', v: { attack: 1, sac: 0, simplify: 0.3, safety: 1 } },
-    { name: 'Magnus Carlsen', era: 'Weltmeister 2013–2023', known: 'bekannt als Universalspieler, der kleine Vorteile bis ins Endspiel zieht und dort verwertet', v: { attack: 0, sac: 0, simplify: 1.2, safety: 0.5 } },
-    { name: 'José Raúl Capablanca', era: 'Weltmeister 1921–1927', known: 'bekannt für einfaches, klares Spiel, frühe Vereinfachung und meisterhafte Endspiele', v: { attack: -0.5, sac: -0.5, simplify: 2, safety: 0.8 } },
-    { name: 'Anatoli Karpow', era: 'Weltmeister 1975–1985', known: 'bekannt für positionelles Würgen: wenig Risiko, langsam die Stellung verbessern', v: { attack: -0.5, sac: -1, simplify: 0.5, safety: 1.5 } },
-    { name: 'Tigran Petrosjan', era: 'Weltmeister 1963–1969', known: 'bekannt für Vorbeugung und Sicherheit – er verhinderte Pläne, bevor sie entstanden', v: { attack: -1.5, sac: -0.5, simplify: 0.3, safety: 2 } },
+    { name: 'Michail Tal', tip: 'Initiative ist oft mehr wert als ein Bauer – aber Tal hat seine Opfer konkret durchgerechnet. Rechne vor einem Opfer die Antworten des Gegners durch.', era: 'Weltmeister 1960', known: 'berühmt für kühne Angriffe und Opfer, die Gegner vor schwere Rechenaufgaben stellen', v: { attack: 2, sac: 2.5, simplify: -1.5, safety: -1 } },
+    { name: 'Garri Kasparow', tip: 'Spiele aktiv und mit Plan und kenne deine Lieblingseröffnungen gut – dann hast du nach der Eröffnung die bessere Stellung.', era: 'Weltmeister 1985–2000', known: 'bekannt für dynamisches Spiel mit viel Initiative und scharfer Eröffnungsvorbereitung', v: { attack: 1.8, sac: 1, simplify: -1, safety: 0.5 } },
+    { name: 'Bobby Fischer', tip: 'Bring zuerst alle Figuren ins Spiel und sichere deinen König, bevor du angreifst – sauber und konsequent.', era: 'Weltmeister 1972', known: 'bekannt für klares, aktives Figurenspiel und gnadenlose Konsequenz', v: { attack: 1, sac: 0, simplify: 0.3, safety: 1 } },
+    { name: 'Magnus Carlsen', tip: 'Auch kleine Vorteile lohnen sich: geduldig weiterspielen und Druck machen, statt die Stellung zu früh aufzugeben.', era: 'Weltmeister 2013–2023', known: 'bekannt als Universalspieler, der kleine Vorteile bis ins Endspiel zieht und dort verwertet', v: { attack: 0, sac: 0, simplify: 1.2, safety: 0.5 } },
+    { name: 'José Raúl Capablanca', tip: 'Wenn du vorne liegst, tausche Figuren – einfache Stellungen mit Mehrmaterial sind leichter zu gewinnen.', era: 'Weltmeister 1921–1927', known: 'bekannt für einfaches, klares Spiel, frühe Vereinfachung und meisterhafte Endspiele', v: { attack: -0.5, sac: -0.5, simplify: 2, safety: 0.8 } },
+    { name: 'Anatoli Karpow', tip: 'Verbessere Zug für Zug deine schlechteste Figur und lass dem Gegner keine Gegenchancen.', era: 'Weltmeister 1975–1985', known: 'bekannt für positionelles Würgen: wenig Risiko, langsam die Stellung verbessern', v: { attack: -0.5, sac: -1, simplify: 0.5, safety: 1.5 } },
+    { name: 'Tigran Petrosjan', tip: 'Frag dich vor jedem Zug: Was will mein Gegner? Wer Drohungen früh erkennt, stellt weniger Figuren ein.', era: 'Weltmeister 1963–1969', known: 'bekannt für Vorbeugung und Sicherheit – er verhinderte Pläne, bevor sie entstanden', v: { attack: -1.5, sac: -0.5, simplify: 0.3, safety: 2 } },
   ];
   // Style summary for the user vs. his opponents (same games = same level).
   // games = [{ pos, moves, pf, me }] → null if too few games
@@ -392,12 +392,8 @@ const Insights = (() => {
       simplify: Math.max(-2.5, Math.min(2.5, (mine.queenEarly - 0.35) * 4 + (mine.end - 0.3) * 3)),
       safety: Math.max(-2.5, Math.min(2.5, (mine.castle - theirs.castle) * 4)),
     };
-    let bestP = null, bestD = 1e9;
-    for (const pl of PLAYERS) {
-      const d = Object.keys(dim).reduce((s, k) => s + (dim[k] - pl.v[k]) ** 2, 0);
-      if (d < bestD) { bestD = d; bestP = pl; }
-    }
-    return { enough: true, games: gs.length, mine, theirs, dim, time: { me: tMe, opp: tOp }, player: bestP };
+    const ranked = PLAYERS.map(pl => ({ pl, d: Object.keys(dim).reduce((s, k) => s + (dim[k] - pl.v[k]) ** 2, 0) })).sort((a, b) => a.d - b.d);
+    return { enough: true, games: gs.length, mine, theirs, dim, time: { me: tMe, opp: tOp }, player: ranked[0].pl, second: ranked[1].pl };
   }
 
   // ---------- per-game summary (behaviour, progress, openings) ----------
