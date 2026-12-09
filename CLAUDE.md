@@ -206,6 +206,8 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Neu angepasst bei Größenänderung (`resize`, ResizeObserver auf `.main`). Kompakte Karte: Kopf „Aufgabe N von M · gegen X“,
   „Finde den besten Zug …“ (+ „Zug k von n“), Zeile „Gespielt: Qc2 [Symbol] Fehler“ statt Satz; der gespielte Zug steht als
   roter Pfeil auf dem Brett (`playedUci`, nur in der Aufgabenstellung vor dem ersten Zug, nicht während Animationen).
+  Nach Abschluss (gelöst, mit Lösungshilfe oder gleichwertiger Zug) zeigt die Karte „Bester Zug: …“ bzw. „Beste Fortsetzung: …“
+  (`solutionHtml`, eigene Züge fett), und in der Aufgabenstellung (zurückblättern) steht der beste Zug als grüner Pfeil.
 - Bewertungsleiste ist im Training immer sichtbar: zeigt die bekannte Bewertung der Aufgabenstellung (`t.bestCp`,
   bei Matt „M N“ aus `t.mo`) über `currentLines()` – keine Live-Engine während des Lösens, Brett springt nicht.
 - Aussehen (Einstellungen → „Aussehen“): 12 eigene Brettfarben (`THEMES`) + „Eigene Farben“ (`S.boardLight/boardDark`)

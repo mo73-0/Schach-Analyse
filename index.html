@@ -362,6 +362,9 @@ body:not([data-view=home]) header h1 .t{display:none}
 #trainCard .tplayed{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
 #trainCard .tplayed b{color:#fff}
 #trainCard .tplayed .badge{width:20px;height:20px;font-size:11px;margin-left:2px}
+#trainCard .tbest{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:15px;color:var(--muted);margin:8px 0 2px}
+#trainCard .tbest b{color:#fff}
+#trainCard .tbline{width:16px;height:4px;border-radius:2px;background:#81b64c;flex:none}
 #trainCard .tpline{width:16px;height:4px;border-radius:2px;background:rgba(220,70,55,.85);flex:none}
 #trainCard{transition:background .3s,border-color .3s;border:2px solid transparent}
 #trainCard.solved{border-color:#81b64c;background:linear-gradient(180deg,rgba(129,182,76,.22),rgba(129,182,76,.06))}
@@ -532,7 +535,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="70afa024";window.SA_BUILT="09.12.2026 22:36";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="2651a2fe";window.SA_BUILT="09.12.2026 22:42";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -2616,7 +2619,10 @@ function renderArrows() {
     const pu = playedUci(trainTasks[trainIdx]);
     if (pu && pu !== trainArrow) h += arrowSvg(C.sqIdx(pu.slice(0, 2)), C.sqIdx(pu.slice(2, 4)), 'rgba(220,70,55,.6)');
   }
-  if (trainArrow) h += arrowSvg(C.sqIdx(trainArrow.slice(0, 2)), C.sqIdx(trainArrow.slice(2, 4)), 'rgba(70,140,230,.85)');
+  // task finished: in the task position the best move is shown as a green arrow
+  const tt = document.body.classList.contains('traindone') && trainTasks[trainIdx];
+  if (tt && !trainArrow && curFen() === tt.fen) h += arrowSvg(C.sqIdx(tt.best.slice(0, 2)), C.sqIdx(tt.best.slice(2, 4)), 'rgba(129,182,76,.85)');
+  else if (trainArrow) h += arrowSvg(C.sqIdx(trainArrow.slice(0, 2)), C.sqIdx(trainArrow.slice(2, 4)), 'rgba(70,140,230,.85)');
   else if (S.arrow && game && !game.trainer) {
     const cl = currentLines();
     const u = cl && cl.lines[0] && cl.lines[0].pv[0];
@@ -4899,7 +4905,8 @@ function renderTrainCard0() {
     // clearly marked result: big banner instead of the task text
     const ok = !trainSt.shown;
     el.innerHTML = `<div class="meta"><span>Aufgabe ${trainIdx + 1} von ${trainTasks.length}</span><span>${t.gt ? timeAgo(t.gt) : ''}</span></div>
-      <div class="tsolved"><div class="tsico">${ok ? '✓' : '!'}</div><div><div class="tst">${ok ? 'Aufgabe gelöst!' : 'Mit Lösungshilfe geschafft'}</div><div class="tss">${esc(ok ? trainSt.msg.replace(/^Richtig!\s*/, '') : 'Bleibt in deiner Liste zum Wiederholen.')}</div></div></div>
+      <div class="tsolved"><div class="tsico">${ok ? '✓' : '!'}</div><div><div class="tst">${ok ? 'Aufgabe gelöst!' : 'Mit Lösungshilfe geschafft'}</div><div class="tss">${esc(ok ? (trainSt.msg.replace(/^Richtig!\s*/, '').replace(/^\S+ ist der beste Zug\.\s*/, '') || 'Gut gemacht.') : 'Bleibt in deiner Liste zum Wiederholen.')}</div></div></div>
+      <div class="tbest"><span class="tbline"></span>${taskLine(t).length > 1 ? 'Beste Fortsetzung' : 'Bester Zug'}: ${solutionHtml(t)}</div>
       ${t.why ? `<div class="fbwhy">${esc(t.why)}</div>` : ''}
       <div class="row"><button class="primary" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
     return;
@@ -4942,6 +4949,15 @@ function playedUci(t) {
   let u = null;
   try { const p = C.parseFen(t.fen), m = C.legal(p).find(x => C.san(p, x) === t.played); if (m) u = C.uci(m); } catch (e) { /* ignore */ }
   return (t._pu = u);
+}
+// solution in SAN, own moves bold: „Qh4+ Kg1 Qxh1“
+function solutionHtml(t) {
+  const line = taskLine(t); let p, out = [];
+  try {
+    p = C.parseFen(t.fen);
+    line.forEach((u, i) => { const m = C.findMove(p, u); if (!m) throw 0; const s = esc(C.san(p, m)); out.push(i % 2 ? `<span>${s}</span>` : `<b>${s}</b>`); p = C.make(p, m); });
+  } catch (e) { /* keep what we have */ }
+  return out.join(' ');
 }
 const taskLine = t => (t.line && t.line.length ? t.line : [t.best]);
 function trainerMove(m) {

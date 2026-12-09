@@ -174,7 +174,8 @@ function renderTrainCard0() {
     // clearly marked result: big banner instead of the task text
     const ok = !trainSt.shown;
     el.innerHTML = `<div class="meta"><span>Aufgabe ${trainIdx + 1} von ${trainTasks.length}</span><span>${t.gt ? timeAgo(t.gt) : ''}</span></div>
-      <div class="tsolved"><div class="tsico">${ok ? '✓' : '!'}</div><div><div class="tst">${ok ? 'Aufgabe gelöst!' : 'Mit Lösungshilfe geschafft'}</div><div class="tss">${esc(ok ? trainSt.msg.replace(/^Richtig!\s*/, '') : 'Bleibt in deiner Liste zum Wiederholen.')}</div></div></div>
+      <div class="tsolved"><div class="tsico">${ok ? '✓' : '!'}</div><div><div class="tst">${ok ? 'Aufgabe gelöst!' : 'Mit Lösungshilfe geschafft'}</div><div class="tss">${esc(ok ? (trainSt.msg.replace(/^Richtig!\s*/, '').replace(/^\S+ ist der beste Zug\.\s*/, '') || 'Gut gemacht.') : 'Bleibt in deiner Liste zum Wiederholen.')}</div></div></div>
+      <div class="tbest"><span class="tbline"></span>${taskLine(t).length > 1 ? 'Beste Fortsetzung' : 'Bester Zug'}: ${solutionHtml(t)}</div>
       ${t.why ? `<div class="fbwhy">${esc(t.why)}</div>` : ''}
       <div class="row"><button class="primary" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
     return;
@@ -217,6 +218,15 @@ function playedUci(t) {
   let u = null;
   try { const p = C.parseFen(t.fen), m = C.legal(p).find(x => C.san(p, x) === t.played); if (m) u = C.uci(m); } catch (e) { /* ignore */ }
   return (t._pu = u);
+}
+// solution in SAN, own moves bold: „Qh4+ Kg1 Qxh1“
+function solutionHtml(t) {
+  const line = taskLine(t); let p, out = [];
+  try {
+    p = C.parseFen(t.fen);
+    line.forEach((u, i) => { const m = C.findMove(p, u); if (!m) throw 0; const s = esc(C.san(p, m)); out.push(i % 2 ? `<span>${s}</span>` : `<b>${s}</b>`); p = C.make(p, m); });
+  } catch (e) { /* keep what we have */ }
+  return out.join(' ');
 }
 const taskLine = t => (t.line && t.line.length ? t.line : [t.best]);
 function trainerMove(m) {

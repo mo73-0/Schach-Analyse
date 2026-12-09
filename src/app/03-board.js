@@ -191,7 +191,10 @@ function renderArrows() {
     const pu = playedUci(trainTasks[trainIdx]);
     if (pu && pu !== trainArrow) h += arrowSvg(C.sqIdx(pu.slice(0, 2)), C.sqIdx(pu.slice(2, 4)), 'rgba(220,70,55,.6)');
   }
-  if (trainArrow) h += arrowSvg(C.sqIdx(trainArrow.slice(0, 2)), C.sqIdx(trainArrow.slice(2, 4)), 'rgba(70,140,230,.85)');
+  // task finished: in the task position the best move is shown as a green arrow
+  const tt = document.body.classList.contains('traindone') && trainTasks[trainIdx];
+  if (tt && !trainArrow && curFen() === tt.fen) h += arrowSvg(C.sqIdx(tt.best.slice(0, 2)), C.sqIdx(tt.best.slice(2, 4)), 'rgba(129,182,76,.85)');
+  else if (trainArrow) h += arrowSvg(C.sqIdx(trainArrow.slice(0, 2)), C.sqIdx(trainArrow.slice(2, 4)), 'rgba(70,140,230,.85)');
   else if (S.arrow && game && !game.trainer) {
     const cl = currentLines();
     const u = cl && cl.lines[0] && cl.lines[0].pv[0];
