@@ -46,6 +46,15 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 4. Generierte `index.html`, `version.json` und `sw.js` mit committen, auf `main` pushen → GitHub Pages aktualisiert sich selbst.
    Wenn ein in `sw.js` gecachtes Asset neu hinzukommt, auch in `CORE` in `sw.js` eintragen.
 
+## Offene Ideen des Nutzers (noch nicht umsetzen)
+- **Zweite, frei von KI entwickelte App** (Idee vom 12.12.2026, zum Vergleich mit Zugzwang): eigenes Repo/eigene Seite; die KI bekommt einen
+  ausführlichen Startprompt (Schach-Analyse à la chess.com, Fokus Verbesserung, völlige Freiheit) und entwickelt iterativ weiter, der Nutzer
+  schickt nur „.“ (oder geplante Aufgabe, z. B. täglich). Besprochen: Notizdateien im Repo als Gedächtnis (Regeln, Ideenliste, Änderungsprotokoll),
+  je Runde eine Verbesserung + regelmäßige Aufräumrunden, Selbsttest in iPhone-Größe, Lizenzregeln wörtlich übernehmen.
+  Der Nutzer sammelt Inhalte für den Startprompt und meldet sich, dann **den Prompt gemeinsam ausarbeiten**.
+- Live-Spielen auf Lichess (Board-API: nur Schnell/Klassisch, Blitz nur bei Herausforderungen; keine Engine-Hilfe) / chess.com (nicht möglich,
+  API nur lesend) – vom Nutzer am 12.12.2026 verworfen, nur als Info.
+
 ## Wichtige Entscheidungen / Wünsche des Nutzers
 - Optik an chess.com angelehnt (grünes Brett, dunkles UI), aber keine chess.com-Assets.
 - Keine Emojis in der Oberfläche (wirkt „nach KI“); Symbole höchstens schlicht (✓ ✗ ‹ ›) oder eigene einfarbige SVG-Icons.
