@@ -56,6 +56,14 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - Figuren gleiten (Animation). Unter den Spielernamen: geschlagene Figuren (eigene cburnett-SVGs) + Materialvorsprung „+N“.
 - Steuerleiste unter dem Brett: [Anfang] [◀ breit] [▶ breit] [Ende]; Brett drehen sitzt oben in der Kopfzeile (nur im Brett).
 - Bewertungsleiste: bei erzwungenem Matt (und im Matt) komplett gefüllt.
+- Brett-Bedienung (seit 12.12.2026, `app/04-interaction.js`): Pointer-Events statt `click` – Tippen-Tippen **und** Ziehen (Drag & Drop).
+  Feld wird aus den Koordinaten berechnet (`sqAt`), nicht aus dem Element unter dem Finger: vorher gingen Tipps verloren, weil
+  `classifyVariation` das Brett zwischen Finger-runter und -hoch neu aufbaute. Zweiter Tipp zieht schon beim Berühren.
+  Ziehen: schwebende Figur `.dragpc` (bei Touch etwas über dem Finger, 1,15×), Zielfeld-Rahmen `.dragsq`, Original halb durchsichtig;
+  Abwurf außerhalb/illegal → zurück, bleibt ausgewählt; nach Abwurf keine Gleit-Animation (`noAnimOnce`). Während des Ziehens baut
+  `renderBoard` nicht neu (`drag.dirty`); Hintergrund-Updates nutzen `renderBoardSoon` (wartet auf laufende Animation `animEnd`).
+  Figuren haben `touch-action:none` (Ziehen scrollt die Seite nicht); Wischen zum Blättern nur, wenn der Finger nicht auf einer
+  ziehbaren Figur startet. `drag` ist in `01-core.js` deklariert.
 - Theoriezüge: Züge gelten als „Theoriezug“, solange jede Stellung ab Partiebeginn in der Eröffnungsdatenbank liegt; Eröffnungsname wird angezeigt.
 - Töne: Der Nutzer lädt seine Tondateien (Lichess-Standard Move.mp3/Capture.mp3) einmal in den Einstellungen,
   sie liegen nur in `localStorage` (`sa_snd_move`, `sa_snd_capture`). **Diese Töne sind nicht frei lizenziert

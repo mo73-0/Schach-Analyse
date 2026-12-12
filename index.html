@@ -57,6 +57,9 @@ header h1 span{color:var(--accent)}
 .sq .hl{position:absolute;inset:0}
 .sq .pc{position:absolute;inset:0;background-size:100% 100%;z-index:2;will-change:transform}
 .sq .pc.moving{z-index:6}
+.sq .pc{touch-action:none}
+.dragsq{position:absolute;width:12.5%;height:12.5%;box-sizing:border-box;border:3px solid rgba(255,255,255,.75);background:rgba(255,255,255,.18);z-index:5;pointer-events:none}
+.dragpc{position:fixed;left:0;top:0;z-index:200;pointer-events:none;background-size:100% 100%;will-change:transform;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
 .sq .dot{position:absolute;inset:36%;border-radius:50%;background:rgba(0,0,0,.16);z-index:3}
 .sq .ring{position:absolute;inset:0;border-radius:50%;border:5px solid rgba(0,0,0,.16);z-index:3}
 .sq .co{position:absolute;font-size:clamp(8px,2.2vw,12px);font-weight:700;z-index:1}
@@ -540,7 +543,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="6274a513";window.SA_BUILT="09.12.2026 23:13";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="01979af2";window.SA_BUILT="12.12.2026 15:13";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -1937,8 +1940,10 @@ document.addEventListener('click', () => { if (S.sound) Sound.unlock(); });
 
 // ---------- piece animation ----------
 let pendingAnim = null; // {from, to} in board squares: piece now on `to` slides in from `from`
+let noAnimOnce = false; // set while a dragged piece is dropped: it is already on its square
+let animEnd = 0;          // time the current slide animation ends (re-renders wait for it)
 function animMove(m, reverse) {
-  if (!S.anim || !m) return;
+  if (!S.anim || !m || noAnimOnce) return;
   const list = [reverse ? { from: m.to, to: m.from } : { from: m.from, to: m.to }];
   // castling: animate the rook too
   if (Math.abs(m.from - m.to) === 2 && /^O-O/.test(m.san || '')) {
@@ -1951,6 +1956,7 @@ function animMove(m, reverse) {
 function runAnim() {
   const list = pendingAnim; pendingAnim = null;
   if (!list) return;
+  animEnd = performance.now() + 170;
   for (const a of list) {
     const el = boardEl.querySelector(`.sq[data-s="${a.to}"] .pc`);
     if (!el) continue;
@@ -2069,6 +2075,7 @@ let ply = 0;
 let variation = null;   // {base, moves:[], fens:[], idx}
 let flipped = false;
 let selected = null;
+let drag = null; // board piece drag in progress: { from, id, x0, y0, moved, was, ghost, dirty, piece } (04-interaction.js)
 let analysisToken = 0;
 let analyzing = false;
 const liveCache = new Map();
@@ -2559,6 +2566,7 @@ function badge(type, extra = '') {
 // ---------- rendering ----------
 const boardEl = $('board');
 function renderBoard() {
+  if (drag && drag.moved) { drag.dirty = true; return; } // rebuilt after the drop
   const fen = curFen();
   const p = C.parseFen(fen);
   const boardImg = S.theme === 'image' ? LS.get('sa_board_img', null) : null;
@@ -2593,6 +2601,13 @@ function renderBoard() {
   boardEl.innerHTML = h;
   runAnim();
   renderArrows();
+}
+// re-render for background updates (badges of variation moves): never interrupts a slide animation or a drag
+let boardSoonT = null;
+function renderBoardSoon() {
+  clearTimeout(boardSoonT);
+  const wait = Math.max(0, animEnd - performance.now());
+  boardSoonT = setTimeout(() => { if (drag) { drag.dirty = true; return; } renderBoard(); }, wait);
 }
 function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);
@@ -2767,7 +2782,7 @@ async function classifyVariation() {
       const pseudo = { headers: game.headers, moves: [...game.moves.slice(0, b), ...v.moves] };
       mv.cls = e0 && e1 ? A.classify(pseudo, fens, evs, b + k, prev) : null;
       mv.ev = e1; mv.e0 = e0;
-      renderBoard(); renderFeedback(); renderVarbar();
+      renderBoardSoon(); renderFeedback(); renderVarbar();
     }
   } finally { varBusy = false; }
 }
@@ -3045,25 +3060,91 @@ function doMove(m) {
   }
   renderBoardAndInfo();
 }
-boardEl.addEventListener('click', e => {
-  const sqEl = e.target.closest('.sq');
-  if (!sqEl || !game) return;
+// Board input with pointer events: tap–tap and drag & drop. The square is computed from the coordinates (not from the
+// element under the finger), so a board re-render in between (engine/badge updates) can no longer swallow a tap.
+// `drag` (current piece drag) is declared in 01-core.js because renderBoard checks it
+function sqAt(x, y) {
+  const r = boardEl.getBoundingClientRect();
+  const c = Math.floor((x - r.left) / r.width * 8), w = Math.floor((y - r.top) / r.height * 8);
+  if (c < 0 || c > 7 || w < 0 || w > 7) return -1;
+  const vi = w * 8 + c;
+  return flipped ? 63 - vi : vi;
+}
+function tryMoveTo(s, dropped) {
+  const p = C.parseFen(curFen());
+  const ms = C.legal(p).filter(m => m.from === selected && m.to === s);
+  if (!ms.length) return false;
+  if (ms.length > 1) { askPromo(ms); return true; }
+  noAnimOnce = !!dropped;
+  try { doMove(ms[0]); } finally { noAnimOnce = false; }
+  return true;
+}
+function endDrag(render = true) {
+  if (!drag) return;
+  if (drag.ghost) drag.ghost.remove();
+  if (drag.mark) drag.mark.remove();
+  drag = null;
+  if (render) renderBoard();
+}
+boardEl.addEventListener('pointerdown', e => {
+  if (!game || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (drag) endDrag();
   // training: while browsing earlier moves, a tap on the board returns to the task position
   if (game.trainer && ply !== positions.length - 1) { if (!trainSt || !trainSt.busy) goto(positions.length - 1); return; }
-  const s = +sqEl.dataset.s;
+  const s = sqAt(e.clientX, e.clientY);
+  if (s < 0) return;
   const p = C.parseFen(curFen());
   const piece = p.b[s];
-  if (selected != null) {
-    const ms = C.legal(p).filter(m => m.from === selected && m.to === s);
-    if (ms.length) {
-      if (ms.length > 1) { askPromo(ms); return; }
-      doMove(ms[0]); return;
-    }
-  }
-  if (piece && C.colorOf(piece) === p.turn && s !== selected) selected = s;
-  else selected = null;
-  renderBoard();
+  // second tap on a target square → move right away (on touch-down, feels instant)
+  if (selected != null && s !== selected && tryMoveTo(s)) { e.preventDefault(); return; }
+  if (piece && C.colorOf(piece) === p.turn) {
+    const was = selected === s;
+    selected = s; renderBoard();
+    drag = { from: s, id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, was, ghost: null, piece };
+    try { boardEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    e.preventDefault();
+  } else if (selected != null) { selected = null; renderBoard(); }
 });
+boardEl.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const r = boardEl.getBoundingClientRect(), size = r.width / 8;
+  if (!drag.moved) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < Math.max(6, size * 0.12)) return;
+    drag.moved = true;
+    const g = document.createElement('div');
+    g.className = 'dragpc';
+    g.style.cssText = `width:${size}px;height:${size}px;background-image:url('${pieceUrl(drag.piece)}')`;
+    document.body.appendChild(g); drag.ghost = g;
+    const src = boardEl.querySelector(`.sq[data-s="${drag.from}"] .pc`);
+    if (src) src.style.opacity = '.3';
+  }
+  // finger: piece floats a little above the touch point so it stays visible; the square under the piece is outlined
+  const lift = e.pointerType === 'touch' ? size * 0.3 : 0;
+  drag.ghost.style.transform = `translate(${e.clientX - size / 2}px, ${e.clientY - size / 2 - lift}px) scale(${e.pointerType === 'touch' ? 1.15 : 1})`;
+  drag.ghost._lift = lift;
+  const t = sqAt(e.clientX, e.clientY - lift);
+  if (!drag.mark) { drag.mark = document.createElement('div'); drag.mark.className = 'dragsq'; boardEl.appendChild(drag.mark); }
+  if (t < 0) drag.mark.style.display = 'none';
+  else {
+    const vi = flipped ? 63 - t : t;
+    Object.assign(drag.mark.style, { display: '', left: (vi & 7) * 12.5 + '%', top: (vi >> 3) * 12.5 + '%' });
+  }
+  e.preventDefault();
+});
+boardEl.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag;
+  if (d.moved) {
+    const s = sqAt(e.clientX, e.clientY - (d.ghost._lift || 0));
+    endDrag(false);
+    if (s < 0 || s === d.from || !tryMoveTo(s, true)) renderBoard(); // dropped off-board / illegal → back, stays selected
+  } else {
+    endDrag(false);
+    if (d.was) { selected = null; renderBoard(); } // tap on the already selected piece → deselect
+    else if (d.dirty) renderBoard();
+  }
+});
+boardEl.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) endDrag(); });
 function askPromo(ms) {
   pendingPromo = ms;
   const color = C.colorOf(ms[0].piece);
@@ -3120,11 +3201,17 @@ document.addEventListener('keydown', e => {
 (() => {
   let sx = null, sy = null;
   const bw = $('boardwrap');
-  bw.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  let swipeOnPiece = false;
+  bw.addEventListener('touchstart', e => {
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    const s = game ? sqAt(sx, sy) : -1, p = s >= 0 ? C.parseFen(curFen()) : null;
+    swipeOnPiece = !!(p && p.b[s] && C.colorOf(p.b[s]) === p.turn);
+  }, { passive: true });
   bw.addEventListener('touchend', e => {
     if (sx == null) return;
     const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) { dx < 0 ? next() : prev(); }
+    // no swipe navigation when the touch started on a movable piece (that is a drag or a selection)
+    if (!swipeOnPiece && Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) { dx < 0 ? next() : prev(); }
     sx = null;
   }, { passive: true });
 })();

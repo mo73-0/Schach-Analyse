@@ -176,8 +176,10 @@ document.addEventListener('click', () => { if (S.sound) Sound.unlock(); });
 
 // ---------- piece animation ----------
 let pendingAnim = null; // {from, to} in board squares: piece now on `to` slides in from `from`
+let noAnimOnce = false; // set while a dragged piece is dropped: it is already on its square
+let animEnd = 0;          // time the current slide animation ends (re-renders wait for it)
 function animMove(m, reverse) {
-  if (!S.anim || !m) return;
+  if (!S.anim || !m || noAnimOnce) return;
   const list = [reverse ? { from: m.to, to: m.from } : { from: m.from, to: m.to }];
   // castling: animate the rook too
   if (Math.abs(m.from - m.to) === 2 && /^O-O/.test(m.san || '')) {
@@ -190,6 +192,7 @@ function animMove(m, reverse) {
 function runAnim() {
   const list = pendingAnim; pendingAnim = null;
   if (!list) return;
+  animEnd = performance.now() + 170;
   for (const a of list) {
     const el = boardEl.querySelector(`.sq[data-s="${a.to}"] .pc`);
     if (!el) continue;
@@ -308,6 +311,7 @@ let ply = 0;
 let variation = null;   // {base, moves:[], fens:[], idx}
 let flipped = false;
 let selected = null;
+let drag = null; // board piece drag in progress: { from, id, x0, y0, moved, was, ghost, dirty, piece } (04-interaction.js)
 let analysisToken = 0;
 let analyzing = false;
 const liveCache = new Map();

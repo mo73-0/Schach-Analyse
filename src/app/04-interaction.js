@@ -62,25 +62,91 @@ function doMove(m) {
   }
   renderBoardAndInfo();
 }
-boardEl.addEventListener('click', e => {
-  const sqEl = e.target.closest('.sq');
-  if (!sqEl || !game) return;
+// Board input with pointer events: tap–tap and drag & drop. The square is computed from the coordinates (not from the
+// element under the finger), so a board re-render in between (engine/badge updates) can no longer swallow a tap.
+// `drag` (current piece drag) is declared in 01-core.js because renderBoard checks it
+function sqAt(x, y) {
+  const r = boardEl.getBoundingClientRect();
+  const c = Math.floor((x - r.left) / r.width * 8), w = Math.floor((y - r.top) / r.height * 8);
+  if (c < 0 || c > 7 || w < 0 || w > 7) return -1;
+  const vi = w * 8 + c;
+  return flipped ? 63 - vi : vi;
+}
+function tryMoveTo(s, dropped) {
+  const p = C.parseFen(curFen());
+  const ms = C.legal(p).filter(m => m.from === selected && m.to === s);
+  if (!ms.length) return false;
+  if (ms.length > 1) { askPromo(ms); return true; }
+  noAnimOnce = !!dropped;
+  try { doMove(ms[0]); } finally { noAnimOnce = false; }
+  return true;
+}
+function endDrag(render = true) {
+  if (!drag) return;
+  if (drag.ghost) drag.ghost.remove();
+  if (drag.mark) drag.mark.remove();
+  drag = null;
+  if (render) renderBoard();
+}
+boardEl.addEventListener('pointerdown', e => {
+  if (!game || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (drag) endDrag();
   // training: while browsing earlier moves, a tap on the board returns to the task position
   if (game.trainer && ply !== positions.length - 1) { if (!trainSt || !trainSt.busy) goto(positions.length - 1); return; }
-  const s = +sqEl.dataset.s;
+  const s = sqAt(e.clientX, e.clientY);
+  if (s < 0) return;
   const p = C.parseFen(curFen());
   const piece = p.b[s];
-  if (selected != null) {
-    const ms = C.legal(p).filter(m => m.from === selected && m.to === s);
-    if (ms.length) {
-      if (ms.length > 1) { askPromo(ms); return; }
-      doMove(ms[0]); return;
-    }
-  }
-  if (piece && C.colorOf(piece) === p.turn && s !== selected) selected = s;
-  else selected = null;
-  renderBoard();
+  // second tap on a target square → move right away (on touch-down, feels instant)
+  if (selected != null && s !== selected && tryMoveTo(s)) { e.preventDefault(); return; }
+  if (piece && C.colorOf(piece) === p.turn) {
+    const was = selected === s;
+    selected = s; renderBoard();
+    drag = { from: s, id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, was, ghost: null, piece };
+    try { boardEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    e.preventDefault();
+  } else if (selected != null) { selected = null; renderBoard(); }
 });
+boardEl.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const r = boardEl.getBoundingClientRect(), size = r.width / 8;
+  if (!drag.moved) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < Math.max(6, size * 0.12)) return;
+    drag.moved = true;
+    const g = document.createElement('div');
+    g.className = 'dragpc';
+    g.style.cssText = `width:${size}px;height:${size}px;background-image:url('${pieceUrl(drag.piece)}')`;
+    document.body.appendChild(g); drag.ghost = g;
+    const src = boardEl.querySelector(`.sq[data-s="${drag.from}"] .pc`);
+    if (src) src.style.opacity = '.3';
+  }
+  // finger: piece floats a little above the touch point so it stays visible; the square under the piece is outlined
+  const lift = e.pointerType === 'touch' ? size * 0.3 : 0;
+  drag.ghost.style.transform = `translate(${e.clientX - size / 2}px, ${e.clientY - size / 2 - lift}px) scale(${e.pointerType === 'touch' ? 1.15 : 1})`;
+  drag.ghost._lift = lift;
+  const t = sqAt(e.clientX, e.clientY - lift);
+  if (!drag.mark) { drag.mark = document.createElement('div'); drag.mark.className = 'dragsq'; boardEl.appendChild(drag.mark); }
+  if (t < 0) drag.mark.style.display = 'none';
+  else {
+    const vi = flipped ? 63 - t : t;
+    Object.assign(drag.mark.style, { display: '', left: (vi & 7) * 12.5 + '%', top: (vi >> 3) * 12.5 + '%' });
+  }
+  e.preventDefault();
+});
+boardEl.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag;
+  if (d.moved) {
+    const s = sqAt(e.clientX, e.clientY - (d.ghost._lift || 0));
+    endDrag(false);
+    if (s < 0 || s === d.from || !tryMoveTo(s, true)) renderBoard(); // dropped off-board / illegal → back, stays selected
+  } else {
+    endDrag(false);
+    if (d.was) { selected = null; renderBoard(); } // tap on the already selected piece → deselect
+    else if (d.dirty) renderBoard();
+  }
+});
+boardEl.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) endDrag(); });
 function askPromo(ms) {
   pendingPromo = ms;
   const color = C.colorOf(ms[0].piece);
@@ -137,11 +203,17 @@ document.addEventListener('keydown', e => {
 (() => {
   let sx = null, sy = null;
   const bw = $('boardwrap');
-  bw.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  let swipeOnPiece = false;
+  bw.addEventListener('touchstart', e => {
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+    const s = game ? sqAt(sx, sy) : -1, p = s >= 0 ? C.parseFen(curFen()) : null;
+    swipeOnPiece = !!(p && p.b[s] && C.colorOf(p.b[s]) === p.turn);
+  }, { passive: true });
   bw.addEventListener('touchend', e => {
     if (sx == null) return;
     const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) { dx < 0 ? next() : prev(); }
+    // no swipe navigation when the touch started on a movable piece (that is a drag or a selection)
+    if (!swipeOnPiece && Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) { dx < 0 ? next() : prev(); }
     sx = null;
   }, { passive: true });
 })();

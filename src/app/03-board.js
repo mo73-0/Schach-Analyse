@@ -126,6 +126,7 @@ function badge(type, extra = '') {
 // ---------- rendering ----------
 const boardEl = $('board');
 function renderBoard() {
+  if (drag && drag.moved) { drag.dirty = true; return; } // rebuilt after the drop
   const fen = curFen();
   const p = C.parseFen(fen);
   const boardImg = S.theme === 'image' ? LS.get('sa_board_img', null) : null;
@@ -160,6 +161,13 @@ function renderBoard() {
   boardEl.innerHTML = h;
   runAnim();
   renderArrows();
+}
+// re-render for background updates (badges of variation moves): never interrupts a slide animation or a drag
+let boardSoonT = null;
+function renderBoardSoon() {
+  clearTimeout(boardSoonT);
+  const wait = Math.max(0, animEnd - performance.now());
+  boardSoonT = setTimeout(() => { if (drag) { drag.dirty = true; return; } renderBoard(); }, wait);
 }
 function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);
@@ -334,7 +342,7 @@ async function classifyVariation() {
       const pseudo = { headers: game.headers, moves: [...game.moves.slice(0, b), ...v.moves] };
       mv.cls = e0 && e1 ? A.classify(pseudo, fens, evs, b + k, prev) : null;
       mv.ev = e1; mv.e0 = e0;
-      renderBoard(); renderFeedback(); renderVarbar();
+      renderBoardSoon(); renderFeedback(); renderVarbar();
     }
   } finally { varBusy = false; }
 }

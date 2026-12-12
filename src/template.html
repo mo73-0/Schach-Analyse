@@ -54,6 +54,9 @@ header h1 span{color:var(--accent)}
 .sq .hl{position:absolute;inset:0}
 .sq .pc{position:absolute;inset:0;background-size:100% 100%;z-index:2;will-change:transform}
 .sq .pc.moving{z-index:6}
+.sq .pc{touch-action:none}
+.dragsq{position:absolute;width:12.5%;height:12.5%;box-sizing:border-box;border:3px solid rgba(255,255,255,.75);background:rgba(255,255,255,.18);z-index:5;pointer-events:none}
+.dragpc{position:fixed;left:0;top:0;z-index:200;pointer-events:none;background-size:100% 100%;will-change:transform;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
 .sq .dot{position:absolute;inset:36%;border-radius:50%;background:rgba(0,0,0,.16);z-index:3}
 .sq .ring{position:absolute;inset:0;border-radius:50%;border:5px solid rgba(0,0,0,.16);z-index:3}
 .sq .co{position:absolute;font-size:clamp(8px,2.2vw,12px);font-weight:700;z-index:1}
