@@ -225,8 +225,10 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - Training auf dem Handy (seit 09.12.2026): unter der Aufgabenkarte nichts mehr (alle anderen `.side`-Karten, Fußzeile, nach dem
   Lösen auch Variantenleiste ausgeblendet); `fitTrainCard` macht die Karte genau so hoch, dass sie mit dem Bildschirm abschließt
   (Safe Area unten, `min-height`), Knöpfe unten, und sperrt das Scrollen (`body.trainfit` → `syncScrollLock`). **Im ganzen Training
-  nie scrollen und kein Scrollen innerhalb der Karte** (Wunsch des Nutzers): Sperre gilt immer (< 900 px Breite); ist die Karte zu hoch
-  (kleine Handys), wird die Seite gesperrt um genau so viel nach oben verschoben, dass der Kartenrand sichtbar ist (`body.style.top`).
+  nie scrollen und kein Scrollen innerhalb der Karte** (Wunsch des Nutzers): Sperre gilt immer (< 900 px Breite).
+  **Brett bleibt immer gleich groß und an derselben Stelle** (13.12.2026): Karte bekommt fest genau den Restplatz (`height`), Texte
+  werden per CSS gekürzt statt die Seite zu verschieben (`.tbad`/`.fbwhy` 2 Zeilen, gelöst 3, `.tstat` 3, Titel einzeilig,
+  mehrzügig „Beste Fortsetzung für …“ + „Zug k von n“). Nur bei < 150 px Restplatz (sehr kleine Handys) wird die Seite verschoben.
   Damit die Höhe beim Lösen gleich bleibt, gibt es einen festen Infobereich `.tinfo` (min. 2 Zeilen): zeigt „Gespielt: …“ oder,
   sobald es eine Meldung gibt (falscher Zug, Prüfung, Lösung), stattdessen die Meldung (+ Tipp).
   Neu angepasst bei Größenänderung (`resize`, ResizeObserver auf `.main`). Kompakte Karte: Kopf „Aufgabe N von M · gegen X“,

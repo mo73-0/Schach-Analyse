@@ -355,7 +355,14 @@ body:not([data-view=home]) header h1 .t{display:none}
 .training .side>:not(#trainCard),.traindone .side>:not(#trainCard){display:none!important}
 .traindone #varbar,.traindone #btnReview{display:none!important}
 .trainfit #trainCard.solved .meta,.trainfit #trainCard.helped .meta{display:none}
-.trainfit #trainCard{margin-bottom:0;display:flex;flex-direction:column}
+.trainfit #trainCard{margin-bottom:0;display:flex;flex-direction:column;overflow:hidden}
+.trainfit #trainCard .tinfo{flex:1 1 auto;min-height:0;overflow:hidden}
+#trainCard .ttask{flex-wrap:nowrap}
+#trainCard .ttxt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#trainCard .tsteps{flex:none}
+#trainCard .tbad,#trainCard .fbwhy{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#trainCard .tstat{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#trainCard.solved .fbwhy,#trainCard.helped .fbwhy{-webkit-line-clamp:3}
 .trainfit #trainCard>.row{margin-top:auto;padding-top:8px}
 #trainCard .ttask{font-weight:700;font-size:17px;margin:8px 0 6px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 #trainCard .tsteps{font-size:12px;font-weight:600;color:var(--muted);background:var(--panel2);border-radius:10px;padding:2px 8px}

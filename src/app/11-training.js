@@ -159,18 +159,21 @@ function renderTrainCard() {
 function fitTrainCard() {
   const b = document.body, el = $('trainCard');
   const on = (b.classList.contains('training') || b.classList.contains('traindone')) && $('viewBoard').style.display !== 'none' && window.innerWidth < 900;
-  if (!on) { el.style.minHeight = ''; if (b.classList.contains('trainfit')) b.classList.remove('trainfit'); return; }
+  if (!on) { el.style.minHeight = ''; el.style.height = ''; if (b.classList.contains('trainfit')) b.classList.remove('trainfit'); return; }
   // position of the card in the page (independent of the current lock offset)
   const off = scrollLockY != null ? scrollLockY : window.scrollY;
   const top = el.getBoundingClientRect().top + off;
   const gap = Math.max(10, safeBottom() - 14); // the home indicator only needs a small gap
   const avail = Math.floor(window.innerHeight - top - gap);
-  el.style.minHeight = '';
+  el.style.minHeight = ''; el.style.height = '';
   const h = el.offsetHeight;
   // fits → card fills the rest of the screen; too tall (e.g. long message) → page shifted up just enough to show the
   // card's bottom edge. Either way the page is locked: no scrolling anywhere in „Aus Fehlern lernen“.
-  const y = h <= avail ? 0 : Math.ceil(h - avail);
-  el.style.minHeight = h <= avail ? avail + 'px' : '';
+  // The board must never move: the card gets exactly the rest of the screen (texts are clamped by CSS so they fit).
+  // Only on very small screens (< 150 px left) the page is shifted up as a last resort.
+  const y = avail >= 150 ? 0 : Math.max(0, Math.ceil(h - avail));
+  el.style.minHeight = '';
+  el.style.height = avail >= 150 ? avail + 'px' : '';
   if (!b.classList.contains('trainfit')) { window.scrollTo(0, y); b.classList.add('trainfit'); }
   else if (scrollLockY != null && scrollLockY !== y) { scrollLockY = y; b.style.top = -y + 'px'; }
 }
@@ -208,7 +211,7 @@ function renderTrainCard0() {
     return;
   }
   el.innerHTML = `<div class="meta"><span>Aufgabe ${trainIdx + 1} von ${trainTasks.length} · gegen ${esc(opp || '?')}</span><span>${t.gt ? timeAgo(t.gt) : ''}</span></div>
-    <div class="ttask">${nOwn > 1 ? `Finde die beste Fortsetzung für ${side}` : `Finde den besten Zug für ${side}`}${nOwn > 1 ? `<span class="tsteps">Zug ${Math.min(Math.floor(trainSt.step / 2) + 1, nOwn)} von ${nOwn}</span>` : ''}</div>
+    <div class="ttask"><span class="ttxt">${nOwn > 1 ? `Beste Fortsetzung für ${side}` : `Finde den besten Zug für ${side}`}</span>${nOwn > 1 ? `<span class="tsteps">Zug ${Math.min(Math.floor(trainSt.step / 2) + 1, nOwn)} von ${nOwn}</span>` : ''}</div>
     <div class="tinfo">${trainSt.msg ? status : `<div class="tplayed" data-replay="1">Gespielt: <b>${esc(t.played)}</b>${badge(t.type)}<span>${esc(info.label)}</span><span class="treplay">nochmal zeigen</span></div>${t.bad ? `<div class="tbad">${esc(t.bad)}</div>` : ''}${status}`}</div>
     <div class="row">${trainSt.done ? '' : `${t.mo && !trainSt.tip ? '<button class="iconbtn" id="bTrTip">Tipp</button>' : ''}<button class="iconbtn" id="bTrHint">Lösung zeigen</button>`}<button class="${trainSt.done ? 'primary' : 'iconbtn'}" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
 }
