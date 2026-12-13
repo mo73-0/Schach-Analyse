@@ -79,7 +79,7 @@ const DRILLS = {
     },
   },
   crit: {
-    title: 'Kritische Momente erkennen', group: '', sub: 'Musste man hier genau nachdenken – oder war es Routine?',
+    title: 'Kritische Momente erkennen', group: 'Einschätzen und entscheiden', sub: 'Musste man hier genau nachdenken – oder war es Routine?',
     build() { return critPool(); },
   },
   eval: {
@@ -175,7 +175,7 @@ const DRILLS = {
     build() { const pr = trainProg(); return buildTasks(true).filter(t => pr[t.id] && pr[t.id].ok); },
   },
 };
-const DRILL_ORDER = ['crit', 'threat', 'hang', 'predict', 'eval', 'ab', 'cand', 'convert', 'defend', 'endgame', 'opening', 'timed'];
+const DRILL_ORDER = ['crit', 'eval', 'ab', 'cand', 'threat', 'hang', 'predict', 'convert', 'defend', 'endgame', 'opening', 'timed'];
 
 // ---------- recommendation: which drill fits the last games best ----------
 function drillRecommend(gs) {
@@ -210,8 +210,8 @@ function drillListHtml() {
   const pools = {}; DRILL_ORDER.forEach(k => { try { pools[k] = DRILLS[k].build(gs).length; } catch (e) { console.warn('drill', k, e); pools[k] = 0; } });
   const recs = drillRecommend(gs).filter(r => pools[r.k] >= DRILL_MIN);
   let h = '';
-  if (recs.length) h += `<div class="trrec"><div class="trrech">Empfohlen für dich <span class="sub">· letzte ${gs.length} Partien</span></div>` +
-    recs.map(r => `<button class="trrecrow" data-drill="${r.k}"><b>${esc(DRILLS[r.k].title)} ›</b><span>${esc(r.why)}</span></button>`).join('') + `</div>`;
+  if (recs.length) h += `<div class="trgrp">Empfohlen für dich</div><div class="trrec">` +
+    recs.map(r => `<div class="trrow trdrill"><div><b>${esc(DRILLS[r.k].title)}</b><div class="sub">${esc(r.why)}</div></div><button class="iconbtn" data-drill="${r.k}">Starten</button></div>`).join('') + `</div>`;
   let grp = '';
   for (const k of DRILL_ORDER) {
     const d = DRILLS[k], n = pools[k], last = (log[k] || []).slice(-1)[0];

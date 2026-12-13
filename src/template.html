@@ -328,19 +328,14 @@ body:not([data-view=home]) header h1 .t{display:none}
 .critfb.ok{background:#81b64c33}.critfb.bad{background:#e06a5a33}
 .critres{font-size:40px;font-weight:800;text-align:center;margin:8px 0}
 .trcrit{margin-top:10px;padding-top:10px;border-top:1px solid #3a3733}
-/* training card: main tasks highlighted, recommendation, list of drills */
-.trmain{background:#81b64c1f;border:1px solid #81b64c66;border-radius:10px;padding:12px;margin-top:4px}
-.trrec{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:#2b4a6a40;border:1px solid #4a7ab066}
-.trrech{font-size:13px;font-weight:700;color:#9cc3ee;margin-bottom:6px}
-.trrecrow{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:6px 0;font:inherit;cursor:pointer}
-.trrecrow b{display:block;font-size:15px}.trrecrow span{font-size:13px;color:var(--muted)}
-.trrecrow+.trrecrow{border-top:1px solid #ffffff14}
-.trgrp{margin:16px 0 2px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+/* training card: plain list – tasks, recommendation, drills */
+.trrec .trdrill:first-child{border-top:0}
+.trgrp{margin:16px 0 2px;padding-top:12px;border-top:1px solid #3a3733;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .trdrill{padding:9px 0;border-top:1px solid #3a3733}
 .trgrp+.trdrill{border-top:0}
 .trdrill .sub{font-size:13px}
 .trdrill.off{opacity:.55}
-.trstat{display:inline-block;margin-left:4px;color:#9cc3ee}
+.trstat{display:inline-block;margin-left:4px;color:var(--muted);font-style:italic}
 /* drill boards */
 .dboard{position:relative}
 .dboard .sq{cursor:pointer}

@@ -93,9 +93,9 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - „Aus Fehlern lernen“ nimmt nur Aufgaben aus den letzten 20 eigenen Partien, höchstens 20 offene, neueste zuerst (`TASK_GAMES`, `TASK_OPEN`).
   Schwerpunkt-Auswahl (Chips „Alle“ + je Fehlerursache mit Anzahl, `trainFocus` in `sa_trainfocus`, Zuordnung `taskCause` über `CAUSES[c].train`);
   die größte Baustelle aus „Dein Spiel“ ist als „Schwerpunkt“ markiert (`topCause`).
-  **Weitere Übungen** (seit 13.12.2026, `app/11b-drills.js`, Wunsch des Nutzers): Karte „Aus Fehlern lernen“ = oben hervorgehobener
-  Hauptblock `.trmain` (Aufgaben), darunter „Empfohlen für dich“ (`drillRecommend`, letzte 40 Partien `DRILL_GAMES`: Anteil verlorener
-  Punkte je Ursache/Phase/Zeitnot → passende Übung, max. 2, Tipp startet sie), dann „Kritische Momente erkennen“ und Gruppen:
+  **Weitere Übungen** (seit 13.12.2026, `app/11b-drills.js`, Wunsch des Nutzers): Karte „Aus Fehlern lernen“ = oben Hauptblock
+  `.trmain` (Aufgaben; bewusst schlicht, keine Farbflächen – Wunsch des Nutzers 14.12.2026), darunter „Empfohlen für dich“ (`drillRecommend`, letzte 40 Partien `DRILL_GAMES`: Anteil verlorener
+  Punkte je Ursache/Phase/Zeitnot → passende Übung, max. 2, Tipp startet sie), dann Gruppen mit Überschrift (Einschätzen und entscheiden zuerst, mit „Kritische Momente erkennen“ als erster Übung), alle Zeilen gleich (`.trdrill`):
   Gefahren sehen (`threat` Was droht? – Figur antippen, Stellungen aus `threatBefore`; `hang` Hängende Figuren – alle ungedeckten
   angegriffenen Figuren beider Seiten markieren, `hangingSquares`; `predict` Gegnerzug vorhersagen – nach eigenem Fehler/Patzer,
   Gegner fand den besten Zug), Einschätzen (`eval` Wer steht besser? ±1,5 / ±0,6; `ab` A oder B – Partiezug vs. bester Zug;
