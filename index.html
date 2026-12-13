@@ -367,7 +367,10 @@ body:not([data-view=home]) header h1 .t{display:none}
 #trainCard .tplayed .badge{width:20px;height:20px;font-size:11px;margin-left:2px}
 #trainCard.solved .fbwhy,#trainCard.helped .fbwhy{font-size:14px;margin-top:6px}
 /* one fixed info area (played move, or the latest message / tip) – the card keeps its height while solving */
-#trainCard .tinfo{min-height:42px}
+#trainCard .tinfo{min-height:64px}
+#trainCard .tbad{font-size:13.5px;color:#ddd;margin-top:4px;line-height:1.35}
+#trainCard .tplayed{cursor:pointer}
+#trainCard .treplay{margin-left:auto;font-size:12px;color:var(--accent,#81b64c)}
 #trainCard .tinfo .tstat{margin:0;line-height:1.35}
 #trainCard .tinfo .fbwhy{margin-top:2px}
 #trainCard .tbest{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:15px;color:var(--muted);margin:8px 0 2px}
@@ -543,7 +546,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="01979af2";window.SA_BUILT="12.12.2026 15:13";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="a6ce03a7";window.SA_BUILT="13.12.2026 14:52";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -1156,7 +1159,24 @@ const Explain = (() => {
     return out.slice(0, 2).join(' ');
   }
 
-  return { lineMotif, label, bestText, explain, pvGain, forkTargets, attacksFrom };
+  // Why the move played in the game was weak – only what the opponent could do next, never the solution.
+  // fenAfter = position after the played move, l1 = engine line there, to = target square of the played move,
+  // real = whether material sentences are backed by the evaluation, type = classification of the played move.
+  const MY = { p: 'dein Bauer', n: 'dein Springer', b: 'dein Läufer', r: 'dein Turm', q: 'deine Dame', k: 'dein König' };
+  function playedText(fenAfter, l1, to, real, type) {
+    let mo = { kind: null };
+    try { if (l1) mo = lineMotif(fenAfter, l1); } catch (e) { /* ignore */ }
+    if (mo.kind === 'mate') return mo.n === 1 ? `Danach hätte dein Gegner mit ${mo.san} sofort matt gesetzt.` : `Danach hätte dein Gegner ein Matt in ${mo.n} gehabt, beginnend mit ${mo.san}.`;
+    if (mo.kind && real) {
+      if (mo.kind === 'fork') return `Danach gewinnt dein Gegner mit der Gabel ${mo.san} Material.`;
+      if (mo.kind === 'hanging') return `Danach ${mo.sq === to ? 'steht' : 'hängt'} ${MY[mo.piece]} auf ${sqName(mo.sq)} ungedeckt – dein Gegner schlägt mit ${mo.san}.`;
+      return `Danach gewinnt dein Gegner mit ${mo.san} ${matWord(mo.gain)}.`;
+    }
+    if (type === 'miss') return 'Dein Gegner hatte dir gerade eine Chance gegeben – mit diesem Zug hast du sie liegen lassen.';
+    return 'Hier gab es eine deutlich stärkere Möglichkeit.';
+  }
+
+  return { lineMotif, label, bestText, explain, playedText, pvGain, forkTargets, attacksFrom };
 })();
 if (typeof module !== 'undefined') module.exports = Explain;
 </script>
@@ -2143,7 +2163,7 @@ function gameStats(g, pos, ev, cl) {
     // the same tactic often stays on the board for several moves – keep it only once
     if (task && !tr.some(x => x.best === task.best && x.mo === task.mo)) tr.push(task);
   });
-  return { v: 9, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
+  return { v: 10, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
 }
 // Only mistakes with a real learning effect become training tasks:
 //  - a missed tactic: mate in <= 5, or a short line that wins >= 2 points of material (fork, loose piece, combination),
@@ -2179,9 +2199,15 @@ function trainTask(g, pos, ev, c, i, me) {
     }
   }
   if (!kind) return null;
+  let bad = '';
+  try {
+    const e1 = ev[i + 1], l1 = e1 && !e1.terminal && e1.lines[0];
+    const drop = Math.min(3000, sg * ls[0].cpw) - Math.max(-3000, sg * (l1 ? l1.cpw : ls[0].cpw));
+    bad = Explain.playedText(pos[i + 1], l1, g.moves[i].to, drop >= 150, c.type);
+  } catch (e) { /* ignore */ }
   const alt = ls[1] && ls[1].pv && ls[1].pv[0] && wp(ls[0]) - wp(ls[1]) < 4 ? ls[1].pv[0] : null;
   const pre = prev ? { fen: pos[i - 1], uci: prev.uci } : null;
-  return { ply: i, fen: pos[i], best: c.bestUci, alt, played: g.moves[i].san, type: c.type, pv: ls[0].pv.slice(0, 3), line, mo: kind, why, pre, bestCp: clampCp(sg * ls[0].cpw) };
+  return { ply: i, fen: pos[i], best: c.bestUci, alt, played: g.moves[i].san, type: c.type, pv: ls[0].pv.slice(0, 3), line, mo: kind, why, bad, pre, bestCp: clampCp(sg * ls[0].cpw) };
 }
 // Moves the player has to find, like a puzzle: the whole mate (mate in 3 = 3 own moves), or the moves until the
 // material is really won (e.g. fork + capture). Odd length: own move, reply, own move, …
@@ -2574,7 +2600,9 @@ function renderBoard() {
   boardEl.className = 'board' + (boardImg ? ' img' : ' pat-' + (S.pattern || 'none'));
   boardEl.style.backgroundImage = boardImg ? `url('${boardImg}')` : '';
   const lm = lastMove();
-  const lmCls = inGamePos() ? (gamePly() > 0 && game && !game.free ? cls[gamePly() - 1] : null) : varCls();
+  // training: the game move shown at the start of a task carries its classification (colour + symbol)
+  const lmCls = game && game.trainer && trainSt && trainSt.demo ? { type: trainTasks[trainIdx].type }
+    : inGamePos() ? (gamePly() > 0 && game && !game.free ? cls[gamePly() - 1] : null) : varCls();
   const lmColor = lmCls && S.badges ? hexA(A.CLASSES[lmCls.type].color, 0.5) : 'rgba(255,255,51,.5)';
   const targets = selected != null ? C.legal(p).filter(m => m.from === selected) : [];
   const kingInCheck = C.inCheck(p) ? p.b.indexOf(p.turn === 'w' ? 'K' : 'k') : -1;
@@ -2635,10 +2663,6 @@ function arrowSvg(from, to, color) {
 function renderArrows() {
   const svg = $('arrows');
   let h = '';
-  if (game && game.trainer && !trainSt.done && !trainSt.busy && trainSt.step === 0 && curFen() === trainTasks[trainIdx]?.fen && ply === positions.length - 1 && trainTasks[trainIdx]) {
-    const pu = playedUci(trainTasks[trainIdx]);
-    if (pu && pu !== trainArrow) h += arrowSvg(C.sqIdx(pu.slice(0, 2)), C.sqIdx(pu.slice(2, 4)), 'rgba(220,70,55,.6)');
-  }
   // task finished: in the task position the best move is shown as a green arrow
   const tt = document.body.classList.contains('traindone') && trainTasks[trainIdx];
   if (tt && !trainArrow && curFen() === tt.fen) h += arrowSvg(C.sqIdx(tt.best.slice(0, 2)), C.sqIdx(tt.best.slice(2, 4)), 'rgba(129,182,76,.85)');
@@ -4274,15 +4298,15 @@ function gameTime(g) {
 // Fill in stats for analyses saved before stats existed (one game per tick, in the background).
 function enrichStored() {
   const list = storedGames();
-  const g = list.find(x => x.ev && (!x.st || x.st.v !== 9 || !x.pf)); // v9 = longer training lines for combinations (09.12.2026); v8 = recalibration 01.12.2026 evening; v7 = great/brilliant rules; pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
+  const g = list.find(x => x.ev && (!x.st || x.st.v !== 10 || !x.pf)); // v10 = `bad` text for the played move (13.12.2026); v9 = longer training lines for combinations (09.12.2026); v8 = recalibration 01.12.2026 evening; v7 = great/brilliant rules; pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
   if (!g) return;
   try {
     const pg = C.parsePgn(g.pgn);
     const pos = [pg.startFen, ...pg.moves.map(m => m.fenAfter)];
     const ev = unslim(g.ev);
     if (ev.length === pos.length) { const cl = classifyGame(pg, pos, ev); g.st = gameStats(pg, pos, ev, cl); g.pf = buildProfile(pg, pos, ev, cl, g.depth); }
-    else { g.st = { v: 9, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
-  } catch (e) { g.st = { v: 9, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+    else { g.st = { v: 10, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+  } catch (e) { g.st = { v: 10, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
   Store.put(g);
   renderHomeExtras();
   setTimeout(enrichStored, 50);
@@ -4950,16 +4974,31 @@ function openTask(i) {
   renderBoardAndInfo();
   renderTrainCard();
   // first show the opponent's move that led to the task position
-  if (t.pre) setTimeout(() => {
+  // then the move played in the game slides in and back once, so you see what went wrong
+  trainSt.busy = true;
+  setTimeout(async () => {
     if (!game || !game.trainer || trainTasks[trainIdx] !== t) return;
-    trainerApply(t.pre.uci);
-    trainSt.busy = false;
-    renderBoardAndInfo(); renderTrainCard();
+    if (t.pre) { trainerApply(t.pre.uci); renderBoardAndInfo(); renderTrainCard(); await wait(650); }
+    await showPlayedMove(t);
   }, 450);
+}
+// Plays the game move on the board, holds it briefly and takes it back (task start, or tap on „Gespielt: …“).
+async function showPlayedMove(t) {
+  const alive = () => game && game.trainer && trainTasks[trainIdx] === t;
+  if (!alive()) return;
+  const u = playedUci(t);
+  if (!u || curFen() !== t.fen) { trainSt.busy = false; renderTrainCard(); return; }
+  trainSt.busy = true; trainSt.demo = true;
+  const mv = trainerApply(u);
+  renderBoard(); renderTrainCard();
+  await wait(1100);
+  if (!alive()) return;
+  if (mv) { game.moves.pop(); positions.pop(); ply = positions.length - 1; animMove(mv, true); }
+  trainSt.busy = false; trainSt.demo = false;
+  renderBoardAndInfo(); renderTrainCard();
 }
 function renderTrainCard() {
   renderTrainCard0();
-  if (game && game.trainer) renderArrows(); // red arrow of the played move depends on the task state
   fitTrainCard();
 }
 // Training on the phone: nothing below the task card, the card ends exactly at the bottom of the screen and the page does
@@ -5017,10 +5056,11 @@ function renderTrainCard0() {
   }
   el.innerHTML = `<div class="meta"><span>Aufgabe ${trainIdx + 1} von ${trainTasks.length} · gegen ${esc(opp || '?')}</span><span>${t.gt ? timeAgo(t.gt) : ''}</span></div>
     <div class="ttask">${nOwn > 1 ? `Finde die beste Fortsetzung für ${side}` : `Finde den besten Zug für ${side}`}${nOwn > 1 ? `<span class="tsteps">Zug ${Math.min(Math.floor(trainSt.step / 2) + 1, nOwn)} von ${nOwn}</span>` : ''}</div>
-    <div class="tinfo">${trainSt.msg ? status : `<div class="tplayed"><span class="tpline"></span>Gespielt: <b>${esc(t.played)}</b>${badge(t.type)}<span>${esc(info.label)}</span></div>${status}`}</div>
+    <div class="tinfo">${trainSt.msg ? status : `<div class="tplayed" data-replay="1">Gespielt: <b>${esc(t.played)}</b>${badge(t.type)}<span>${esc(info.label)}</span><span class="treplay">nochmal zeigen</span></div>${t.bad ? `<div class="tbad">${esc(t.bad)}</div>` : ''}${status}`}</div>
     <div class="row">${trainSt.done ? '' : `${t.mo && !trainSt.tip ? '<button class="iconbtn" id="bTrTip">Tipp</button>' : ''}<button class="iconbtn" id="bTrHint">Lösung zeigen</button>`}<button class="${trainSt.done ? 'primary' : 'iconbtn'}" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
 }
 $('trainCard').onclick = e => {
+  if (e.target.closest('[data-replay]')) { const t = trainTasks[trainIdx]; if (t && game && game.trainer && !trainSt.busy && !trainSt.done && trainSt.step === 0) showPlayedMove(t); return; }
   if (e.target.closest('#bTrNext')) {
     if (trainIdx + 1 < trainTasks.length) openTask(trainIdx + 1); else showView('home');
     return;

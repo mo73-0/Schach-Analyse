@@ -127,16 +127,31 @@ function openTask(i) {
   renderBoardAndInfo();
   renderTrainCard();
   // first show the opponent's move that led to the task position
-  if (t.pre) setTimeout(() => {
+  // then the move played in the game slides in and back once, so you see what went wrong
+  trainSt.busy = true;
+  setTimeout(async () => {
     if (!game || !game.trainer || trainTasks[trainIdx] !== t) return;
-    trainerApply(t.pre.uci);
-    trainSt.busy = false;
-    renderBoardAndInfo(); renderTrainCard();
+    if (t.pre) { trainerApply(t.pre.uci); renderBoardAndInfo(); renderTrainCard(); await wait(650); }
+    await showPlayedMove(t);
   }, 450);
+}
+// Plays the game move on the board, holds it briefly and takes it back (task start, or tap on „Gespielt: …“).
+async function showPlayedMove(t) {
+  const alive = () => game && game.trainer && trainTasks[trainIdx] === t;
+  if (!alive()) return;
+  const u = playedUci(t);
+  if (!u || curFen() !== t.fen) { trainSt.busy = false; renderTrainCard(); return; }
+  trainSt.busy = true; trainSt.demo = true;
+  const mv = trainerApply(u);
+  renderBoard(); renderTrainCard();
+  await wait(1100);
+  if (!alive()) return;
+  if (mv) { game.moves.pop(); positions.pop(); ply = positions.length - 1; animMove(mv, true); }
+  trainSt.busy = false; trainSt.demo = false;
+  renderBoardAndInfo(); renderTrainCard();
 }
 function renderTrainCard() {
   renderTrainCard0();
-  if (game && game.trainer) renderArrows(); // red arrow of the played move depends on the task state
   fitTrainCard();
 }
 // Training on the phone: nothing below the task card, the card ends exactly at the bottom of the screen and the page does
@@ -194,10 +209,11 @@ function renderTrainCard0() {
   }
   el.innerHTML = `<div class="meta"><span>Aufgabe ${trainIdx + 1} von ${trainTasks.length} · gegen ${esc(opp || '?')}</span><span>${t.gt ? timeAgo(t.gt) : ''}</span></div>
     <div class="ttask">${nOwn > 1 ? `Finde die beste Fortsetzung für ${side}` : `Finde den besten Zug für ${side}`}${nOwn > 1 ? `<span class="tsteps">Zug ${Math.min(Math.floor(trainSt.step / 2) + 1, nOwn)} von ${nOwn}</span>` : ''}</div>
-    <div class="tinfo">${trainSt.msg ? status : `<div class="tplayed"><span class="tpline"></span>Gespielt: <b>${esc(t.played)}</b>${badge(t.type)}<span>${esc(info.label)}</span></div>${status}`}</div>
+    <div class="tinfo">${trainSt.msg ? status : `<div class="tplayed" data-replay="1">Gespielt: <b>${esc(t.played)}</b>${badge(t.type)}<span>${esc(info.label)}</span><span class="treplay">nochmal zeigen</span></div>${t.bad ? `<div class="tbad">${esc(t.bad)}</div>` : ''}${status}`}</div>
     <div class="row">${trainSt.done ? '' : `${t.mo && !trainSt.tip ? '<button class="iconbtn" id="bTrTip">Tipp</button>' : ''}<button class="iconbtn" id="bTrHint">Lösung zeigen</button>`}<button class="${trainSt.done ? 'primary' : 'iconbtn'}" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
 }
 $('trainCard').onclick = e => {
+  if (e.target.closest('[data-replay]')) { const t = trainTasks[trainIdx]; if (t && game && game.trainer && !trainSt.busy && !trainSt.done && trainSt.step === 0) showPlayedMove(t); return; }
   if (e.target.closest('#bTrNext')) {
     if (trainIdx + 1 < trainTasks.length) openTask(trainIdx + 1); else showView('home');
     return;

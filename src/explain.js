@@ -167,6 +167,23 @@ const Explain = (() => {
     return out.slice(0, 2).join(' ');
   }
 
-  return { lineMotif, label, bestText, explain, pvGain, forkTargets, attacksFrom };
+  // Why the move played in the game was weak – only what the opponent could do next, never the solution.
+  // fenAfter = position after the played move, l1 = engine line there, to = target square of the played move,
+  // real = whether material sentences are backed by the evaluation, type = classification of the played move.
+  const MY = { p: 'dein Bauer', n: 'dein Springer', b: 'dein Läufer', r: 'dein Turm', q: 'deine Dame', k: 'dein König' };
+  function playedText(fenAfter, l1, to, real, type) {
+    let mo = { kind: null };
+    try { if (l1) mo = lineMotif(fenAfter, l1); } catch (e) { /* ignore */ }
+    if (mo.kind === 'mate') return mo.n === 1 ? `Danach hätte dein Gegner mit ${mo.san} sofort matt gesetzt.` : `Danach hätte dein Gegner ein Matt in ${mo.n} gehabt, beginnend mit ${mo.san}.`;
+    if (mo.kind && real) {
+      if (mo.kind === 'fork') return `Danach gewinnt dein Gegner mit der Gabel ${mo.san} Material.`;
+      if (mo.kind === 'hanging') return `Danach ${mo.sq === to ? 'steht' : 'hängt'} ${MY[mo.piece]} auf ${sqName(mo.sq)} ungedeckt – dein Gegner schlägt mit ${mo.san}.`;
+      return `Danach gewinnt dein Gegner mit ${mo.san} ${matWord(mo.gain)}.`;
+    }
+    if (type === 'miss') return 'Dein Gegner hatte dir gerade eine Chance gegeben – mit diesem Zug hast du sie liegen lassen.';
+    return 'Hier gab es eine deutlich stärkere Möglichkeit.';
+  }
+
+  return { lineMotif, label, bestText, explain, playedText, pvGain, forkTargets, attacksFrom };
 })();
 if (typeof module !== 'undefined') module.exports = Explain;

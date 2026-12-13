@@ -134,7 +134,9 @@ function renderBoard() {
   boardEl.className = 'board' + (boardImg ? ' img' : ' pat-' + (S.pattern || 'none'));
   boardEl.style.backgroundImage = boardImg ? `url('${boardImg}')` : '';
   const lm = lastMove();
-  const lmCls = inGamePos() ? (gamePly() > 0 && game && !game.free ? cls[gamePly() - 1] : null) : varCls();
+  // training: the game move shown at the start of a task carries its classification (colour + symbol)
+  const lmCls = game && game.trainer && trainSt && trainSt.demo ? { type: trainTasks[trainIdx].type }
+    : inGamePos() ? (gamePly() > 0 && game && !game.free ? cls[gamePly() - 1] : null) : varCls();
   const lmColor = lmCls && S.badges ? hexA(A.CLASSES[lmCls.type].color, 0.5) : 'rgba(255,255,51,.5)';
   const targets = selected != null ? C.legal(p).filter(m => m.from === selected) : [];
   const kingInCheck = C.inCheck(p) ? p.b.indexOf(p.turn === 'w' ? 'K' : 'k') : -1;
@@ -195,10 +197,6 @@ function arrowSvg(from, to, color) {
 function renderArrows() {
   const svg = $('arrows');
   let h = '';
-  if (game && game.trainer && !trainSt.done && !trainSt.busy && trainSt.step === 0 && curFen() === trainTasks[trainIdx]?.fen && ply === positions.length - 1 && trainTasks[trainIdx]) {
-    const pu = playedUci(trainTasks[trainIdx]);
-    if (pu && pu !== trainArrow) h += arrowSvg(C.sqIdx(pu.slice(0, 2)), C.sqIdx(pu.slice(2, 4)), 'rgba(220,70,55,.6)');
-  }
   // task finished: in the task position the best move is shown as a green arrow
   const tt = document.body.classList.contains('traindone') && trainTasks[trainIdx];
   if (tt && !trainArrow && curFen() === tt.fen) h += arrowSvg(C.sqIdx(tt.best.slice(0, 2)), C.sqIdx(tt.best.slice(2, 4)), 'rgba(129,182,76,.85)');

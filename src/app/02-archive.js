@@ -59,7 +59,7 @@ function gameStats(g, pos, ev, cl) {
     // the same tactic often stays on the board for several moves – keep it only once
     if (task && !tr.some(x => x.best === task.best && x.mo === task.mo)) tr.push(task);
   });
-  return { v: 9, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
+  return { v: 10, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
 }
 // Only mistakes with a real learning effect become training tasks:
 //  - a missed tactic: mate in <= 5, or a short line that wins >= 2 points of material (fork, loose piece, combination),
@@ -95,9 +95,15 @@ function trainTask(g, pos, ev, c, i, me) {
     }
   }
   if (!kind) return null;
+  let bad = '';
+  try {
+    const e1 = ev[i + 1], l1 = e1 && !e1.terminal && e1.lines[0];
+    const drop = Math.min(3000, sg * ls[0].cpw) - Math.max(-3000, sg * (l1 ? l1.cpw : ls[0].cpw));
+    bad = Explain.playedText(pos[i + 1], l1, g.moves[i].to, drop >= 150, c.type);
+  } catch (e) { /* ignore */ }
   const alt = ls[1] && ls[1].pv && ls[1].pv[0] && wp(ls[0]) - wp(ls[1]) < 4 ? ls[1].pv[0] : null;
   const pre = prev ? { fen: pos[i - 1], uci: prev.uci } : null;
-  return { ply: i, fen: pos[i], best: c.bestUci, alt, played: g.moves[i].san, type: c.type, pv: ls[0].pv.slice(0, 3), line, mo: kind, why, pre, bestCp: clampCp(sg * ls[0].cpw) };
+  return { ply: i, fen: pos[i], best: c.bestUci, alt, played: g.moves[i].san, type: c.type, pv: ls[0].pv.slice(0, 3), line, mo: kind, why, bad, pre, bestCp: clampCp(sg * ls[0].cpw) };
 }
 // Moves the player has to find, like a puzzle: the whole mate (mate in 3 = 3 own moves), or the moves until the
 // material is really won (e.g. fork + capture). Odd length: own move, reply, own move, …

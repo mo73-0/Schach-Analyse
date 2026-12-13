@@ -163,7 +163,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   wird um `EP.liOffset` = 400 gesenkt (Lichess-Zahlen liegen höher als chess.com; Genauigkeit RMSE dieser Partien 6,98 → 5,82, Bias −4,9 → −2,4),
   `greatGap` 0.08 → 0.10 (Großartig neue Partien 19 → 14 bei chess.com 10), `missOpp` 0.10 → 0.12. Getestet, nicht übernommen: `bestRaw` 0.03,
   Matt-Regel (`mateBl`/`mateMi`, aus), andere Grenzen/Steilheit. Bekannt: wir zählen weniger Patzer (23 vs. 44) und mehr „Gut“ als chess.com.
-  Gespeicherte Statistiken tragen `st.v = 9` (v9 = längere Lösungen für Kombinationen 09.12.2026, v8 = Nachkalibrierung 01.12.2026, v7 = neue Großartig/Brillant-Regeln) (v3 gefilterte, v4 mehrzügige, v5 Aufgaben mit Vorzug `pre` und `bestCp`, v6 Theoriezüge = 100).
+  Gespeicherte Statistiken tragen `st.v = 10` (v10 = Text „warum schwach“ für Aufgaben 13.12.2026, v9 = längere Lösungen für Kombinationen 09.12.2026, v8 = Nachkalibrierung 01.12.2026, v7 = neue Großartig/Brillant-Regeln) (v3 gefilterte, v4 mehrzügige, v5 Aufgaben mit Vorzug `pre` und `bestCp`, v6 Theoriezüge = 100).
   Nachkalibrierung 17.11.2026 mit 3 Lichess-Partien (PGN bei chess.com eingefügt): Genauigkeit RMSE chess.com-Partien
   5,6 → 5,1, Lichess-Partien 11,1 → 8,4. Arbeitsdaten/Notizen außerhalb des Repos (`/home/claude/calib`, `li/NOTES.md`).
 - „Gespeicherte Analysen“: einzelne löschen (✕) oder „Alle Analysen löschen“ (`#bDelAll`, rot, mit Rückfrage) – entfernt nur Engine-Daten, s. Archiv oben.
@@ -230,8 +230,11 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Damit die Höhe beim Lösen gleich bleibt, gibt es einen festen Infobereich `.tinfo` (min. 2 Zeilen): zeigt „Gespielt: …“ oder,
   sobald es eine Meldung gibt (falscher Zug, Prüfung, Lösung), stattdessen die Meldung (+ Tipp).
   Neu angepasst bei Größenänderung (`resize`, ResizeObserver auf `.main`). Kompakte Karte: Kopf „Aufgabe N von M · gegen X“,
-  „Finde den besten Zug …“ (+ „Zug k von n“), Zeile „Gespielt: Qc2 [Symbol] Fehler“ statt Satz; der gespielte Zug steht als
-  roter Pfeil auf dem Brett (`playedUci`, nur in der Aufgabenstellung vor dem ersten Zug, nicht während Animationen).
+  „Finde den besten Zug …“ (+ „Zug k von n“), Zeile „Gespielt: Qc2 [Symbol] Fehler · nochmal zeigen“ + darunter warum der Zug
+  schwach war (`t.bad` aus `Explain.playedText`: nur was der Gegner danach kann – nie die Lösung; seit 13.12.2026, `st.v = 10`).
+  Kein roter Pfeil mehr (Wunsch des Nutzers): beim Start einer Aufgabe gleitet nach dem Gegnerzug der in der Partie gespielte Zug
+  auf das Brett (Farbe + Symbol der Bewertung, `trainSt.demo`), bleibt 1,1 s stehen und wird zurückgenommen (`showPlayedMove`);
+  Tipp auf die Gespielt-Zeile zeigt ihn erneut.
   Gelöste Karte kompakt (kein Kopf, Symbol 32 px, Titel 16 px), damit sie ohne Scrollen passt. „Bester Zug: …“ bzw. „Beste
   Fortsetzung: …“ (`solutionHtml`, eigene Züge fett) steht nur in der Unterzeile, wenn der Nutzer ihn nicht selbst gespielt hat
   (Lösungshilfe oder anderer gleichwertiger Zug); in der Aufgabenstellung (zurückblättern) steht der beste Zug als grüner Pfeil.
