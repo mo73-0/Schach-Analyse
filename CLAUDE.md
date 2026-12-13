@@ -234,7 +234,8 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   schwach war (`t.bad` aus `Explain.playedText`: nur was der Gegner danach kann – nie die Lösung; seit 13.12.2026, `st.v = 10`).
   Kein roter Pfeil mehr (Wunsch des Nutzers): beim Start einer Aufgabe gleitet nach dem Gegnerzug der in der Partie gespielte Zug
   auf das Brett (Farbe + Symbol der Bewertung, `trainSt.demo`), bleibt 1,1 s stehen und wird zurückgenommen (`showPlayedMove`);
-  Tipp auf die Gespielt-Zeile zeigt ihn erneut.
+  Tipp auf die Gespielt-Zeile zeigt ihn erneut; ebenso beim Vorblättern zurück in die Aufgabenstellung (`goto`, solange noch
+  kein eigener Zug gemacht wurde).
   Gelöste Karte kompakt (kein Kopf, Symbol 32 px, Titel 16 px), damit sie ohne Scrollen passt. „Bester Zug: …“ bzw. „Beste
   Fortsetzung: …“ (`solutionHtml`, eigene Züge fett) steht nur in der Unterzeile, wenn der Nutzer ihn nicht selbst gespielt hat
   (Lösungshilfe oder anderer gleichwertiger Zug); in der Aufgabenstellung (zurückblättern) steht der beste Zug als grüner Pfeil.

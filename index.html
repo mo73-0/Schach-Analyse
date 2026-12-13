@@ -546,7 +546,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="a6ce03a7";window.SA_BUILT="13.12.2026 14:52";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="ac0f1d62";window.SA_BUILT="13.12.2026 14:59";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -3032,8 +3032,15 @@ function goto(p, fx = true) {
     else if (target === ply - 1) { animMove(game.moves[target], true); Sound.play('move'); }
   }
   variation = null; selected = null;
+  const from = ply;
   ply = target;
   renderBoardAndInfo();
+  // training: stepping forward back into the task position replays the move from the game once more
+  if (game.trainer && target > from && target === positions.length - 1 && trainSt && !trainSt.done && trainSt.step === 0) {
+    const t = trainTasks[trainIdx];
+    trainSt.busy = true;
+    setTimeout(() => { if (game && game.trainer && trainTasks[trainIdx] === t && ply === positions.length - 1) showPlayedMove(t); else if (trainSt) trainSt.busy = false; }, 380);
+  }
 }
 function next() {
   if (variation) {

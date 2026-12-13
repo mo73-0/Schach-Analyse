@@ -10,8 +10,15 @@ function goto(p, fx = true) {
     else if (target === ply - 1) { animMove(game.moves[target], true); Sound.play('move'); }
   }
   variation = null; selected = null;
+  const from = ply;
   ply = target;
   renderBoardAndInfo();
+  // training: stepping forward back into the task position replays the move from the game once more
+  if (game.trainer && target > from && target === positions.length - 1 && trainSt && !trainSt.done && trainSt.step === 0) {
+    const t = trainTasks[trainIdx];
+    trainSt.busy = true;
+    setTimeout(() => { if (game && game.trainer && trainTasks[trainIdx] === t && ply === positions.length - 1) showPlayedMove(t); else if (trainSt) trainSt.busy = false; }, 380);
+  }
 }
 function next() {
   if (variation) {
