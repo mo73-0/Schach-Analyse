@@ -222,6 +222,9 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - Nach gelöster Aufgabe geht es automatisch frei weiter (`continueFromTask`, kein Extra-Knopf): Aufgabe wird zur normalen
   Partie (`game.sandbox`), weitere Züge (beide Seiten) laufen als Variante mit Bewertungssymbolen, Engine-Zeilen und
   Bewertungsleiste. Die Aufgabenkarte (gelöst + „Nächste Aufgabe“) bleibt sichtbar über `body.traindone`.
+  Bewertungsleiste nach dem Lösen (13.12.2026): `requestLive` rechnet auch in `game.sandbox`-Partiestellungen live (vorher dort
+  „nur vorberechnete Analyse“ → leer → Leiste stand auf 0.00); `continueFromTask` legt die bekannte Aufgabenbewertung (`t.bestCp`)
+  für die Endstellung in `liveCache`, damit die Leiste sofort stimmt, bis die Engine nachrechnet.
 - Training auf dem Handy (seit 09.12.2026): unter der Aufgabenkarte nichts mehr (alle anderen `.side`-Karten, Fußzeile, nach dem
   Lösen auch Variantenleiste ausgeblendet); `fitTrainCard` macht die Karte genau so hoch, dass sie mit dem Bildschirm abschließt
   (Safe Area unten, `min-height`), Knöpfe unten, und sperrt das Scrollen (`body.trainfit` → `syncScrollLock`). **Im ganzen Training

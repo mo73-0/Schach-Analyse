@@ -402,6 +402,13 @@ function continueFromTask() {
   const g0 = game;
   game = { headers: g0.headers, startFen: g0.startFen, moves: g0.moves.slice(), free: false, trainer: false, sandbox: true };
   evals = []; cls = []; variation = null; selected = null; trainArrow = null; ply = positions.length - 1;
+  // the evaluation is known (task value) – show it right away instead of 0.00 until the live engine has a result
+  const t = trainTasks[trainIdx];
+  if (t && t.bestCp != null && !liveCache.has(positions[ply])) {
+    const sg = t.color === 'w' ? 1 : -1, mn = /Matt in (\d+)/.exec(t.mo || '');
+    const left = mn ? Math.max(1, +mn[1] - Math.floor(trainSt.step / 2)) : null;
+    liveCache.set(positions[ply], { lines: [{ cpw: sg * t.bestCp, mate: t.bestCp > 90000 && left ? sg * left : undefined, pv: [] }], depth: 0 });
+  }
   document.body.classList.remove('training');
   document.body.classList.add('traindone'); // task card (solved + „Nächste Aufgabe“) stays visible
   renderBoardAndInfo(); renderTrainCard();

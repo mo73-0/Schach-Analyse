@@ -66,8 +66,8 @@ function requestLive() {
   liveFen = fen;
   liveLines = null; liveDepth = 0;
   const c = liveCache.get(fen);
-  if (c) { liveLines = c.lines; liveDepth = c.depth; }
-  if (inGamePos() && game && !game.free) return; // game positions: precomputed analysis only
+  if (c) { liveLines = c.lines; liveDepth = c.depth; renderEvalBar(); } // cached/known value shows at once
+  if (inGamePos() && game && !game.free && !game.sandbox) return; // game positions: precomputed analysis only (not after a solved task)
   const p = C.parseFen(fen);
   if (C.status(p) === 'mate' || C.status(p) === 'stalemate') return;
   if (c && c.depth >= S.liveDepth && c.lines.length >= S.lines) return;
@@ -76,7 +76,7 @@ function requestLive() {
     if (liveFen !== fen) return;
     const r = await Engine.search({
       fen, depth: S.liveDepth, multipv: S.lines, kind: 'live', front: true,
-      onInfo: (lines, d) => { if (liveFen === fen) { liveLines = lines; liveDepth = d; renderEngineLines(); renderEvalBar(); renderArrows(); } },
+      onInfo: (lines, d) => { if (liveFen === fen && lines && lines[0]) { liveLines = lines; liveDepth = d; renderEngineLines(); renderEvalBar(); renderArrows(); } },
     });
     if (r && r.lines.length) { liveCache.set(fen, { lines: r.lines, depth: S.liveDepth }); if (liveFen === fen) { liveLines = r.lines; liveDepth = S.liveDepth; renderEngineLines(); renderEvalBar(); renderArrows(); } }
   }, 180);

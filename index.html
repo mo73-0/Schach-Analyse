@@ -553,7 +553,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="8e482f3c";window.SA_BUILT="13.12.2026 23:29";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="a737b5f0";window.SA_BUILT="13.12.2026 23:40";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -2539,8 +2539,8 @@ function requestLive() {
   liveFen = fen;
   liveLines = null; liveDepth = 0;
   const c = liveCache.get(fen);
-  if (c) { liveLines = c.lines; liveDepth = c.depth; }
-  if (inGamePos() && game && !game.free) return; // game positions: precomputed analysis only
+  if (c) { liveLines = c.lines; liveDepth = c.depth; renderEvalBar(); } // cached/known value shows at once
+  if (inGamePos() && game && !game.free && !game.sandbox) return; // game positions: precomputed analysis only (not after a solved task)
   const p = C.parseFen(fen);
   if (C.status(p) === 'mate' || C.status(p) === 'stalemate') return;
   if (c && c.depth >= S.liveDepth && c.lines.length >= S.lines) return;
@@ -2549,7 +2549,7 @@ function requestLive() {
     if (liveFen !== fen) return;
     const r = await Engine.search({
       fen, depth: S.liveDepth, multipv: S.lines, kind: 'live', front: true,
-      onInfo: (lines, d) => { if (liveFen === fen) { liveLines = lines; liveDepth = d; renderEngineLines(); renderEvalBar(); renderArrows(); } },
+      onInfo: (lines, d) => { if (liveFen === fen && lines && lines[0]) { liveLines = lines; liveDepth = d; renderEngineLines(); renderEvalBar(); renderArrows(); } },
     });
     if (r && r.lines.length) { liveCache.set(fen, { lines: r.lines, depth: S.liveDepth }); if (liveFen === fen) { liveLines = r.lines; liveDepth = S.liveDepth; renderEngineLines(); renderEvalBar(); renderArrows(); } }
   }, 180);
@@ -5263,6 +5263,13 @@ function continueFromTask() {
   const g0 = game;
   game = { headers: g0.headers, startFen: g0.startFen, moves: g0.moves.slice(), free: false, trainer: false, sandbox: true };
   evals = []; cls = []; variation = null; selected = null; trainArrow = null; ply = positions.length - 1;
+  // the evaluation is known (task value) – show it right away instead of 0.00 until the live engine has a result
+  const t = trainTasks[trainIdx];
+  if (t && t.bestCp != null && !liveCache.has(positions[ply])) {
+    const sg = t.color === 'w' ? 1 : -1, mn = /Matt in (\d+)/.exec(t.mo || '');
+    const left = mn ? Math.max(1, +mn[1] - Math.floor(trainSt.step / 2)) : null;
+    liveCache.set(positions[ply], { lines: [{ cpw: sg * t.bestCp, mate: t.bestCp > 90000 && left ? sg * left : undefined, pv: [] }], depth: 0 });
+  }
   document.body.classList.remove('training');
   document.body.classList.add('traindone'); // task card (solved + „Nächste Aufgabe“) stays visible
   renderBoardAndInfo(); renderTrainCard();
