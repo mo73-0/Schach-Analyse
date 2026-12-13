@@ -61,7 +61,7 @@ let liveTimer = null;
 function requestLive() {
   clearTimeout(liveTimer);
   Engine.cancel('live');
-  if (game && game.trainer) return;
+  if (game && (game.trainer || (game.play && !game.play.done))) return; // no engine help while solving / playing a drill
   const fen = curFen();
   liveFen = fen;
   liveLines = null; liveDepth = 0;
@@ -90,6 +90,7 @@ function currentLines() {
     const mn = /Matt in (\d+)/.exec(t.mo || '');
     return { lines: [{ cpw: sg * t.bestCp, mate: t.bestCp > 90000 && mn ? sg * +mn[1] : undefined, pv: [] }] };
   }
+  if (game && game.play && !game.play.done) return null;
   const stored = inGamePos() && game && !game.free ? evals[gamePly()] : null;
   if (stored) return { lines: stored.lines, depth: stored.lines[0] && stored.lines[0].depth, terminal: stored.terminal };
   if (liveLines) return { lines: liveLines, depth: liveDepth, live: true };
@@ -201,7 +202,7 @@ function renderArrows() {
   const tt = document.body.classList.contains('traindone') && trainTasks[trainIdx];
   if (tt && !trainArrow && curFen() === tt.fen) h += arrowSvg(C.sqIdx(tt.best.slice(0, 2)), C.sqIdx(tt.best.slice(2, 4)), 'rgba(129,182,76,.85)');
   else if (trainArrow) h += arrowSvg(C.sqIdx(trainArrow.slice(0, 2)), C.sqIdx(trainArrow.slice(2, 4)), 'rgba(70,140,230,.85)');
-  else if (S.arrow && game && !game.trainer) {
+  else if (S.arrow && game && !game.trainer && !(game.play && !game.play.done)) {
     const cl = currentLines();
     const u = cl && cl.lines[0] && cl.lines[0].pv[0];
     if (u) h += arrowSvg(C.sqIdx(u.slice(0, 2)), C.sqIdx(u.slice(2, 4)), 'rgba(129,182,76,.82)');

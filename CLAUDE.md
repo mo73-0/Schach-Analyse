@@ -19,7 +19,7 @@ Hauptnutzer: iPhone, als Homescreen-App (PWA). Alle Texte in der App sind Deutsc
     Laden), 03-board (Analyse, Darstellung, Varianten-Feedback), 04-interaction (Brett-Bedienung, Fenster), 05-import, 06-clock (Uhr +
     abgeschaltete Spracheingabe), 07-settings (Sicherung, Update-Hinweis, Einstellungen), 08-review (Übersicht), 09-home (Startbildschirm,
     Wertungen + Verlaufsdiagramm, `enrichStored`), 10-insights („Dein Spiel“), 11-training (Aus Fehlern lernen, Kritische Momente),
-    12-opponent (Gegner-Profil), 13-main (Ansichten, Start). Neue Teile: Nummer so wählen, dass Top-Level-Code nach seinen Abhängigkeiten läuft.
+    12-opponent (Gegner-Profil), 13-main (Ansichten, Start); 11b-drills (Weitere Übungen) läuft nach 11-training. Neue Teile: Nummer so wählen, dass Top-Level-Code nach seinen Abhängigkeiten läuft.
   - `build.py` – baut `index.html`, schreibt `version.json` (App-Version = Hash der Quellen, für den Update-Hinweis) und setzt die Cache-Version in `sw.js`
   - `test_chess.js` – Perft-/PGN-Tests für `chess.js`
 - `index.html` – **generiert**, nie von Hand bearbeiten
@@ -93,6 +93,20 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - „Aus Fehlern lernen“ nimmt nur Aufgaben aus den letzten 20 eigenen Partien, höchstens 20 offene, neueste zuerst (`TASK_GAMES`, `TASK_OPEN`).
   Schwerpunkt-Auswahl (Chips „Alle“ + je Fehlerursache mit Anzahl, `trainFocus` in `sa_trainfocus`, Zuordnung `taskCause` über `CAUSES[c].train`);
   die größte Baustelle aus „Dein Spiel“ ist als „Schwerpunkt“ markiert (`topCause`).
+  **Weitere Übungen** (seit 13.12.2026, `app/11b-drills.js`, Wunsch des Nutzers): Karte „Aus Fehlern lernen“ = oben hervorgehobener
+  Hauptblock `.trmain` (Aufgaben), darunter „Empfohlen für dich“ (`drillRecommend`, letzte 40 Partien `DRILL_GAMES`: Anteil verlorener
+  Punkte je Ursache/Phase/Zeitnot → passende Übung, max. 2, Tipp startet sie), dann „Kritische Momente erkennen“ und Gruppen:
+  Gefahren sehen (`threat` Was droht? – Figur antippen, Stellungen aus `threatBefore`; `hang` Hängende Figuren – alle ungedeckten
+  angegriffenen Figuren beider Seiten markieren, `hangingSquares`; `predict` Gegnerzug vorhersagen – nach eigenem Fehler/Patzer,
+  Gegner fand den besten Zug), Einschätzen (`eval` Wer steht besser? ±1,5 / ±0,6; `ab` A oder B – Partiezug vs. bester Zug;
+  `cand` Kandidatenzüge – 3 Züge eingeben, Engine MultiPV 3 / 0,9 s), Ausspielen auf dem Hauptbrett gegen die Engine
+  (`convert` ab +3 nicht gewonnen, `defend` −2 … −5, `endgame` Phase Endspiel; `game.play`, 5 Stellungen, 12/15 eigene Züge,
+  Engine 0,65 s/Zug; Erfolg/Fehlschlag in `playCheck`; währenddessen keine Bewertungsleiste/Pfeile/Live-Engine, `body.playing`),
+  Eröffnung und Tempo (`opening` Stellungen ≤ Halbzug 24, in denen die Theorie mit Fehler verlassen wurde – richtig = bester Zug
+  oder Theoriezug; `timed` gelöste Aufgaben mit 15 s Zeit, `trainTimed`/`timedLoop`, Fortschritt wird dabei nicht überschrieben).
+  Quiz-Übungen in `#viewDrill` (Layout wie „Kritische Momente“, eigenes antippbares Brett `drillBoard` mit Pfeilen), je 10 Stellungen,
+  höchstens eine je Partie (`pickSpread`). Ergebnisse in `sa_drills` (je Übung letzte 50, Anzeige „Zuletzt X von N“), Kritische Momente
+  zusätzlich weiter in `sa_crit`. Übung ausgegraut, wenn < 3 passende Stellungen. `Engine.search` braucht immer `depth` (sonst hängt sie).
   Startkarte zeigt die echte Zahl: „20 von N offenen Aufgaben“ (`buildTasks(false, true)` = alle offenen der letzten 20 Partien
   ohne Obergrenze) und „Heute X gelöst · Y gelöst insgesamt“ (`sa_train[id].at` = Zeitpunkt, seit 09.12.2026).
 - **Tiefenanalyse „Dein Spiel“** (seit 01.12.2026, Stufe 1): Startkarte `#insCard` (größte Baustelle = Ursache mit dem größten Anteil

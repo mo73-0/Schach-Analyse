@@ -12,11 +12,12 @@ function showView(v) {
   $('viewReview').style.display = v === 'review' ? '' : 'none';
   $('viewInsights').style.display = v === 'insights' ? '' : 'none';
   $('viewCrit').style.display = v === 'crit' ? '' : 'none';
+  $('viewDrill').style.display = v === 'drill' ? '' : 'none';
   if (v === 'insights') renderInsights();
   $('btnHome').style.display = v !== 'home' ? '' : 'none';
   $('bFlip').style.display = v === 'board' ? '' : 'none';
   $('btnReview').style.display = v === 'board' && game && !game.free && cls.some(Boolean) && !analyzing ? '' : 'none';
-  if (v !== 'board' || !(game && game.trainer)) { document.body.classList.remove('training'); trainArrow = null; }
+  if (v !== 'board' || !(game && (game.trainer || game.play))) { document.body.classList.remove('training', 'playing'); trainArrow = null; }
   if (v !== 'board') document.body.classList.remove('traindone');
   if (v === 'review') renderReview();
   if (v === 'home') {

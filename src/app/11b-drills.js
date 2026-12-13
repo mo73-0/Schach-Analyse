@@ -1,0 +1,571 @@
+// Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
+// ---------- Weitere Übungen (13.12.2026): short drills built from the player's own games ----------
+// Quiz drills run in #viewDrill (same layout as „Kritische Momente“), play drills run on the main board against the engine.
+const DRILL_GAMES = 40, DRILL_N = 10, DRILL_MIN = 3;
+const drillLog = () => LS.get('sa_drills', {});
+const shuffleArr = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const otherSide = c => (c === 'w' ? 'b' : 'w');
+const sideName = c => (c === 'w' ? 'Weiß' : 'Schwarz');
+// fmtPawns (from 10-insights.js) formats centipawns as „+1,5“
+const myCp = (g, i) => { const e = g.pf.e[i]; return e == null ? null : (g.me === 'w' ? e : -e); };
+const sanOf = (fen, u) => { try { const p = C.parseFen(fen), m = C.legal(p).find(x => C.uci(x) === u); return m ? C.san(p, m) : u; } catch (e) { return u; } };
+const pvArr = s => (s ? s.split(' ').filter(Boolean) : []);
+const NOM_MY = { p: 'Bauer', n: 'Springer', b: 'Läufer', r: 'Turm', q: 'Dame', k: 'König' };
+// one item per game at most, spread over many games
+function pickSpread(items, n) {
+  const seen = new Set(), out = [];
+  for (const x of shuffleArr(items.slice())) { if (seen.has(x.gid)) continue; seen.add(x.gid); out.push(x); if (out.length >= n) break; }
+  if (out.length < n) for (const x of items) { if (out.length >= n) break; if (!out.includes(x)) out.push(x); }
+  return shuffleArr(out);
+}
+// undefended pieces that the other side attacks (kings excluded)
+function hangingSquares(fen) {
+  const p = C.parseFen(fen), out = [];
+  for (let s = 0; s < 64; s++) {
+    const x = p.b[s]; if (!x || x.toLowerCase() === 'k') continue;
+    const c = C.colorOf(x);
+    if (C.attacked(p, s, otherSide(c)) && !C.attacked(p, s, c)) out.push(s);
+  }
+  return out;
+}
+const isCapture = (g, i) => i > 0 && !!g.moves[i - 1].captured;
+const ownIdx = g => g.pos.map((f, i) => i).filter(i => i < g.moves.length && g.pos[i].split(' ')[1] === g.me);
+
+// ---------- item builders (data from the last DRILL_GAMES games) ----------
+const DRILLS = {
+  threat: {
+    title: 'Was droht?', group: 'Gefahren sehen', sub: 'Dein Gegner hat gerade gezogen – tippe die Figur an, mit der er etwas droht.',
+    build(gs) {
+      const out = [];
+      for (const { gm: g } of gs) for (const i of ownIdx(g)) {
+        if (i < 6 || !['inaccuracy', 'mistake', 'blunder', 'miss'].includes(g.pf.c[i])) continue;
+        const pv = pvArr(g.pf.p[i + 1]); if (!pv.length) continue;
+        const mate = g.pf.m[i + 1];
+        let thr = false; try { thr = Insights.threatBefore(g.pos[i], pv, mate != null && mate !== 0); } catch (e) { /* ignore */ }
+        if (!thr) continue;
+        const parts = g.pos[i].split(' '); parts[1] = otherSide(parts[1]); parts[3] = '-';
+        const nf = parts.join(' ');
+        let mo = { kind: null }; try { mo = Explain.lineMotif(nf, { pv, mate }); } catch (e) { /* ignore */ }
+        out.push({ gid: g.id, fen: g.pos[i], me: g.me, last: g.moves[i - 1], ans: C.sqIdx(pv[0].slice(0, 2)), threat: pv[0], nullFen: nf, mo, played: g.moves[i].san });
+      }
+      return out;
+    },
+  },
+  hang: {
+    title: 'Hängende Figuren finden', group: 'Gefahren sehen', sub: 'Tippe alle ungedeckten Figuren an, die angegriffen werden – deine und die deines Gegners.',
+    build(gs) {
+      const out = [];
+      for (const { gm: g } of gs) for (const i of ownIdx(g)) {
+        if (i < 10) continue;
+        const p = C.parseFen(g.pos[i]); if (C.inCheck(p)) continue;
+        const h = hangingSquares(g.pos[i]);
+        if (h.length < 1 || h.length > 3) continue;
+        out.push({ gid: g.id, fen: g.pos[i], me: g.me, last: g.moves[i - 1], ans: h });
+      }
+      return out;
+    },
+  },
+  predict: {
+    title: 'Gegnerzug vorhersagen', group: 'Gefahren sehen', sub: 'Was spielt dein Gegner jetzt? Momente kurz bevor er dir wehgetan hat.',
+    build(gs) {
+      const out = [];
+      for (const { gm: g } of gs) for (let j = 1; j < g.moves.length; j++) {
+        if (g.pos[j].split(' ')[1] === g.me || !['mistake', 'blunder'].includes(g.pf.c[j - 1])) continue;
+        const mv = g.moves[j]; if (!mv || mv.uci !== g.pf.b[j]) continue;
+        let mo = { kind: null }; try { mo = Explain.lineMotif(g.pos[j], { pv: pvArr(g.pf.p[j]), mate: g.pf.m[j] }); } catch (e) { /* ignore */ }
+        out.push({ gid: g.id, fen: g.pos[j], me: g.me, last: g.moves[j - 1], ans: [mv.uci, g.pf.b[j]], san: mv.san, mo, mine: g.moves[j - 1].san });
+      }
+      return out;
+    },
+  },
+  crit: {
+    title: 'Kritische Momente erkennen', group: '', sub: 'Musste man hier genau nachdenken – oder war es Routine?',
+    build() { return critPool(); },
+  },
+  eval: {
+    title: 'Wer steht besser?', group: 'Einschätzen und entscheiden', sub: 'Schätze die Stellung ein – ohne zu rechnen.',
+    build(gs) {
+      const out = [];
+      for (const { gm: g } of gs) for (const i of ownIdx(g)) {
+        const e = g.pf.e[i];
+        if (i < 12 || e == null || g.pf.m[i] != null || Math.abs(e) > 1200 || isCapture(g, i) || C.inCheck(C.parseFen(g.pos[i]))) continue;
+        const ans = e >= 150 ? 'w' : e <= -150 ? 'b' : Math.abs(e) <= 60 ? '=' : null;
+        if (ans) out.push({ gid: g.id, fen: g.pos[i], me: g.me, last: g.moves[i - 1], ans, e });
+      }
+      return out;
+    },
+    pick(items, n) { // about the same number of each answer
+      const by = { w: [], '=': [], b: [] }; items.forEach(x => by[x.ans].push(x));
+      const k = Math.ceil(n / 3); return shuffleArr([].concat(pickSpread(by.w, k), pickSpread(by['='], k), pickSpread(by.b, k)).slice(0, n));
+    },
+  },
+  ab: {
+    title: 'A oder B?', group: 'Einschätzen und entscheiden', sub: 'Zwei Züge, einer davon deiner aus der Partie: Welcher ist besser?',
+    build(gs) {
+      const out = [];
+      for (const { gm: g } of gs) for (const i of ownIdx(g)) {
+        if (!['inaccuracy', 'mistake', 'blunder'].includes(g.pf.c[i]) || !g.pf.b[i] || g.pf.b[i] === g.moves[i].uci) continue;
+        out.push({ gid: g.id, fen: g.pos[i], me: g.me, last: g.moves[i - 1], best: g.pf.b[i], playedU: g.moves[i].uci, played: g.moves[i].san,
+          bestSan: sanOf(g.pos[i], g.pf.b[i]), loss: (g.pf.x[i] || 0) / 1000, type: g.pf.c[i], flip: Math.random() < 0.5 });
+      }
+      return out;
+    },
+  },
+  cand: {
+    title: 'Kandidatenzüge', group: 'Einschätzen und entscheiden', sub: 'Markiere deine drei besten Ideen und vergleiche sie mit der Engine.',
+    build(gs) {
+      const out = [];
+      for (const { gm: g } of gs) for (const i of ownIdx(g)) {
+        if (i < 10 || g.pf.m[i] != null || (g.pf.g[i] || 0) < 40 || Math.abs(g.pf.e[i] || 0) > 600 || g.pf.c[i] === 'book') continue;
+        out.push({ gid: g.id, fen: g.pos[i], me: g.me, last: g.moves[i - 1], played: g.moves[i].san });
+      }
+      return out;
+    },
+  },
+  convert: {
+    title: 'Vorteil verwerten', group: 'Ausspielen', play: true, empty: 'Noch zu wenig Partien, in denen du klar besser standest und nicht gewonnen hast.', sub: 'Stellungen, in denen du klar besser standest – bring den Vorteil gegen die Engine nach Hause.',
+    build(gs) {
+      const out = [];
+      for (const { gm: g } of gs) {
+        const res = g.h && g.h.Result, won = (res === '1-0' && g.me === 'w') || (res === '0-1' && g.me === 'b');
+        if (won) continue;
+        const i = ownIdx(g).find(k => k >= 10 && myCp(g, k) != null && myCp(g, k) >= 300 && myCp(g, k) <= 1500 && g.pf.m[k] == null);
+        if (i != null) out.push({ gid: g.id, fen: g.pos[i], me: g.me, start: myCp(g, i), goal: 'win', moves: 12 });
+      }
+      return out;
+    },
+  },
+  defend: {
+    title: 'Verteidigen', group: 'Ausspielen', play: true, sub: 'Schlechtere Stellungen aus deinen Partien – halte sie gegen die Engine.',
+    build(gs) {
+      const out = [];
+      for (const { gm: g } of gs) {
+        const i = ownIdx(g).find(k => k >= 10 && myCp(g, k) != null && myCp(g, k) <= -200 && myCp(g, k) >= -500 && g.pf.m[k] == null);
+        if (i != null) out.push({ gid: g.id, fen: g.pos[i], me: g.me, start: myCp(g, i), goal: 'hold', moves: 12 });
+      }
+      return out;
+    },
+  },
+  endgame: {
+    title: 'Endspiel-Technik', group: 'Ausspielen', play: true, sub: 'Endspiele aus deinen Partien: gewinnen, wenn du besser stehst, sonst halten.',
+    build(gs) {
+      const out = [];
+      for (const { gm: g } of gs) {
+        const i = ownIdx(g).find(k => Insights.phaseOf(g.pos[k], k) === 'end' && myCp(g, k) != null && Math.abs(myCp(g, k)) <= 600 && myCp(g, k) >= -150 && g.pf.m[k] == null);
+        if (i != null) { const s = myCp(g, i); out.push({ gid: g.id, fen: g.pos[i], me: g.me, start: s, goal: s >= 150 ? 'win' : 'hold', moves: 15 }); }
+      }
+      return out;
+    },
+  },
+  opening: {
+    title: 'Deine Eröffnungen', group: 'Eröffnung und Tempo', sub: 'Stellungen, in denen du die Theorie verlassen hast: Was spielst du hier?',
+    build(gs) {
+      const map = new Map();
+      for (const { gm: g } of gs) for (const i of ownIdx(g)) {
+        if (i > 24 || g.pf.c[i] === 'book' || !['inaccuracy', 'mistake', 'blunder'].includes(g.pf.c[i]) || !g.pf.b[i]) continue;
+        const k = fenHash(g.pos[i]);
+        if (map.has(k)) { map.get(k).times++; continue; }
+        map.set(k, { gid: g.id, fen: g.pos[i], me: g.me, last: g.moves[i - 1], best: g.pf.b[i], bestSan: sanOf(g.pos[i], g.pf.b[i]), played: g.moves[i].san, times: 1, inBook: BOOK.has(k) });
+      }
+      return [...map.values()];
+    },
+  },
+  timed: {
+    title: 'Unter Zeitdruck', group: 'Eröffnung und Tempo', timedTasks: true, empty: 'Löse zuerst mindestens 3 Aufgaben.', sub: 'Schon gelöste Aufgaben nochmal – mit 15 Sekunden pro Aufgabe.',
+    build() { const pr = trainProg(); return buildTasks(true).filter(t => pr[t.id] && pr[t.id].ok); },
+  },
+};
+const DRILL_ORDER = ['crit', 'threat', 'hang', 'predict', 'eval', 'ab', 'cand', 'convert', 'defend', 'endgame', 'opening', 'timed'];
+
+// ---------- recommendation: which drill fits the last games best ----------
+function drillRecommend(gs) {
+  if (gs.length < 5) return [];
+  const cs = Insights.causeStats(gs.map(r => r.f)), L = cs.lost || 0;
+  if (!L) return [];
+  const sh = c => cs.byCause[c] ? cs.byCause[c].lost / L : 0, pc = x => Math.round(x * 100);
+  const rec = [
+    { k: 'hang', s: sh('hung'), why: x => `${pc(x)} % deiner verlorenen Punkte kamen von eingestellten Figuren.` },
+    { k: 'threat', s: sh('threat') + sh('mate'), why: x => `${pc(x)} % deiner verlorenen Punkte kamen von übersehenen Drohungen.` },
+    { k: 'predict', s: sh('calc'), why: x => `${pc(x)} % deiner verlorenen Punkte waren Rechenfehler – die Antwort deines Gegners kam unerwartet.` },
+    { k: 'cand', s: sh('missed') * 0.8, why: x => `Du lässt oft Chancen liegen (${pc(x / 0.8)} % der verlorenen Punkte) – mehr Kandidaten prüfen hilft.` },
+    { k: 'ab', s: sh('positional') * 0.7, why: x => `${pc(x / 0.7)} % der verlorenen Punkte waren ruhige Stellungsfehler.` },
+    { k: 'endgame', s: (cs.phases.end || 0) / L * 0.8, why: x => `${pc(x / 0.8)} % deiner verlorenen Punkte entstanden im Endspiel.` },
+    { k: 'opening', s: (cs.phases.open || 0) / L * 0.8, why: x => `${pc(x / 0.8)} % deiner verlorenen Punkte entstanden schon in der Eröffnung.` },
+    { k: 'timed', s: cs.time.games >= 5 ? cs.time.lost / L * 0.8 : 0, why: x => `${pc(x / 0.8)} % deiner verlorenen Punkte entstanden in Zeitnot.` },
+  ];
+  // advantage not converted
+  let adv = 0, thrown = 0;
+  for (const { gm: g } of gs) {
+    if (!ownIdx(g).some(k => (myCp(g, k) || 0) >= 300)) continue;
+    adv++;
+    const res = g.h && g.h.Result; if (!((res === '1-0' && g.me === 'w') || (res === '0-1' && g.me === 'b'))) thrown++;
+  }
+  if (adv >= 5) rec.push({ k: 'convert', s: thrown / adv * 0.6, why: () => `Von ${adv} Partien mit klarem Vorteil hast du ${thrown} nicht gewonnen.` });
+  return rec.filter(r => r.s > 0.08).sort((a, b) => b.s - a.s).slice(0, 2).map(r => ({ k: r.k, why: r.why(r.s) }));
+}
+
+// ---------- list on the training card (called from renderTrainHome) ----------
+function drillListHtml() {
+  const gs = insGames(DRILL_GAMES), log = drillLog();
+  const pools = {}; DRILL_ORDER.forEach(k => { try { pools[k] = DRILLS[k].build(gs).length; } catch (e) { console.warn('drill', k, e); pools[k] = 0; } });
+  const recs = drillRecommend(gs).filter(r => pools[r.k] >= DRILL_MIN);
+  let h = '';
+  if (recs.length) h += `<div class="trrec"><div class="trrech">Empfohlen für dich <span class="sub">· letzte ${gs.length} Partien</span></div>` +
+    recs.map(r => `<button class="trrecrow" data-drill="${r.k}"><b>${esc(DRILLS[r.k].title)} ›</b><span>${esc(r.why)}</span></button>`).join('') + `</div>`;
+  let grp = '';
+  for (const k of DRILL_ORDER) {
+    const d = DRILLS[k], n = pools[k], last = (log[k] || []).slice(-1)[0];
+    if (d.group !== grp) { grp = d.group; if (grp) h += `<div class="trgrp">${esc(grp)}</div>`; }
+    const stat = last ? `Zuletzt ${last.ok} von ${last.n}` : '';
+    h += `<div class="trrow trdrill${n >= DRILL_MIN ? '' : ' off'}"><div><b>${esc(d.title)}</b><div class="sub">${esc(d.sub)}${stat ? ` <span class="trstat">${stat}</span>` : ''}${n >= DRILL_MIN ? '' : ` <span class="trstat">${esc(d.empty || 'Noch zu wenig passende Stellungen aus deinen Partien.')}</span>`}</div></div>` +
+      (n >= DRILL_MIN ? `<button class="iconbtn" data-drill="${k}">Starten</button>` : '') + `</div>`;
+  }
+  return h;
+}
+function drillSave(k, ok, n) {
+  const l = drillLog(); (l[k] = l[k] || []).push({ t: Date.now(), ok, n }); l[k] = l[k].slice(-50); LS.set('sa_drills', l);
+  if (k === 'crit') { const c = LS.get('sa_crit', []); c.push({ t: Date.now(), n, ok }); LS.set('sa_crit', c.slice(-100)); }
+}
+function startDrill(k) {
+  const d = DRILLS[k]; if (!d) return;
+  if (k === 'crit') { startCrit(); return; }
+  if (d.timedTasks) { startTimedTraining(); return; }
+  const gs = insGames(DRILL_GAMES);
+  const all = d.build(gs);
+  if (all.length < DRILL_MIN) return;
+  if (d.play) { startPlay(k, pickSpread(all, 5)); return; }
+  const items = d.pick ? d.pick(all, DRILL_N) : pickSpread(all, DRILL_N);
+  drill = { k, items, i: 0, ok: 0, st: null };
+  showView('drill'); drillNext(true);
+}
+
+// ---------- quiz view ----------
+let drill = null;
+function drillNext(first) {
+  if (!first) drill.i++;
+  drill.st = { marks: [], sel: null, moves: [], done: false, right: false, eng: null, busy: false };
+  renderDrill();
+}
+// interactive board for drills (orientation = player's colour)
+function drillBoard(fen, me, o = {}) {
+  const p = C.parseFen(fen);
+  const boardImg = S.theme === 'image' ? LS.get('sa_board_img', null) : null;
+  const [l, dk] = S.theme === 'custom' ? [S.boardLight, S.boardDark] : (THEMES[S.theme] || THEMES.green);
+  let h = '';
+  for (let k = 0; k < 64; k++) {
+    const s = me === 'b' ? 63 - k : k, r = s >> 3, f = s & 7, light = (r + f) % 2 === 0;
+    const pc = p.b[s];
+    const cl = ['sq'];
+    if (o.last && o.last.includes(s)) cl.push('lm');
+    if (o.sel === s) cl.push('dsel');
+    if (o.marks && o.marks.includes(s)) cl.push('dmark');
+    if (o.good && o.good.includes(s)) cl.push('dgood');
+    if (o.bad && o.bad.includes(s)) cl.push('dbad');
+    const col = k % 8 === 0 ? `<span class="co r"${boardImg ? '' : ` style="color:${light ? dk : l}"`}>${8 - r}</span>` : '';
+    const row = k >= 56 ? `<span class="co f"${boardImg ? '' : ` style="color:${light ? dk : l}"`}>${'abcdefgh'[f]}</span>` : '';
+    h += `<div class="${cl.join(' ')}" data-s="${s}"${boardImg ? '' : ` style="background-color:${light ? l : dk}"`}>${col}${row}${pc ? `<div class="pc" style="background-image:url('${pieceUrl(pc)}')"></div>` : ''}</div>`;
+  }
+  // arrows: [{u, color}]
+  let svg = '';
+  if (o.arrows && o.arrows.length) {
+    const xy = s => { const vi = me === 'b' ? 63 - s : s; return [(vi & 7) + 0.5, (vi >> 3) + 0.5]; };
+    svg = `<svg class="darrows" viewBox="0 0 8 8">` + o.arrows.map(a => {
+      const [x1, y1] = xy(C.sqIdx(a.u.slice(0, 2))), [x2, y2] = xy(C.sqIdx(a.u.slice(2, 4)));
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+      const ex = x2 - ux * 0.32, ey = y2 - uy * 0.32, px = -uy, py = ux;
+      return `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${a.color}" stroke-width="0.16" stroke-linecap="round"/>` +
+        `<polygon points="${x2},${y2} ${ex + px * 0.24},${ey + py * 0.24} ${ex - px * 0.24},${ey - py * 0.24}" fill="${a.color}"/>`;
+    }).join('') + `</svg>`;
+  }
+  return `<div class="board mboard dboard${boardImg ? ' img' : ' pat-' + (S.pattern || 'none')}"${boardImg ? ` style="background-image:url('${boardImg}')"` : ''}>${h}${svg}</div>`;
+}
+const GREEN = 'rgba(129,182,76,.9)', RED = 'rgba(220,70,55,.85)', BLUE = 'rgba(70,140,230,.85)';
+function renderDrill() {
+  const el = $('viewDrill');
+  if (!drill) { el.innerHTML = ''; return; }
+  const d = DRILLS[drill.k], n = drill.items.length;
+  if (drill.i >= n) {
+    el.innerHTML = `<div class="card"><h2 style="margin:0 0 8px">${esc(d.title)}</h2><div class="critres">${drill.ok} von ${n}</div>
+      <div class="hint">${drill.ok >= n * 0.8 ? 'Sehr gut!' : drill.ok >= n * 0.5 ? 'Ordentlich – mit etwas Übung wird das zum Reflex.' : 'Hier steckt Potenzial. Genau das kostet dich in deinen Partien Punkte – dranbleiben lohnt sich.'}</div>
+      <div class="row" style="margin-top:12px"><button class="primary" id="drAgain">Nochmal</button><button class="iconbtn" id="drBack">Zurück</button></div></div>`;
+    return;
+  }
+  const x = drill.items[drill.i], st = drill.st;
+  const last = x.last ? [x.last.from, x.last.to] : null;
+  const head = `<div class="cardhead"><h3>${esc(d.title)}</h3><span class="sub">${drill.i + 1} von ${n}</span></div>`;
+  const who = `Du spielst ${sideName(x.me)}`;
+  let q = '', ui = '', fb = '', bo = { last, sel: st.sel, marks: st.marks.slice(), arrows: [] };
+  const nextBtn = `<div class="row"><button class="primary" id="drNext">${drill.i + 1 < n ? 'Weiter' : 'Ergebnis'}</button></div>`;
+  const fbox = (ok, html) => `<div class="critfb ${ok ? 'ok' : 'bad'}"><b>${ok ? '✓ Richtig' : '✗ Nicht ganz'}</b> – ${html}</div>`;
+  switch (drill.k) {
+    case 'threat': {
+      q = `${who}. Dein Gegner zog ${esc(x.last ? x.last.san : '')}. Was droht er jetzt? Tippe die Figur an, mit der er droht.`;
+      if (st.done) {
+        bo.arrows.push({ u: x.threat, color: RED }); bo.good = [x.ans];
+        let txt = ''; try { txt = x.mo && x.mo.kind ? Explain.bestText(x.mo) : ''; } catch (e) { /* ignore */ }
+        fb = fbox(st.right, `Die Drohung: <b>${esc(sanOf(x.nullFen, x.threat))}</b>. ${esc(txt)}`) + `<div class="hint">In der Partie hast du ${esc(x.played)} gespielt und die Drohung übersehen.</div>` + nextBtn;
+      }
+      break;
+    }
+    case 'hang': {
+      q = `${who}. Welche Figuren hängen? Tippe alle angegriffenen Figuren an, die nicht gedeckt sind – auf beiden Seiten.`;
+      if (!st.done) ui = `<div class="row"><button class="primary" id="drCheck">Fertig</button><span class="sub">${st.marks.length} markiert</span></div>`;
+      else {
+        bo.marks = []; bo.good = x.ans.filter(s => st.marks.includes(s)); bo.bad = st.marks.filter(s => !x.ans.includes(s));
+        const missed = x.ans.filter(s => !st.marks.includes(s));
+        bo.marks = missed;
+        const p = C.parseFen(x.fen), nm = s => `${p.b[s] && C.colorOf(p.b[s]) === x.me ? 'dein' : 'sein'} ${NOM_MY[p.b[s].toLowerCase()]} auf ${C.sqName(s)}`;
+        fb = fbox(st.right, `Ungedeckt und angegriffen: ${x.ans.map(nm).map(esc).join(', ')}.${missed.length && !st.right ? ' Übersehen ist weiß umrandet.' : ''}${bo.bad.length ? ' Rot = nicht hängend.' : ''}`) + nextBtn;
+      }
+      break;
+    }
+    case 'predict': {
+      q = `${who}. Du hast gerade ${esc(x.mine)} gespielt. Was spielt dein Gegner jetzt? Zieh für ihn.`;
+      if (st.done) {
+        bo.arrows.push({ u: x.ans[0], color: RED });
+        if (!st.right && st.moves[0]) bo.arrows.push({ u: st.moves[0], color: BLUE });
+        let txt = ''; try { txt = x.mo && x.mo.kind ? Explain.bestText(x.mo) : ''; } catch (e) { /* ignore */ }
+        fb = fbox(st.right, `Dein Gegner spielte <b>${esc(x.san)}</b>. ${esc(txt)}`) + nextBtn;
+      }
+      break;
+    }
+    case 'eval': {
+      q = `${who}, du bist am Zug. Wer steht besser?`;
+      if (!st.done) ui = `<div class="row drchoice"><button class="iconbtn" data-ans="w">Weiß</button><button class="iconbtn" data-ans="=">Ausgeglichen</button><button class="iconbtn" data-ans="b">Schwarz</button></div>`;
+      else fb = fbox(st.right, `Bewertung <b>${fmtPawns(x.e)}</b> – ${x.ans === '=' ? 'ausgeglichen' : sideName(x.ans) + ' steht besser'}.`) + nextBtn;
+      break;
+    }
+    case 'ab': {
+      const [a, b] = x.flip ? [x.best, x.playedU] : [x.playedU, x.best];
+      const lab = u => sanOf(x.fen, u);
+      q = `${who}, du bist am Zug. Welcher Zug ist besser?`;
+      bo.arrows.push({ u: a, color: BLUE }, { u: b, color: 'rgba(230,160,40,.9)' });
+      if (!st.done) ui = `<div class="row drchoice"><button class="iconbtn drA" data-ans="${a}">A: ${esc(lab(a))}</button><button class="iconbtn drB" data-ans="${b}">B: ${esc(lab(b))}</button></div>`;
+      else {
+        bo.arrows = [{ u: x.best, color: GREEN }, { u: x.playedU, color: RED }];
+        const lbl = A.CLASSES[x.type] ? A.CLASSES[x.type].label : '';
+        fb = fbox(st.right, `<b>${esc(x.bestSan)}</b> ist besser. ${esc(x.played)} war in deiner Partie ${lbl ? `ein${x.type === 'inaccuracy' ? 'e' : ''} ${esc(lbl)}` : 'schwächer'}.`) + nextBtn;
+      }
+      break;
+    }
+    case 'cand': {
+      q = `${who}, du bist am Zug. Welche drei Züge kommen in Frage? Ziehe sie nacheinander (Pfeile).`;
+      st.moves.forEach(u => bo.arrows.push({ u, color: BLUE }));
+      if (!st.done) ui = `<div class="row"><button class="primary" id="drCheck"${st.moves.length ? '' : ' disabled'}>${st.busy ? 'Engine rechnet …' : 'Prüfen'}</button><button class="iconbtn" id="drUndo"${st.moves.length ? '' : ' disabled'}>Zurücknehmen</button><span class="sub">${st.moves.length} von 3</span></div>`;
+      else {
+        const ls = st.eng || [], sg = x.me === 'w' ? 1 : -1;
+        bo.arrows = ls.map((l, k) => ({ u: l.pv[0], color: k === 0 ? GREEN : 'rgba(129,182,76,.5)' })).concat(st.moves.filter(u => !ls.some(l => l.pv[0] === u)).map(u => ({ u, color: RED })));
+        const rows = ls.map((l, k) => `<div class="drcand${st.moves.includes(l.pv[0]) ? ' hit' : ''}"><span>${k + 1}. ${esc(sanOf(x.fen, l.pv[0]))}</span><span>${l.mate != null ? 'M' + Math.abs(l.mate) : fmtPawns(sg * l.cpw)}</span><span>${st.moves.includes(l.pv[0]) ? '✓' : ''}</span></div>`).join('');
+        const hits = ls.filter(l => st.moves.includes(l.pv[0])).length;
+        fb = fbox(st.right, `${st.right ? 'Den besten Zug hattest du dabei' : 'Der beste Zug war nicht dabei'} (${hits} von ${ls.length} Engine-Kandidaten gefunden).`) +
+          `<div class="drcands">${rows}</div><div class="hint">In der Partie: ${esc(x.played)}.</div>` + nextBtn;
+      }
+      break;
+    }
+    case 'opening': {
+      q = `${who}, du bist am Zug. Was spielst du hier?${x.times > 1 ? ` (kam in ${x.times} deiner Partien vor)` : ''}`;
+      if (st.done) {
+        bo.arrows.push({ u: x.best, color: GREEN });
+        if (!st.right && st.moves[0]) bo.arrows.push({ u: st.moves[0], color: RED });
+        fb = fbox(st.right, `Gut ist <b>${esc(x.bestSan)}</b>${st.right && st.moves[0] !== x.best ? ` – dein Zug steht auch in der Theorie` : ''}. In der Partie hast du ${esc(x.played)} gespielt.`) + nextBtn;
+      }
+      break;
+    }
+  }
+  if (!st.done && ['predict', 'opening', 'cand'].includes(drill.k) && st.sel != null) ui = (ui || '') + '';
+  el.innerHTML = `<div class="card">${head}<div class="mbwrap big">${drillBoard(x.fen, x.me, bo)}</div><div class="critq">${q}</div>${ui}${fb}</div>`;
+}
+function drillAnswer(right) {
+  const st = drill.st; if (st.done) return;
+  st.done = true; st.right = right; if (right) drill.ok++;
+  renderDrill();
+}
+// a move entered on the drill board (tap from, tap to); promotion always to a queen
+function drillMoveInput(s) {
+  const x = drill.items[drill.i], st = drill.st, p = C.parseFen(x.fen);
+  if (st.sel == null) { if (p.b[s] && C.colorOf(p.b[s]) === p.turn) st.sel = s; renderDrill(); return null; }
+  const ms = C.legal(p).filter(m => m.from === st.sel && m.to === s);
+  st.sel = null;
+  if (!ms.length) { if (p.b[s] && C.colorOf(p.b[s]) === p.turn) st.sel = s; renderDrill(); return null; }
+  const m = ms.find(z => !z.promo || /q/i.test(z.promo)) || ms[0];
+  return C.uci(m);
+}
+$('viewDrill').addEventListener('click', async e => {
+  if (!drill) return;
+  if (e.target.closest('#drAgain')) { startDrill(drill.k); return; }
+  if (e.target.closest('#drBack')) { showView('home'); return; }
+  if (e.target.closest('#drNext')) {
+    drillNext(false);
+    if (drill.i >= drill.items.length) drillSave(drill.k, drill.ok, drill.items.length);
+    return;
+  }
+  const x = drill.items[drill.i], st = drill.st; if (!x || st.done) return;
+  const a = e.target.closest('[data-ans]');
+  if (a) { drillAnswer(a.dataset.ans === (drill.k === 'ab' ? x.best : x.ans)); return; }
+  if (e.target.closest('#drUndo')) { st.moves.pop(); renderDrill(); return; }
+  if (e.target.closest('#drCheck')) {
+    if (drill.k === 'hang') { const set = new Set(st.marks); drillAnswer(set.size === x.ans.length && x.ans.every(s => set.has(s))); return; }
+    if (drill.k === 'cand' && st.moves.length && !st.busy) {
+      st.busy = true; renderDrill();
+      try {
+        await Engine.init();
+        const r = await Engine.search({ fen: x.fen, depth: 30, movetime: 900, multipv: 3, kind: 'drill', front: true });
+        st.eng = (r && r.lines || []).filter(l => l.pv && l.pv[0]);
+      } catch (err) { st.eng = []; }
+      st.busy = false;
+      if (drill.items[drill.i] !== x) return;
+      drillAnswer(!!(st.eng[0] && st.moves.includes(st.eng[0].pv[0])));
+    }
+    return;
+  }
+  const sq = e.target.closest('.dboard .sq');
+  if (!sq) return;
+  const s = +sq.dataset.s;
+  if (drill.k === 'threat') {
+    const p = C.parseFen(x.fen);
+    if (!p.b[s] || C.colorOf(p.b[s]) === x.me) return; // only opponent pieces
+    drillAnswer(s === x.ans);
+  } else if (drill.k === 'hang') {
+    const p = C.parseFen(x.fen); if (!p.b[s] || p.b[s].toLowerCase() === 'k') return;
+    const k = st.marks.indexOf(s); if (k >= 0) st.marks.splice(k, 1); else st.marks.push(s);
+    renderDrill();
+  } else if (['predict', 'opening', 'cand'].includes(drill.k)) {
+    const u = drillMoveInput(s); if (!u) return;
+    if (drill.k === 'cand') { if (!st.moves.includes(u) && st.moves.length < 3) st.moves.push(u); renderDrill(); return; }
+    st.moves = [u];
+    if (drill.k === 'predict') drillAnswer(x.ans.includes(u));
+    else drillAnswer(u === x.best || BOOK.has(fenHash(C.toFen(C.make(C.parseFen(x.fen), C.findMove(C.parseFen(x.fen), u))))));
+  }
+});
+
+// ---------- play drills on the main board (convert / defend / endgame) ----------
+// game.play = { k, items, idx, me, goal, start, max, own, busy, done, ok, ev, msg, results }
+function startPlay(k, items, idx = 0, results = []) {
+  const x = items[idx];
+  Engine.cancel('live');
+  game = { headers: {}, startFen: x.fen, moves: [], free: true, trainer: false,
+    play: { k, items, idx, me: x.me, goal: x.goal, start: x.start, max: x.moves, own: 0, busy: false, done: false, ok: false, ev: x.start, msg: '', results } };
+  positions = [x.fen]; evals = []; cls = []; variation = null; selected = null; ply = 0; liveLines = null;
+  flipped = x.me === 'b'; trainArrow = null;
+  closeModals();
+  showView('board');
+  document.body.classList.add('training', 'playing'); document.body.classList.remove('traindone');
+  renderBoardAndInfo(); renderTrainCard();
+  if (C.parseFen(x.fen).turn !== x.me) playEngineReply();
+}
+function playApply(u) {
+  const fen = curFen(), p = C.parseFen(fen), m = C.findMove(p, u); if (!m) return;
+  const s = C.san(p, m), np = C.make(p, m);
+  animMove({ from: m.from, to: m.to, san: s }); Sound.forMove({ san: s }, C.toFen(np));
+  game.moves = game.moves.slice(0, ply);
+  game.moves.push({ san: s, uci: u, from: m.from, to: m.to, piece: m.piece, captured: m.captured, promo: m.promo || null, fenBefore: fen, fenAfter: C.toFen(np) });
+  positions = [game.startFen, ...game.moves.map(x => x.fenAfter)]; ply = positions.length - 1;
+}
+// result check; ev = evaluation from the player's view (cp, mate as ±100000)
+function playCheck() {
+  const P = game.play, p = C.parseFen(curFen()), stt = C.status(p);
+  let end = null;
+  if (stt === 'mate') end = p.turn === P.me ? { ok: false, msg: 'Du wurdest mattgesetzt.' } : { ok: true, msg: 'Schachmatt – sauber verwertet!' };
+  else if (stt === 'stalemate') end = { ok: P.goal === 'hold', msg: P.goal === 'hold' ? 'Patt – Remis gehalten!' : 'Patt – der Sieg ist weg.' };
+  else if (P.goal === 'win') {
+    if (P.ev < 100) end = { ok: false, msg: `Der Vorteil ist weg (${fmtPawns(P.ev)}).` };
+    else if (P.own >= P.max) end = P.ev >= P.start - 50 ? { ok: true, msg: `Vorteil gehalten und ausgebaut (${fmtPawns(P.ev)}).` } : { ok: false, msg: `Noch besser, aber weniger als vorher (${fmtPawns(P.start)} → ${fmtPawns(P.ev)}).` };
+  } else {
+    if (P.ev < Math.min(P.start - 200, -300)) end = { ok: false, msg: `Die Stellung ist verloren gegangen (${fmtPawns(P.ev)}).` };
+    else if (P.own >= P.max) end = { ok: true, msg: `Gehalten! ${P.max} Züge ohne weiteren Schaden (${fmtPawns(P.ev)}).` };
+  }
+  if (end) { P.done = true; P.ok = end.ok; P.msg = end.msg; P.results.push(end.ok); document.body.classList.remove('playing'); renderBoardAndInfo(); }
+  return !!end;
+}
+async function playEngineReply() {
+  const P = game.play; if (!P || P.done) return;
+  P.busy = true; renderTrainCard();
+  let r = null;
+  try { await Engine.init(); r = await Engine.search({ fen: curFen(), depth: 30, movetime: 650, multipv: 1, kind: 'play', front: true }); } catch (e) { /* ignore */ }
+  if (!game || game.play !== P) return;
+  const l = r && r.lines[0], sg = P.me === 'w' ? 1 : -1;
+  if (l) P.ev = l.mate != null ? (sg * l.mate > 0 ? 100000 : -100000) : sg * l.cpw;
+  P.busy = false;
+  if (playCheck()) { renderTrainCard(); return; }
+  if (l && l.pv && l.pv[0]) { playApply(l.pv[0]); renderBoardAndInfo(); }
+  playCheck();
+  renderTrainCard();
+}
+function playAfterUser() {
+  const P = game.play; if (!P || P.done) return;
+  P.own++;
+  if (playCheck()) { renderTrainCard(); return; }
+  playEngineReply();
+}
+function renderPlayCard() {
+  const el = $('trainCard'), P = game.play, d = DRILLS[P.k];
+  el.classList.toggle('solved', P.done && P.ok); el.classList.toggle('helped', P.done && !P.ok);
+  const goal = P.goal === 'win' ? `Verwerte deinen Vorteil (${fmtPawns(P.start)})` : `Halte die Stellung (${fmtPawns(P.start)})`;
+  const nextLbl = P.idx + 1 < P.items.length ? 'Nächste Stellung ›' : 'Ergebnis';
+  if (P.idx >= P.items.length) {
+    const ok = P.results.filter(Boolean).length;
+    el.innerHTML = `<div class="ttask">${esc(d.title)}: ${ok} von ${P.results.length}</div><div class="tinfo"><div class="tbad">${ok >= P.results.length * 0.6 ? 'Stark – du bringst deine Stellungen sicher über die Zeit.' : 'Genau hier gehen in deinen Partien Punkte verloren. Dranbleiben!'}</div></div>
+      <div class="row"><button class="primary" id="plAgain">Nochmal</button><button class="iconbtn" id="plBack">Zurück</button></div>`;
+    fitTrainCard(); return;
+  }
+  if (P.done) {
+    el.innerHTML = `<div class="tsolved"><div class="tsico">${P.ok ? '✓' : '!'}</div><div><div class="tst">${P.ok ? 'Geschafft!' : 'Nicht geschafft'}</div><div class="tss">${esc(P.msg)}</div></div></div>
+      <div class="tinfo"><div class="tbad">Du kannst jetzt frei weiterspielen oder die Engine-Bewertung ansehen.</div></div>
+      <div class="row"><button class="iconbtn" id="plRetry">Nochmal</button><button class="primary" id="plNext">${nextLbl}</button></div>`;
+  } else {
+    el.innerHTML = `<div class="meta"><span>${esc(d.title)} · Stellung ${P.idx + 1} von ${P.items.length}</span><span>Zug ${Math.min(P.own + 1, P.max)} von ${P.max}</span></div>
+      <div class="ttask"><span class="ttxt">${esc(goal)}</span></div>
+      <div class="tinfo"><div class="tbad">${P.busy ? 'Die Engine überlegt …' : `Du spielst ${sideName(P.me)} gegen die Engine. ${P.goal === 'win' ? 'Der Vorteil soll bleiben – kein Risiko, keine Geschenke.' : 'Nicht weiter verschlechtern, aktiv verteidigen.'}`}</div></div>
+      <div class="row"><button class="iconbtn" id="plGive">Aufgeben</button><button class="iconbtn" id="plNext">Überspringen</button></div>`;
+  }
+  fitTrainCard();
+}
+function playCardClick(e) {
+  const P = game.play;
+  if (e.target.closest('#plBack')) { showView('home'); return; }
+  if (e.target.closest('#plAgain')) { startDrill(P.k); return; }
+  if (e.target.closest('#plRetry')) { P.results.pop(); startPlay(P.k, P.items, P.idx, P.results); return; }
+  if (e.target.closest('#plGive') && !P.done) { P.done = true; P.ok = false; P.msg = 'Aufgegeben.'; P.results.push(false); document.body.classList.remove('playing'); renderBoardAndInfo(); renderTrainCard(); return; }
+  if (e.target.closest('#plNext')) {
+    if (!P.done) P.results.push(false);
+    if (P.idx + 1 < P.items.length) startPlay(P.k, P.items, P.idx + 1, P.results);
+    else { drillSave(P.k, P.results.filter(Boolean).length, P.results.length); P.idx = P.items.length; P.done = true; document.body.classList.remove('playing'); renderTrainCard(); }
+  }
+}
+{ const orig = $('trainCard').onclick; $('trainCard').onclick = e => { if (game && game.play) { playCardClick(e); return; } orig(e); }; }
+
+// ---------- „Unter Zeitdruck“: solved tasks again with a timer ----------
+const TIMED_SEC = 15;
+let trainTimed = false, timedTick = null;
+function startTimedTraining() {
+  const pr = trainProg();
+  const solved = shuffleArr(buildTasks(true).filter(t => pr[t.id] && pr[t.id].ok)).slice(0, DRILL_N);
+  if (!solved.length) return;
+  trainTimed = { ok: 0, n: solved.length, saved: false };
+  trainTasks = solved; openTask(0);
+}
+// seconds left (frozen once the task is over)
+function timedLeft() {
+  if (!trainSt || !trainSt.t0) return TIMED_SEC;
+  if ((trainSt.done || trainSt.shown) && !trainSt.tEnd) trainSt.tEnd = Date.now();
+  return Math.max(0, Math.ceil(TIMED_SEC - ((trainSt.tEnd || Date.now()) - trainSt.t0) / 1000));
+}
+// called every 250 ms while a timed task runs
+function timedLoop() {
+  clearInterval(timedTick);
+  timedTick = setInterval(() => {
+    if (!trainTimed || !game || !game.trainer) { clearInterval(timedTick); return; }
+    const el = $('trTimer');
+    if (!trainSt || trainSt.done || trainSt.shown) return;
+    if (trainSt.busy && !trainSt.t0) return;
+    if (!trainSt.t0) trainSt.t0 = Date.now();
+    const left = Math.max(0, TIMED_SEC - (Date.now() - trainSt.t0) / 1000);
+    if (el) { el.textContent = `${Math.ceil(left)} s`; el.classList.toggle('low', left <= 5); }
+    if (left <= 0 && !trainSt.busy) {
+      const t = trainTasks[trainIdx];
+      trainSt.shown = true; trainSt.tEnd = trainSt.t0 + TIMED_SEC * 1000; trainArrow = taskLine(t)[trainSt.step] || t.best;
+      trainSt.msg = 'Zeit abgelaufen! Der blaue Pfeil zeigt den besten Zug.'; trainSt.good = false;
+      renderBoard(); renderTrainCard();
+    }
+  }, 250);
+}

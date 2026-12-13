@@ -39,10 +39,10 @@ function renderTrainHome() {
   const chips = keys.length > 1 ? `<div class="chips trchips"><button class="chip${trainFocus === 'all' ? ' on' : ''}" data-tf="all">Alle ${tasks.length}</button>` +
     keys.map(c => `<button class="chip${trainFocus === c ? ' on' : ''}" data-tf="${c}">${esc(Insights.CAUSES[c].label)} ${groups[c]}${c === top ? ' <span class="tfmark">Schwerpunkt</span>' : ''}</button>`).join('') + `</div>` : '';
   const n = trainFocus === 'all' ? tasks.length : groups[trainFocus];
-  el.innerHTML = `<div class="cardhead"><h3>Aus Fehlern lernen</h3></div>` + (tasks.length
+  el.innerHTML = `<div class="cardhead"><h3>Aus Fehlern lernen</h3></div><div class="trmain">` + (tasks.length
     ? chips + `<div class="trrow"><div><b>${trainFocus === 'all' && openAll > n ? `${n} von ${openAll} offenen Aufgaben` : `${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`}</b>${trainFocus === 'all' ? ' aus deinen Fehlern' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}<div class="sub">${today ? `Heute ${today} gelöst · ` : ''}${solved} gelöst insgesamt</div></div><button class="primary" id="bTrain">Starten</button></div>`
     : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Hier landen nur Fehler mit echtem Lerneffekt: verpasste Taktiken und Matts, eingestellte Figuren und übersehene Drohungen.</div>`) +
-    (critPool().length >= 6 ? `<div class="trrow trcrit"><div><b>Kritische Momente erkennen</b><div class="sub">Stellungen aus deinen Partien: Musste man hier genau nachdenken?</div></div><button class="iconbtn" id="bCrit">Starten</button></div>` : '');
+    `</div>` + drillListHtml();
 }
 let trainFocus = LS.get('sa_trainfocus', 'all');
 $('trainHome').onclick = e => {
@@ -50,6 +50,7 @@ $('trainHome').onclick = e => {
   if (f) { trainFocus = f.dataset.tf; LS.set('sa_trainfocus', trainFocus); renderTrainHome(); return; }
   if (e.target.closest('#bTrain')) startTraining(trainFocus === 'all' ? null : t => taskCause(t) === trainFocus);
   if (e.target.closest('#bCrit')) startCrit();
+  const dr = e.target.closest('[data-drill]'); if (dr) startDrill(dr.dataset.drill);
 };
 // ---------- training „Kritische Momente erkennen“ ----------
 function critPool() {
@@ -98,13 +99,14 @@ $('viewCrit').addEventListener('click', e => {
   if (a && crit && !crit.ans) { crit.ans = a.dataset.crit; if (crit.ans === crit.items[crit.k].kind) crit.ok++; renderCrit(); return; }
   if (e.target.closest('#critNext')) {
     crit.k++; crit.ans = null;
-    if (crit.k >= crit.items.length) { const l = LS.get('sa_crit', []); l.push({ t: Date.now(), n: crit.items.length, ok: crit.ok }); LS.set('sa_crit', l.slice(-100)); }
+    if (crit.k >= crit.items.length) drillSave('crit', crit.ok, crit.items.length);
     renderCrit(); return;
   }
   if (e.target.closest('#critAgain')) { startCrit(); return; }
   if (e.target.closest('#critBack')) showView('home');
 });
 function startTraining(filter) {
+  trainTimed = false;
   trainTasks = buildTasks();
   if (filter) trainTasks = trainTasks.filter(filter);
   if (!trainTasks.length) return;
@@ -121,6 +123,7 @@ function openTask(i) {
   flipped = t.color === 'b';
   trainArrow = null;
   trainSt = { tries: 0, done: false, shown: false, msg: '', step: 0, tip: false, busy: !!t.pre };
+  if (trainTimed) timedLoop();
   closeModals();
   showView('board');
   document.body.classList.add('training'); document.body.classList.remove('traindone');
@@ -186,6 +189,7 @@ function safeBottom() {
   return parseFloat(getComputedStyle(sabProbe).paddingBottom) || 0;
 }
 function renderTrainCard0() {
+  if (game && game.play) { renderPlayCard(); return; }
   const t = trainTasks[trainIdx], el = $('trainCard');
   if (!t) return;
   const info = A.CLASSES[t.type];
@@ -210,7 +214,7 @@ function renderTrainCard0() {
       <div class="row"><button class="primary" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
     return;
   }
-  el.innerHTML = `<div class="meta"><span>Aufgabe ${trainIdx + 1} von ${trainTasks.length} · gegen ${esc(opp || '?')}</span><span>${t.gt ? timeAgo(t.gt) : ''}</span></div>
+  el.innerHTML = `<div class="meta"><span>${trainTimed ? 'Unter Zeitdruck · ' : ''}Aufgabe ${trainIdx + 1} von ${trainTasks.length}${trainTimed ? '' : ` · gegen ${esc(opp || '?')}`}</span>${trainTimed ? `<span id="trTimer" class="trtimer">${timedLeft()} s</span>` : `<span>${t.gt ? timeAgo(t.gt) : ''}</span>`}</div>
     <div class="ttask"><span class="ttxt">${nOwn > 1 ? `Beste Fortsetzung für ${side}` : `Finde den besten Zug für ${side}`}</span>${nOwn > 1 ? `<span class="tsteps">Zug ${Math.min(Math.floor(trainSt.step / 2) + 1, nOwn)} von ${nOwn}</span>` : ''}</div>
     <div class="tinfo">${trainSt.msg ? status : `<div class="tplayed" data-replay="1">Gespielt: <b>${esc(t.played)}</b>${badge(t.type)}<span>${esc(info.label)}</span><span class="treplay">nochmal zeigen</span></div>${t.bad ? `<div class="tbad">${esc(t.bad)}</div>` : ''}${status}`}</div>
     <div class="row">${trainSt.done ? '' : `${t.mo && !trainSt.tip ? '<button class="iconbtn" id="bTrTip">Tipp</button>' : ''}<button class="iconbtn" id="bTrHint">Lösung zeigen</button>`}<button class="${trainSt.done ? 'primary' : 'iconbtn'}" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
@@ -218,7 +222,9 @@ function renderTrainCard0() {
 $('trainCard').onclick = e => {
   if (e.target.closest('[data-replay]')) { const t = trainTasks[trainIdx]; if (t && game && game.trainer && !trainSt.busy && !trainSt.done && trainSt.step === 0) showPlayedMove(t); return; }
   if (e.target.closest('#bTrNext')) {
-    if (trainIdx + 1 < trainTasks.length) openTask(trainIdx + 1); else showView('home');
+    if (trainTimed && trainSt.done && !trainSt.shown) trainTimed.ok++;
+    if (trainIdx + 1 < trainTasks.length) openTask(trainIdx + 1);
+    else { if (trainTimed) drillSave('timed', trainTimed.ok, trainTimed.n); trainTimed = false; showView('home'); }
     return;
   }
   if (e.target.closest('#bTrTip')) { trainSt.tip = true; renderTrainCard(); return; }
@@ -276,7 +282,7 @@ function trainerMove(m) {
     if (finished) {
       trainSt.done = true;
       trainSt.msg = line.length > 1 && !isAlt ? `Richtig! ${mates ? 'Schachmatt.' : 'Alle Züge gefunden.'}` : `Richtig! ${san} ${isAlt ? 'ist genauso gut' : 'ist der beste Zug'}.`;
-      if (!trainSt.shown) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
+      if (!trainSt.shown && !trainTimed) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
       renderBoardAndInfo(); renderTrainCard(); flashSolved();
       // single-move tasks: show the opponent's answer afterwards
       const reply = line.length === 1 && !isAlt && !mates && t.pv[1];
@@ -311,7 +317,7 @@ function trainerMove(m) {
       if (res.ok) {
         trainSt.done = true; trainSt.step = line.length;
         trainSt.msg = `Richtig! ${san} ist genauso gut.`;
-        const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr);
+        if (!trainTimed) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
         renderBoardAndInfo(); renderTrainCard(); flashSolved(); continueFromTask();
       } else wrongTrainMove(t, san, mv, true, null, res.line);
     });

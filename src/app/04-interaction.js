@@ -56,7 +56,9 @@ function doMove(m) {
     game.moves.push({ san: s, uci: u, from: m.from, to: m.to, piece: m.piece, captured: m.captured, promo: m.promo || null, fenBefore: fen, fenAfter: C.toFen(np) });
     positions = [game.startFen, ...game.moves.map(x => x.fenAfter)];
     ply++;
-    renderBoardAndInfo(); return;
+    renderBoardAndInfo();
+    if (game.play) playAfterUser();
+    return;
   }
   if (!variation && ply < game.moves.length && game.moves[ply].uci === u) { goto(ply + 1, false); return; }
   if (variation && variation.idx < variation.moves.length && variation.moves[variation.idx].uci === u) { variation.idx++; renderBoardAndInfo(); return; }
@@ -102,6 +104,8 @@ boardEl.addEventListener('pointerdown', e => {
   if (game.trainer && ply !== positions.length - 1) { if (!trainSt || !trainSt.busy) goto(positions.length - 1); return; }
   const s = sqAt(e.clientX, e.clientY);
   if (s < 0) return;
+  // play drills: only your own pieces, and not while the engine is thinking
+  if (game.play && !game.play.done && (game.play.busy || C.parseFen(curFen()).turn !== game.play.me)) return;
   const p = C.parseFen(curFen());
   const piece = p.b[s];
   // second tap on a target square → move right away (on touch-down, feels instant)

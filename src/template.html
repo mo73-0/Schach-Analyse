@@ -328,6 +328,33 @@ body:not([data-view=home]) header h1 .t{display:none}
 .critfb.ok{background:#81b64c33}.critfb.bad{background:#e06a5a33}
 .critres{font-size:40px;font-weight:800;text-align:center;margin:8px 0}
 .trcrit{margin-top:10px;padding-top:10px;border-top:1px solid #3a3733}
+/* training card: main tasks highlighted, recommendation, list of drills */
+.trmain{background:#81b64c1f;border:1px solid #81b64c66;border-radius:10px;padding:12px;margin-top:4px}
+.trrec{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:#2b4a6a40;border:1px solid #4a7ab066}
+.trrech{font-size:13px;font-weight:700;color:#9cc3ee;margin-bottom:6px}
+.trrecrow{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:6px 0;font:inherit;cursor:pointer}
+.trrecrow b{display:block;font-size:15px}.trrecrow span{font-size:13px;color:var(--muted)}
+.trrecrow+.trrecrow{border-top:1px solid #ffffff14}
+.trgrp{margin:16px 0 2px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.trdrill{padding:9px 0;border-top:1px solid #3a3733}
+.trgrp+.trdrill{border-top:0}
+.trdrill .sub{font-size:13px}
+.trdrill.off{opacity:.55}
+.trstat{display:inline-block;margin-left:4px;color:#9cc3ee}
+/* drill boards */
+.dboard{position:relative}
+.dboard .sq{cursor:pointer}
+.dboard .sq.dsel{box-shadow:inset 0 0 0 4px #f6f66980}
+.dboard .sq.dmark::after,.dboard .sq.dgood::after,.dboard .sq.dbad::after{content:'';position:absolute;inset:6%;border-radius:50%;border:3px solid #fff;pointer-events:none}
+.dboard .sq.dgood::after{border-color:#81b64c;background:#81b64c33}
+.dboard .sq.dbad::after{border-color:#e06a5a;background:#e06a5a33}
+.darrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.drchoice{flex-wrap:wrap}
+.drcands{margin:6px 0}
+.drcand{display:grid;grid-template-columns:1fr auto 24px;gap:8px;padding:4px 0;border-bottom:1px solid #3a3733}
+.drcand.hit{color:#81b64c;font-weight:700}
+.trtimer{font-weight:800;color:#fff}.trtimer.low{color:#e06a5a}
+.playing .evalbar{visibility:hidden}
 .selfgrid{display:flex;flex-wrap:wrap;gap:6px}
 .selfgrid .chip{background:var(--panel2)}
 .selfgrid .chip.on{background:#e06a5a;color:#fff}
@@ -443,6 +470,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="viewReview" style="display:none"></div>
   <div id="viewInsights" class="insv" style="display:none"></div>
   <div id="viewCrit" class="insv" style="display:none"></div>
+  <div id="viewDrill" class="insv" style="display:none"></div>
   <div class="layout" id="viewBoard" style="display:none">
     <div class="main">
       <div class="player" id="pTop"></div>
