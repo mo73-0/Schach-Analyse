@@ -345,11 +345,12 @@ body:not([data-view=home]) header h1 .t{display:none}
 /* drill boards */
 .dboard{position:relative}
 .dboard .sq{cursor:pointer}
-.dboard .sq.dsel{box-shadow:inset 0 0 0 4px #f6f66980}
+.dboard .sq .pc{background-size:100% 100%}
+.dboard .co{font-size:clamp(8px,2.2vw,12px)}
 .dboard .sq.dmark::after,.dboard .sq.dgood::after,.dboard .sq.dbad::after{content:'';position:absolute;inset:6%;border-radius:50%;border:3px solid #fff;pointer-events:none}
 .dboard .sq.dgood::after{border-color:#81b64c;background:#81b64c33}
 .dboard .sq.dbad::after{border-color:#e06a5a;background:#e06a5a33}
-.darrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.darrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 .drchoice{flex-wrap:wrap}
 .drcands{margin:6px 0;font-size:14px;line-height:1.5}
 .drcand.hit{color:#81b64c;font-weight:700}

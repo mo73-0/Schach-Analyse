@@ -113,7 +113,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   sichtbar (Wunsch 14.12.2026) und zeigt den Wert der letzten Engine-Suche `game.play.line`, am Anfang den Wert aus der Partieanalyse),
   Eröffnung und Tempo (`opening` Stellungen ≤ Halbzug 24, in denen die Theorie mit Fehler verlassen wurde – richtig = bester Zug
   oder Theoriezug; `timed` gelöste Aufgaben mit 15 s Zeit, `trainTimed`/`timedLoop`, Fortschritt wird dabei nicht überschrieben).
-  Quiz-Übungen in `#viewDrill` (Layout wie „Kritische Momente“, eigenes antippbares Brett `drillBoard` mit Pfeilen), je 10 Stellungen,
+  Quiz-Übungen in `#viewDrill` (Layout wie „Kritische Momente“, eigenes antippbares Brett `drillBoard` mit Pfeilen – seit 14.12.2026 optisch wie das Hauptbrett: gelbe `.hl`-Markierung für letzten Zug/Auswahl, Punkte/Ringe für mögliche Züge, Schach-Glühen, Koordinaten nur bei `S.coords`, gleiche Pfeilform `arrowSvg(…, flip)`; ausgewählte Figur nochmal antippen = abwählen; auch „Kritische Momente“ nutzt `drillBoard`), je 10 Stellungen,
   höchstens eine je Partie (`pickSpread`). Ergebnisse in `sa_drills` (je Übung letzte 50, Anzeige „Zuletzt X von N“), Kritische Momente
   zusätzlich weiter in `sa_crit`. Übung ausgegraut, wenn < 3 passende Stellungen. `Engine.search` braucht immer `depth` (sonst hängt sie).
   Startkarte zeigt die echte Zahl: „20 von N offenen Aufgaben“ (`buildTasks(false, true)` = alle offenen der letzten 20 Partien

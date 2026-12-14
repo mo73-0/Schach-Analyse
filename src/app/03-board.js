@@ -177,13 +177,13 @@ function hexA(hex, a) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
 }
-function sqXY(s) {
+function sqXY(s, flip = flipped) {
   let x = (s & 7) + 0.5, y = (s >> 3) + 0.5;
-  if (flipped) { x = 8 - x; y = 8 - y; }
+  if (flip) { x = 8 - x; y = 8 - y; }
   return [x, y];
 }
-function arrowSvg(from, to, color) {
-  const [x1, y1] = sqXY(from), [x2, y2] = sqXY(to);
+function arrowSvg(from, to, color, flip = flipped) {
+  const [x1, y1] = sqXY(from, flip), [x2, y2] = sqXY(to, flip);
   const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
   const ux = dx / len, uy = dy / len;
   const head = 0.42, w = 0.15;

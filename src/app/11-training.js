@@ -84,7 +84,7 @@ function renderCrit() {
   const x = crit.items[crit.k], g = x.r.gm, fen = g.pos[x.i], prev = g.moves[x.i - 1];
   const p = C.parseFen(fen), bm = C.legal(p).find(m => C.uci(m) === x.best), bestSan = bm ? C.san(p, bm) : x.best;
   let h = `<div class="card"><div class="cardhead"><h3>Kritische Momente</h3><span class="sub">${crit.k + 1} von ${crit.items.length}</span></div>
-    <div class="mbwrap big">${miniBoard(fen, g.me, { last: prev ? [prev.from, prev.to] : null })}</div>
+    <div class="mbwrap big">${drillBoard(fen, g.me, { last: prev ? [prev.from, prev.to] : null })}</div>
     <div class="critq">Zug ${Math.floor(x.i / 2) + 1}, du spielst ${g.me === 'w' ? 'Weiß' : 'Schwarz'}${prev ? ` – dein Gegner zog ${esc(prev.san)}` : ''}. Musste man hier genau nachdenken?</div>`;
   if (!crit.ans) h += `<div class="row"><button class="primary" data-crit="critical">Ja, kritisch</button><button class="iconbtn" data-crit="routine">Nein, Routine</button></div>`;
   else {

@@ -261,40 +261,42 @@ function drillNext(first) {
   drill.st = { marks: [], sel: null, moves: [], done: false, right: false, eng: null, busy: false };
   renderDrill();
 }
-// interactive board for drills (orientation = player's colour)
+// interactive board for drills (orientation = player's colour) – looks exactly like the main board:
+// same square colours/patterns, last move + selection as yellow overlay, dots/rings for legal moves, check glow,
+// coordinates only if switched on, same arrow shape
 function drillBoard(fen, me, o = {}) {
-  const p = C.parseFen(fen);
+  const p = C.parseFen(fen), flip = me === 'b';
   const boardImg = S.theme === 'image' ? LS.get('sa_board_img', null) : null;
-  const [l, dk] = S.theme === 'custom' ? [S.boardLight, S.boardDark] : (THEMES[S.theme] || THEMES.green);
+  const [l, dk] = S.theme === 'custom' ? [S.boardLight, S.boardDark] : boardImg ? ['rgba(255,255,255,.9)', 'rgba(0,0,0,.55)'] : (THEMES[S.theme] || THEMES.green);
+  const targets = o.sel != null ? C.legal(p).filter(m => m.from === o.sel) : [];
+  const kingInCheck = o.check !== false && C.inCheck(p) ? p.b.indexOf(p.turn === 'w' ? 'K' : 'k') : -1;
   let h = '';
   for (let k = 0; k < 64; k++) {
-    const s = me === 'b' ? 63 - k : k, r = s >> 3, f = s & 7, light = (r + f) % 2 === 0;
+    const s = flip ? 63 - k : k, r = s >> 3, f = s & 7, light = (r + f) % 2 === 0;
     const pc = p.b[s];
-    const cl = ['sq'];
-    if (o.last && o.last.includes(s)) cl.push('lm');
-    if (o.sel === s) cl.push('dsel');
+    const cl = ['sq', light ? 'l' : 'd'];
     if (o.marks && o.marks.includes(s)) cl.push('dmark');
     if (o.good && o.good.includes(s)) cl.push('dgood');
     if (o.bad && o.bad.includes(s)) cl.push('dbad');
-    const col = k % 8 === 0 ? `<span class="co r"${boardImg ? '' : ` style="color:${light ? dk : l}"`}>${8 - r}</span>` : '';
-    const row = k >= 56 ? `<span class="co f"${boardImg ? '' : ` style="color:${light ? dk : l}"`}>${'abcdefgh'[f]}</span>` : '';
-    h += `<div class="${cl.join(' ')}" data-s="${s}"${boardImg ? '' : ` style="background-color:${light ? l : dk}"`}>${col}${row}${pc ? `<div class="pc" style="background-image:url('${pieceUrl(pc)}')"></div>` : ''}</div>`;
+    let inner = '';
+    if (o.last && o.last.includes(s)) inner += `<div class="hl" style="background:rgba(255,255,51,.5)"></div>`;
+    if (o.sel === s) inner += `<div class="hl" style="background:rgba(255,255,51,.5)"></div>`;
+    if (s === kingInCheck) inner += `<div class="hl" style="background:radial-gradient(circle, rgba(255,0,0,.85) 0%, rgba(231,0,0,.5) 35%, rgba(169,0,0,0) 75%)"></div>`;
+    if (S.coords) {
+      const col = light ? dk : l;
+      if (k % 8 === 0) inner += `<span class="co r" style="color:${col}">${8 - r}</span>`;
+      if (k >= 56) inner += `<span class="co f" style="color:${col}">${'abcdefgh'[f]}</span>`;
+    }
+    if (pc) inner += `<div class="pc" style="background-image:url('${pieceUrl(pc)}')"></div>`;
+    const tg = targets.find(m => m.to === s);
+    if (tg) inner += tg.captured ? '<div class="ring"></div>' : '<div class="dot"></div>';
+    h += `<div class="${cl.join(' ')}" data-s="${s}"${boardImg ? '' : ` style="background-color:${light ? l : dk}"`}>${inner}</div>`;
   }
-  // arrows: [{u, color}]
-  let svg = '';
-  if (o.arrows && o.arrows.length) {
-    const xy = s => { const vi = me === 'b' ? 63 - s : s; return [(vi & 7) + 0.5, (vi >> 3) + 0.5]; };
-    svg = `<svg class="darrows" viewBox="0 0 8 8">` + o.arrows.map(a => {
-      const [x1, y1] = xy(C.sqIdx(a.u.slice(0, 2))), [x2, y2] = xy(C.sqIdx(a.u.slice(2, 4)));
-      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
-      const ex = x2 - ux * 0.32, ey = y2 - uy * 0.32, px = -uy, py = ux;
-      return `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${a.color}" stroke-width="0.16" stroke-linecap="round"/>` +
-        `<polygon points="${x2},${y2} ${ex + px * 0.24},${ey + py * 0.24} ${ex - px * 0.24},${ey - py * 0.24}" fill="${a.color}"/>`;
-    }).join('') + `</svg>`;
-  }
+  const svg = o.arrows && o.arrows.length ? `<svg class="darrows" viewBox="0 0 8 8">` +
+    o.arrows.map(a => arrowSvg(C.sqIdx(a.u.slice(0, 2)), C.sqIdx(a.u.slice(2, 4)), a.color, flip)).join('') + `</svg>` : '';
   return `<div class="board mboard dboard${boardImg ? ' img' : ' pat-' + (S.pattern || 'none')}"${boardImg ? ` style="background-image:url('${boardImg}')"` : ''}>${h}${svg}</div>`;
 }
-const GREEN = 'rgba(129,182,76,.9)', RED = 'rgba(220,70,55,.85)', BLUE = 'rgba(70,140,230,.85)';
+const GREEN = 'rgba(129,182,76,.85)', RED = 'rgba(220,70,55,.85)', BLUE = 'rgba(70,140,230,.85)';
 function renderDrill() {
   const el = $('viewDrill');
   if (!drill) { el.innerHTML = ''; return; }
@@ -401,6 +403,7 @@ function drillAnswer(right) {
 function drillMoveInput(s) {
   const x = drill.items[drill.i], st = drill.st, p = C.parseFen(x.fen);
   if (st.sel == null) { if (p.b[s] && C.colorOf(p.b[s]) === p.turn) st.sel = s; renderDrill(); return null; }
+  if (s === st.sel) { st.sel = null; renderDrill(); return null; } // tap the selected piece again = deselect
   const ms = C.legal(p).filter(m => m.from === st.sel && m.to === s);
   st.sel = null;
   if (!ms.length) { if (p.b[s] && C.colorOf(p.b[s]) === p.turn) st.sel = s; renderDrill(); return null; }
