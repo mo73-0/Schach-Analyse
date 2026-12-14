@@ -106,14 +106,14 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Punkte je Ursache/Phase/Zeitnot → passende Übung, max. 2, Tipp startet sie), dann Gruppen mit Überschrift – seit 14.12.2026 nur noch im Fenster „Alle Übungen“) (Einschätzen und entscheiden zuerst, mit „Kritische Momente erkennen“ als erster Übung), alle Zeilen gleich (`.trdrill`):
   Gefahren sehen (`threat` Was droht? – Figur antippen, Stellungen aus `threatBefore`; `hang` Hängende Figuren – alle ungedeckten
   angegriffenen Figuren beider Seiten markieren, `hangingSquares`; `predict` Gegnerzug vorhersagen – nach eigenem Fehler/Patzer,
-  Gegner fand den besten Zug), Einschätzen (`eval` Wer steht besser? ±1,5 / ±0,6; `ab` A oder B – Partiezug vs. bester Zug;
+  Gegner fand den besten Zug), Einschätzen (`eval` Wer steht besser? ±1,5 / ±0,6; `ab` A oder B – Partiezug vs. bester Zug, beide als Pfeil (blau/orange + Legende `.drleg`), Antwort = Zug selbst auf dem Brett spielen (Wunsch 14.12.2026; anderer Zug → Hinweis);
   `cand` Kandidatenzüge – 3 Züge eingeben, Engine MultiPV 3 / 0,9 s), Ausspielen auf dem Hauptbrett gegen die Engine
   (`convert` ab +3 nicht gewonnen, `defend` −2 … −5, `endgame` Phase Endspiel; `game.play`, 5 Stellungen, 12/15 eigene Züge,
   Engine 0,65 s/Zug; Erfolg/Fehlschlag in `playCheck`; währenddessen keine Pfeile/Live-Engine, `body.playing`; Bewertungsleiste bleibt
   sichtbar (Wunsch 14.12.2026) und zeigt den Wert der letzten Engine-Suche `game.play.line`, am Anfang den Wert aus der Partieanalyse),
   Eröffnung und Tempo (`opening` Stellungen ≤ Halbzug 24, in denen die Theorie mit Fehler verlassen wurde – richtig = bester Zug
   oder Theoriezug; `timed` gelöste Aufgaben mit 15 s Zeit, `trainTimed`/`timedLoop`, Fortschritt wird dabei nicht überschrieben).
-  Quiz-Übungen in `#viewDrill` (Layout wie „Kritische Momente“, eigenes antippbares Brett `drillBoard` mit Pfeilen – seit 14.12.2026 optisch wie das Hauptbrett: gelbe `.hl`-Markierung für letzten Zug/Auswahl, Punkte/Ringe für mögliche Züge, Schach-Glühen, Koordinaten nur bei `S.coords`, gleiche Pfeilform `arrowSvg(…, flip)`; ausgewählte Figur nochmal antippen = abwählen; auch „Kritische Momente“ nutzt `drillBoard`), je 10 Stellungen,
+  Quiz-Übungen in `#viewDrill` (Layout wie „Kritische Momente“, eigenes antippbares Brett `drillBoard` mit Pfeilen – seit 14.12.2026 optisch wie das Hauptbrett: gelbe `.hl`-Markierung für letzten Zug/Auswahl, Punkte/Ringe für mögliche Züge, Schach-Glühen, Koordinaten nur bei `S.coords`, gleiche Pfeilform `arrowSvg(…, flip)`; ausgewählte Figur nochmal antippen = abwählen; Zug-Übungen (`MOVE_DRILLS`: predict, opening, cand, ab) auch per Drag & Drop wie das Hauptbrett (`drDrag`, `.dragpc`/`.dragsq`, Feldeingabe zentral in `drillSquare`); auch „Kritische Momente“ nutzt `drillBoard`), je 10 Stellungen,
   höchstens eine je Partie (`pickSpread`). Ergebnisse in `sa_drills` (je Übung letzte 50, Anzeige „Zuletzt X von N“), Kritische Momente
   zusätzlich weiter in `sa_crit`. Übung ausgegraut, wenn < 3 passende Stellungen. `Engine.search` braucht immer `depth` (sonst hängt sie).
   Startkarte zeigt die echte Zahl: „20 von N offenen Aufgaben“ (`buildTasks(false, true)` = alle offenen der letzten 20 Partien

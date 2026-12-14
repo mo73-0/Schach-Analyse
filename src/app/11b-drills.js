@@ -258,7 +258,7 @@ function startDrill(k) {
 let drill = null;
 function drillNext(first) {
   if (!first) drill.i++;
-  drill.st = { marks: [], sel: null, moves: [], done: false, right: false, eng: null, busy: false };
+  drill.st = { marks: [], sel: null, moves: [], done: false, right: false, eng: null, busy: false, msg: '' };
   renderDrill();
 }
 // interactive board for drills (orientation = player's colour) – looks exactly like the main board:
@@ -296,7 +296,7 @@ function drillBoard(fen, me, o = {}) {
     o.arrows.map(a => arrowSvg(C.sqIdx(a.u.slice(0, 2)), C.sqIdx(a.u.slice(2, 4)), a.color, flip)).join('') + `</svg>` : '';
   return `<div class="board mboard dboard${boardImg ? ' img' : ' pat-' + (S.pattern || 'none')}"${boardImg ? ` style="background-image:url('${boardImg}')"` : ''}>${h}${svg}</div>`;
 }
-const GREEN = 'rgba(129,182,76,.85)', RED = 'rgba(220,70,55,.85)', BLUE = 'rgba(70,140,230,.85)';
+const GREEN = 'rgba(129,182,76,.85)', RED = 'rgba(220,70,55,.85)', BLUE = 'rgba(70,140,230,.85)', ORANGE = 'rgba(230,160,40,.9)';
 function renderDrill() {
   const el = $('viewDrill');
   if (!drill) { el.innerHTML = ''; return; }
@@ -355,9 +355,10 @@ function renderDrill() {
     case 'ab': {
       const [a, b] = x.flip ? [x.best, x.playedU] : [x.playedU, x.best];
       const lab = u => sanOf(x.fen, u);
-      q = `${who}, du bist am Zug. Welcher Zug ist besser?`;
-      bo.arrows.push({ u: a, color: BLUE }, { u: b, color: 'rgba(230,160,40,.9)' });
-      if (!st.done) ui = `<div class="row drchoice"><button class="iconbtn drA" data-ans="${a}">A: ${esc(lab(a))}</button><button class="iconbtn drB" data-ans="${b}">B: ${esc(lab(b))}</button></div>`;
+      q = `${who}, du bist am Zug. Welcher der beiden Züge ist besser? Spiel ihn auf dem Brett.`;
+      bo.arrows.push({ u: a, color: BLUE }, { u: b, color: ORANGE });
+      if (!st.done) ui = `<div class="drleg"><span><i style="background:${BLUE}"></i>${esc(lab(a))}</span><span><i style="background:${ORANGE}"></i>${esc(lab(b))}</span></div>` +
+        (st.msg ? `<div class="hint" style="margin:4px 0 0">${esc(st.msg)}</div>` : '');
       else {
         bo.arrows = [{ u: x.best, color: GREEN }, { u: x.playedU, color: RED }];
         const lbl = A.CLASSES[x.type] ? A.CLASSES[x.type].label : '';
@@ -439,8 +440,13 @@ $('viewDrill').addEventListener('click', async e => {
     return;
   }
   const sq = e.target.closest('.dboard .sq');
-  if (!sq) return;
-  const s = +sq.dataset.s;
+  if (!sq || Date.now() - drDragEnd < 400) return; // the click after a drag was already handled on drop
+  drillSquare(+sq.dataset.s);
+});
+const MOVE_DRILLS = ['predict', 'opening', 'cand', 'ab'];
+// a tap (or a drop) on square s of the drill board
+function drillSquare(s) {
+  const x = drill.items[drill.i], st = drill.st; if (!x || st.done) return;
   if (drill.k === 'threat') {
     const p = C.parseFen(x.fen);
     if (!p.b[s] || C.colorOf(p.b[s]) === x.me) return; // only opponent pieces
@@ -449,14 +455,66 @@ $('viewDrill').addEventListener('click', async e => {
     const p = C.parseFen(x.fen); if (!p.b[s] || p.b[s].toLowerCase() === 'k') return;
     const k = st.marks.indexOf(s); if (k >= 0) st.marks.splice(k, 1); else st.marks.push(s);
     renderDrill();
-  } else if (['predict', 'opening', 'cand'].includes(drill.k)) {
+  } else if (MOVE_DRILLS.includes(drill.k)) {
     const u = drillMoveInput(s); if (!u) return;
     if (drill.k === 'cand') { if (!st.moves.includes(u) && st.moves.length < 3) st.moves.push(u); renderDrill(); return; }
+    if (drill.k === 'ab') {
+      if (u !== x.best && u !== x.playedU) { st.msg = 'Spiel einen der beiden Züge mit Pfeil.'; renderDrill(); return; }
+      st.moves = [u]; drillAnswer(u === x.best); return;
+    }
     st.moves = [u];
     if (drill.k === 'predict') drillAnswer(x.ans.includes(u));
     else drillAnswer(u === x.best || BOOK.has(fenHash(C.toFen(C.make(C.parseFen(x.fen), C.findMove(C.parseFen(x.fen), u))))));
   }
+}
+// drag & drop on the drill board (like the main board): pick up an own piece, the square under it is outlined, drop = move
+let drDrag = null, drDragEnd = 0;
+function drSqAt(board, cx, cy) {
+  const r = board.getBoundingClientRect(), c = Math.floor((cx - r.left) / r.width * 8), w = Math.floor((cy - r.top) / r.height * 8);
+  if (c < 0 || c > 7 || w < 0 || w > 7) return -1;
+  const k = w * 8 + c; return drill.items[drill.i].me === 'b' ? 63 - k : k;
+}
+$('viewDrill').addEventListener('pointerdown', e => {
+  if (!drill || drDrag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const x = drill.items[drill.i], st = drill.st; if (!x || st.done || st.busy || !MOVE_DRILLS.includes(drill.k)) return;
+  const sqEl = e.target.closest('.dboard .sq'); if (!sqEl) return;
+  const s = +sqEl.dataset.s, p = C.parseFen(x.fen);
+  if (!p.b[s] || C.colorOf(p.b[s]) !== p.turn) return;
+  drDrag = { from: s, id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, piece: p.b[s], board: sqEl.closest('.dboard') };
 });
+$('viewDrill').addEventListener('pointermove', e => {
+  const d = drDrag; if (!d || e.pointerId !== d.id) return;
+  const r = d.board.getBoundingClientRect(), size = r.width / 8;
+  if (!d.moved) {
+    if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < Math.max(6, size * 0.12)) return;
+    d.moved = true;
+    if (drill.st.sel !== d.from) { drill.st.sel = d.from; renderDrill(); d.board = $('viewDrill').querySelector('.dboard'); }
+    const g = document.createElement('div');
+    g.className = 'dragpc';
+    g.style.cssText = `width:${size}px;height:${size}px;background-image:url('${pieceUrl(d.piece)}')`;
+    document.body.appendChild(g); d.ghost = g;
+    const src = d.board.querySelector(`.sq[data-s="${d.from}"] .pc`); if (src) src.style.opacity = '.3';
+    d.mark = document.createElement('div'); d.mark.className = 'dragsq'; d.board.appendChild(d.mark);
+  }
+  const lift = e.pointerType === 'touch' ? size * 0.3 : 0; d.lift = lift;
+  d.ghost.style.transform = `translate(${e.clientX - size / 2}px, ${e.clientY - size / 2 - lift}px) scale(${e.pointerType === 'touch' ? 1.15 : 1})`;
+  const t = drSqAt(d.board, e.clientX, e.clientY - lift);
+  if (t < 0) d.mark.style.display = 'none';
+  else { const vi = drill.items[drill.i].me === 'b' ? 63 - t : t; Object.assign(d.mark.style, { display: '', left: (vi & 7) * 12.5 + '%', top: (vi >> 3) * 12.5 + '%' }); }
+  e.preventDefault();
+});
+function drEndDrag(e) {
+  const d = drDrag; if (!d || e.pointerId !== d.id) return;
+  drDrag = null;
+  if (!d.moved) return; // a plain tap → the click handler
+  if (d.ghost) d.ghost.remove();
+  drDragEnd = Date.now();
+  const t = e.type === 'pointerup' ? drSqAt(d.board, e.clientX, e.clientY - (d.lift || 0)) : -1;
+  if (t < 0 || t === d.from) { renderDrill(); return; } // dropped off the board → back, stays selected
+  drill.st.sel = d.from; drillSquare(t);
+}
+$('viewDrill').addEventListener('pointerup', drEndDrag);
+$('viewDrill').addEventListener('pointercancel', drEndDrag);
 
 // ---------- play drills on the main board (convert / defend / endgame) ----------
 // game.play = { k, items, idx, me, goal, start, max, own, busy, done, ok, ev, msg, results }
