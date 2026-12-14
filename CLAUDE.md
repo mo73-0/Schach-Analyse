@@ -208,8 +208,8 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - **Grundregel Scrollen (Wunsch des Nutzers 14.12.2026, gilt für alle künftigen Änderungen):** Scrollen nur dort, wo es vorgesehen ist
   (Startbildschirm, Übersicht, „Dein Spiel“, Einstellungen, Analysebrett mit Zugliste). Übungs-/Aufgabenbildschirme passen genau auf den
   Bildschirm und sind gesperrt: Training (`body.trainfit`), Quiz-Übungen und Kritische Momente (`body.lockview`, `fitView` in
-  `app/11b-drills.js`: Karte = Restplatz, Brett feste Größe = min(Breite, Höhe − 250 px) – gleich vor/nach der Antwort, Texte gekürzt,
-  Knöpfe unten; zusätzlich CSS-Sicherung `body[data-view=drill|crit]{position:fixed}` auf dem Handy, `fitViewSoon` misst nach dem Layout erneut). Kein Gummiband-Effekt (`overscroll-behavior:none` auf html/body). Neue Bildschirme mit fester Ansicht genauso bauen.
+  `app/11b-drills.js`: Karte in natürlicher Höhe, nur `max-height` = Restplatz – **nicht strecken, Knöpfe direkt unter dem Inhalt**
+  (Wunsch 14.12.2026); Brett feste Größe = min(Breite, Höhe − 250 px) – gleich vor/nach der Antwort, Texte gekürzt; zusätzlich CSS-Sicherung `body[data-view=drill|crit]{position:fixed}` auf dem Handy, `fitViewSoon` misst nach dem Layout erneut). Kein Gummiband-Effekt (`overscroll-behavior:none` auf html/body). Neue Bildschirme mit fester Ansicht genauso bauen.
 - Scroll-Sperre: Solange ein Fenster (`.modal.open`, Analyse-Overlay `#anaov`) offen ist, wird `body` per `position:fixed`
   festgehalten (`syncScrollLock`, MutationObserver auf Klassenänderungen) und die Scrollposition beim Schließen wiederhergestellt.
 - Ton nach App-Wechsel (iOS): beim Verlassen (`visibilitychange` hidden / `pagehide`) wird `Sound.stale` gesetzt; bei der

@@ -582,14 +582,14 @@ function fitView() {
   const card = el && el.querySelector('.card');
   if (!card || window.innerWidth >= 900) {
     if (b.classList.contains('lockview')) b.classList.remove('lockview');
-    if (card) card.style.height = '';
+    if (card) { card.style.height = ''; card.style.maxHeight = ''; }
     return;
   }
   if (!b.classList.contains('lockview')) { window.scrollTo(0, 0); b.classList.add('lockview'); }
   const off = scrollLockY != null ? scrollLockY : window.scrollY;
   const top = card.getBoundingClientRect().top + off;
   const H = Math.floor(window.innerHeight - top - Math.max(10, safeBottom() - 14));
-  card.style.height = H + 'px';
+  card.style.height = ''; card.style.maxHeight = H + 'px'; // natural height (not stretched), never taller than the screen
   const wrap = card.querySelector('.mbwrap');
   if (wrap) {
     const inner = card.clientWidth - 24;

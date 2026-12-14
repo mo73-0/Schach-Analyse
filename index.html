@@ -354,7 +354,6 @@ body:not([data-view=home]) header h1 .t{display:none}
 @media (max-width:899px){body[data-view="drill"],body[data-view="crit"]{position:fixed;left:0;right:0;top:0;overflow:hidden}}
 /* exercise screens without scrolling: card = rest of the screen, buttons at the bottom, long texts clamped */
 .lockview #viewDrill .card,.lockview #viewCrit .card{display:flex;flex-direction:column;overflow:hidden;margin-bottom:0}
-.lockview #viewDrill .card>.row:last-child,.lockview #viewCrit .card>.row:last-child{margin-top:auto;padding-top:8px}
 .lockview #viewDrill .mbwrap.big,.lockview #viewCrit .mbwrap.big{width:100%;flex:none}
 .lockview .critq{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;flex:none;margin-bottom:8px}
 .lockview .critfb{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;flex:none}
@@ -583,7 +582,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="7453eab2";window.SA_BUILT="14.12.2026 01:13";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="06f1e012";window.SA_BUILT="14.12.2026 01:16";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -5902,14 +5901,14 @@ function fitView() {
   const card = el && el.querySelector('.card');
   if (!card || window.innerWidth >= 900) {
     if (b.classList.contains('lockview')) b.classList.remove('lockview');
-    if (card) card.style.height = '';
+    if (card) { card.style.height = ''; card.style.maxHeight = ''; }
     return;
   }
   if (!b.classList.contains('lockview')) { window.scrollTo(0, 0); b.classList.add('lockview'); }
   const off = scrollLockY != null ? scrollLockY : window.scrollY;
   const top = card.getBoundingClientRect().top + off;
   const H = Math.floor(window.innerHeight - top - Math.max(10, safeBottom() - 14));
-  card.style.height = H + 'px';
+  card.style.height = ''; card.style.maxHeight = H + 'px'; // natural height (not stretched), never taller than the screen
   const wrap = card.querySelector('.mbwrap');
   if (wrap) {
     const inner = card.clientWidth - 24;
