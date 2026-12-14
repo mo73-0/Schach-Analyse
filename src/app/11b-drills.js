@@ -355,7 +355,7 @@ function renderDrill() {
     case 'ab': {
       const [a, b] = x.flip ? [x.best, x.playedU] : [x.playedU, x.best];
       const lab = u => sanOf(x.fen, u);
-      q = `${who}, du bist am Zug. Welcher der beiden Züge ist besser? Spiel ihn auf dem Brett.`;
+      q = `${who}, du bist am Zug. Welcher der beiden Züge ist besser?`;
       bo.arrows.push({ u: a, color: BLUE }, { u: b, color: ORANGE });
       if (!st.done) ui = `<div class="drleg"><span><i style="background:${BLUE}"></i>${esc(lab(a))}</span><span><i style="background:${ORANGE}"></i>${esc(lab(b))}</span></div>` +
         (st.msg ? `<div class="hint" style="margin:4px 0 0">${esc(st.msg)}</div>` : '');
