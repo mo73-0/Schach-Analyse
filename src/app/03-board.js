@@ -90,7 +90,8 @@ function currentLines() {
     const mn = /Matt in (\d+)/.exec(t.mo || '');
     return { lines: [{ cpw: sg * t.bestCp, mate: t.bestCp > 90000 && mn ? sg * +mn[1] : undefined, pv: [] }] };
   }
-  if (game && game.play && !game.play.done) return null;
+  // play drills: the value of the engine's last search (start: value from the game analysis)
+  if (game && game.play && !game.play.done) return { lines: [game.play.line || { cpw: (game.play.me === 'w' ? 1 : -1) * game.play.start, pv: [] }] };
   const stored = inGamePos() && game && !game.free ? evals[gamePly()] : null;
   if (stored) return { lines: stored.lines, depth: stored.lines[0] && stored.lines[0].depth, terminal: stored.terminal };
   if (liveLines) return { lines: liveLines, depth: liveDepth, live: true };

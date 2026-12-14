@@ -101,7 +101,8 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Gegner fand den besten Zug), Einschätzen (`eval` Wer steht besser? ±1,5 / ±0,6; `ab` A oder B – Partiezug vs. bester Zug;
   `cand` Kandidatenzüge – 3 Züge eingeben, Engine MultiPV 3 / 0,9 s), Ausspielen auf dem Hauptbrett gegen die Engine
   (`convert` ab +3 nicht gewonnen, `defend` −2 … −5, `endgame` Phase Endspiel; `game.play`, 5 Stellungen, 12/15 eigene Züge,
-  Engine 0,65 s/Zug; Erfolg/Fehlschlag in `playCheck`; währenddessen keine Bewertungsleiste/Pfeile/Live-Engine, `body.playing`),
+  Engine 0,65 s/Zug; Erfolg/Fehlschlag in `playCheck`; währenddessen keine Pfeile/Live-Engine, `body.playing`; Bewertungsleiste bleibt
+  sichtbar (Wunsch 14.12.2026) und zeigt den Wert der letzten Engine-Suche `game.play.line`, am Anfang den Wert aus der Partieanalyse),
   Eröffnung und Tempo (`opening` Stellungen ≤ Halbzug 24, in denen die Theorie mit Fehler verlassen wurde – richtig = bester Zug
   oder Theoriezug; `timed` gelöste Aufgaben mit 15 s Zeit, `trainTimed`/`timedLoop`, Fortschritt wird dabei nicht überschrieben).
   Quiz-Übungen in `#viewDrill` (Layout wie „Kritische Momente“, eigenes antippbares Brett `drillBoard` mit Pfeilen), je 10 Stellungen,
@@ -208,7 +209,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   (Startbildschirm, Übersicht, „Dein Spiel“, Einstellungen, Analysebrett mit Zugliste). Übungs-/Aufgabenbildschirme passen genau auf den
   Bildschirm und sind gesperrt: Training (`body.trainfit`), Quiz-Übungen und Kritische Momente (`body.lockview`, `fitView` in
   `app/11b-drills.js`: Karte = Restplatz, Brett feste Größe = min(Breite, Höhe − 250 px) – gleich vor/nach der Antwort, Texte gekürzt,
-  Knöpfe unten). Kein Gummiband-Effekt (`overscroll-behavior:none` auf html/body). Neue Bildschirme mit fester Ansicht genauso bauen.
+  Knöpfe unten; zusätzlich CSS-Sicherung `body[data-view=drill|crit]{position:fixed}` auf dem Handy, `fitViewSoon` misst nach dem Layout erneut). Kein Gummiband-Effekt (`overscroll-behavior:none` auf html/body). Neue Bildschirme mit fester Ansicht genauso bauen.
 - Scroll-Sperre: Solange ein Fenster (`.modal.open`, Analyse-Overlay `#anaov`) offen ist, wird `body` per `position:fixed`
   festgehalten (`syncScrollLock`, MutationObserver auf Klassenänderungen) und die Scrollposition beim Schließen wiederhergestellt.
 - Ton nach App-Wechsel (iOS): beim Verlassen (`visibilitychange` hidden / `pagehide`) wird `Sound.stale` gesetzt; bei der

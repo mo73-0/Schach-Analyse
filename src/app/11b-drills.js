@@ -288,7 +288,7 @@ function renderDrill() {
     el.innerHTML = `<div class="card"><h2 style="margin:0 0 8px">${esc(d.title)}</h2><div class="critres">${drill.ok} von ${n}</div>
       <div class="hint">${drill.ok >= n * 0.8 ? 'Sehr gut!' : drill.ok >= n * 0.5 ? 'Ordentlich – mit etwas Übung wird das zum Reflex.' : 'Hier steckt Potenzial. Genau das kostet dich in deinen Partien Punkte – dranbleiben lohnt sich.'}</div>
       <div class="row" style="margin-top:12px"><button class="primary" id="drAgain">Nochmal</button><button class="iconbtn" id="drBack">Zurück</button></div></div>`;
-    fitView(); return;
+    fitViewSoon(); return;
   }
   const x = drill.items[drill.i], st = drill.st;
   const last = x.last ? [x.last.from, x.last.to] : null;
@@ -375,7 +375,7 @@ function renderDrill() {
   }
   if (!st.done && ['predict', 'opening', 'cand'].includes(drill.k) && st.sel != null) ui = (ui || '') + '';
   el.innerHTML = `<div class="card">${head}<div class="mbwrap big">${drillBoard(x.fen, x.me, bo)}</div><div class="critq">${q}</div>${ui}${fb}</div>`;
-  fitView();
+  fitViewSoon();
 }
 function drillAnswer(right) {
   const st = drill.st; if (st.done) return;
@@ -486,7 +486,7 @@ async function playEngineReply() {
   try { await Engine.init(); r = await Engine.search({ fen: curFen(), depth: 30, movetime: 650, multipv: 1, kind: 'play', front: true }); } catch (e) { /* ignore */ }
   if (!game || game.play !== P) return;
   const l = r && r.lines[0], sg = P.me === 'w' ? 1 : -1;
-  if (l) P.ev = l.mate != null ? (sg * l.mate > 0 ? 100000 : -100000) : sg * l.cpw;
+  if (l) { P.ev = l.mate != null ? (sg * l.mate > 0 ? 100000 : -100000) : sg * l.cpw; P.line = { cpw: l.cpw, mate: l.mate, pv: [] }; renderEvalBar(); }
   P.busy = false;
   if (playCheck()) { renderTrainCard(); return; }
   if (l && l.pv && l.pv[0]) { playApply(l.pv[0]); renderBoardAndInfo(); }
@@ -597,3 +597,5 @@ function fitView() {
   }
 }
 window.addEventListener('resize', () => { if (view === 'drill' || view === 'crit') fitView(); });
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (view === 'drill' || view === 'crit') fitView(); });
+function fitViewSoon() { fitView(); requestAnimationFrame(() => fitView()); setTimeout(fitView, 120); }

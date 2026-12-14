@@ -351,7 +351,7 @@ body:not([data-view=home]) header h1 .t{display:none}
 .drcands{margin:6px 0;font-size:14px;line-height:1.5}
 .drcand.hit{color:#81b64c;font-weight:700}
 .trtimer{font-weight:800;color:#fff}.trtimer.low{color:#e06a5a}
-.playing .evalbar{visibility:hidden}
+@media (max-width:899px){body[data-view="drill"],body[data-view="crit"]{position:fixed;left:0;right:0;top:0;overflow:hidden}}
 /* exercise screens without scrolling: card = rest of the screen, buttons at the bottom, long texts clamped */
 .lockview #viewDrill .card,.lockview #viewCrit .card{display:flex;flex-direction:column;overflow:hidden;margin-bottom:0}
 .lockview #viewDrill .card>.row:last-child,.lockview #viewCrit .card>.row:last-child{margin-top:auto;padding-top:8px}
@@ -583,7 +583,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="2da3a345";window.SA_BUILT="14.12.2026 01:03";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="7453eab2";window.SA_BUILT="14.12.2026 01:13";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -2593,7 +2593,8 @@ function currentLines() {
     const mn = /Matt in (\d+)/.exec(t.mo || '');
     return { lines: [{ cpw: sg * t.bestCp, mate: t.bestCp > 90000 && mn ? sg * +mn[1] : undefined, pv: [] }] };
   }
-  if (game && game.play && !game.play.done) return null;
+  // play drills: the value of the engine's last search (start: value from the game analysis)
+  if (game && game.play && !game.play.done) return { lines: [game.play.line || { cpw: (game.play.me === 'w' ? 1 : -1) * game.play.start, pv: [] }] };
   const stored = inGamePos() && game && !game.free ? evals[gamePly()] : null;
   if (stored) return { lines: stored.lines, depth: stored.lines[0] && stored.lines[0].depth, terminal: stored.terminal };
   if (liveLines) return { lines: liveLines, depth: liveDepth, live: true };
@@ -4972,7 +4973,7 @@ function renderCrit() {
   if (crit.k >= crit.items.length) {
     const n = crit.items.length;
     el.innerHTML = `<div class="card"><h2 style="margin:0 0 8px">Kritische Momente</h2><div class="critres">${crit.ok} von ${n}</div><div class="hint">${crit.ok >= n * 0.8 ? 'Sehr gut – du spürst, wann es darauf ankommt.' : crit.ok >= n * 0.5 ? 'Ordentlich. Achte auf Stellungen mit Schlagabtausch, Schachgeboten und ungedeckten Figuren.' : 'Hier steckt Potenzial: In kritischen Stellungen gibt es oft nur einen guten Zug – gerade dort lohnt sich die Bedenkzeit.'}</div><div class="row" style="margin-top:12px"><button class="primary" id="critAgain">Nochmal</button><button class="iconbtn" id="critBack">Zurück</button></div></div>`;
-    fitView(); return;
+    fitViewSoon(); return;
   }
   const x = crit.items[crit.k], g = x.r.gm, fen = g.pos[x.i], prev = g.moves[x.i - 1];
   const p = C.parseFen(fen), bm = C.legal(p).find(m => C.uci(m) === x.best), bestSan = bm ? C.san(p, bm) : x.best;
@@ -4989,7 +4990,7 @@ function renderCrit() {
       <div class="row"><button class="primary" id="critNext">${crit.k + 1 < crit.items.length ? 'Weiter' : 'Ergebnis'}</button></div>`;
   }
   el.innerHTML = h + `</div>`;
-  fitView();
+  fitViewSoon();
 }
 $('viewCrit').addEventListener('click', e => {
   const a = e.target.closest('[data-crit]');
@@ -5607,7 +5608,7 @@ function renderDrill() {
     el.innerHTML = `<div class="card"><h2 style="margin:0 0 8px">${esc(d.title)}</h2><div class="critres">${drill.ok} von ${n}</div>
       <div class="hint">${drill.ok >= n * 0.8 ? 'Sehr gut!' : drill.ok >= n * 0.5 ? 'Ordentlich – mit etwas Übung wird das zum Reflex.' : 'Hier steckt Potenzial. Genau das kostet dich in deinen Partien Punkte – dranbleiben lohnt sich.'}</div>
       <div class="row" style="margin-top:12px"><button class="primary" id="drAgain">Nochmal</button><button class="iconbtn" id="drBack">Zurück</button></div></div>`;
-    fitView(); return;
+    fitViewSoon(); return;
   }
   const x = drill.items[drill.i], st = drill.st;
   const last = x.last ? [x.last.from, x.last.to] : null;
@@ -5694,7 +5695,7 @@ function renderDrill() {
   }
   if (!st.done && ['predict', 'opening', 'cand'].includes(drill.k) && st.sel != null) ui = (ui || '') + '';
   el.innerHTML = `<div class="card">${head}<div class="mbwrap big">${drillBoard(x.fen, x.me, bo)}</div><div class="critq">${q}</div>${ui}${fb}</div>`;
-  fitView();
+  fitViewSoon();
 }
 function drillAnswer(right) {
   const st = drill.st; if (st.done) return;
@@ -5805,7 +5806,7 @@ async function playEngineReply() {
   try { await Engine.init(); r = await Engine.search({ fen: curFen(), depth: 30, movetime: 650, multipv: 1, kind: 'play', front: true }); } catch (e) { /* ignore */ }
   if (!game || game.play !== P) return;
   const l = r && r.lines[0], sg = P.me === 'w' ? 1 : -1;
-  if (l) P.ev = l.mate != null ? (sg * l.mate > 0 ? 100000 : -100000) : sg * l.cpw;
+  if (l) { P.ev = l.mate != null ? (sg * l.mate > 0 ? 100000 : -100000) : sg * l.cpw; P.line = { cpw: l.cpw, mate: l.mate, pv: [] }; renderEvalBar(); }
   P.busy = false;
   if (playCheck()) { renderTrainCard(); return; }
   if (l && l.pv && l.pv[0]) { playApply(l.pv[0]); renderBoardAndInfo(); }
@@ -5916,6 +5917,8 @@ function fitView() {
   }
 }
 window.addEventListener('resize', () => { if (view === 'drill' || view === 'crit') fitView(); });
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (view === 'drill' || view === 'crit') fitView(); });
+function fitViewSoon() { fitView(); requestAnimationFrame(() => fitView()); setTimeout(fitView, 120); }
 
 // Opponent profile from public games.
 // Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
