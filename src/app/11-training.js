@@ -44,7 +44,7 @@ function renderTrainHome() {
     ? chips + `<div class="trrow"><div><b>${trainFocus === 'all' && openAll > n ? `${n} von ${openAll} offenen Aufgaben` : `${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`}</b>${trainFocus === 'all' ? ' aus deinen Fehlern' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}<div class="sub">${today ? `Heute ${today} gelöst · ` : ''}${solved} gelöst insgesamt</div></div><button class="primary" id="bTrain">Starten</button></div>`
     : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Neue kommen mit deinen nächsten analysierten Partien.</div>`) +
     `</div><div class="trsec trsec2">Übungen für dich</div><div class="trexp">Kurze Übungen zu dem, was dich in deinen letzten Partien am meisten Punkte kostet.</div>` +
-    drillRecHtml() + `<button class="trall" id="bAllDrills"><span>Alle Übungen</span><span class="sub">12 Übungen ›</span></button>`;
+    drillRecHtml() + `<button class="trall" id="bAllDrills"><span>Alle Übungen</span><span class="clkarr">›</span></button>`;
 }
 let trainFocus = LS.get('sa_trainfocus', 'all');
 $('trainHome').onclick = e => {

@@ -336,6 +336,7 @@ body:not([data-view=home]) header h1 .t{display:none}
 .trsec2{margin-top:18px;padding-top:14px;border-top:1px solid #3a3733;font-size:15px}
 .trexp{font-size:13px;color:var(--muted);margin-bottom:8px}
 .trsec2+.trexp+.trdrill{border-top:0}
+.trall .clkarr{font-size:28px;color:var(--muted);font-weight:400;line-height:20px}
 .trall{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:4px;padding:12px 0 2px;background:none;border:0;border-top:1px solid #3a3733;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 #drillAll .trgrp:first-child{border-top:0;margin-top:4px;padding-top:0}
 .trgrp{margin:16px 0 2px;padding-top:12px;border-top:1px solid #3a3733;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
@@ -594,7 +595,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="be1ebc67";window.SA_BUILT="14.12.2026 18:12";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="4ea2a201";window.SA_BUILT="14.12.2026 18:23";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -4956,7 +4957,7 @@ function renderTrainHome() {
     ? chips + `<div class="trrow"><div><b>${trainFocus === 'all' && openAll > n ? `${n} von ${openAll} offenen Aufgaben` : `${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`}</b>${trainFocus === 'all' ? ' aus deinen Fehlern' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}<div class="sub">${today ? `Heute ${today} gelöst · ` : ''}${solved} gelöst insgesamt</div></div><button class="primary" id="bTrain">Starten</button></div>`
     : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Neue kommen mit deinen nächsten analysierten Partien.</div>`) +
     `</div><div class="trsec trsec2">Übungen für dich</div><div class="trexp">Kurze Übungen zu dem, was dich in deinen letzten Partien am meisten Punkte kostet.</div>` +
-    drillRecHtml() + `<button class="trall" id="bAllDrills"><span>Alle Übungen</span><span class="sub">12 Übungen ›</span></button>`;
+    drillRecHtml() + `<button class="trall" id="bAllDrills"><span>Alle Übungen</span><span class="clkarr">›</span></button>`;
 }
 let trainFocus = LS.get('sa_trainfocus', 'all');
 $('trainHome').onclick = e => {

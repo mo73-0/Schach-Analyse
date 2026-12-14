@@ -99,7 +99,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   die größte Baustelle aus „Dein Spiel“ ist als „Schwerpunkt“ markiert (`topCause`).
   **Startkarte „Training“ (Umbau 14.12.2026, Wunsch: aufgeräumter, Aufgaben stechen heraus, Übungen nur Zusatz):** Überschrift
   „Training“ → Abschnitt „Aus Fehlern lernen“ (Erklärsatz, Schwerpunkt-Chips, offene Aufgaben + grüner „Starten“) → „Übungen für dich“
-  (Erklärsatz + 2–3 Übungen aus `drillRecHtml`: Empfehlung, sonst aufgefüllt mit lange nicht gemachten) → Zeile „Alle Übungen · 12 Übungen ›“
+  (Erklärsatz + 2–3 Übungen aus `drillRecHtml`: Empfehlung, sonst aufgefüllt mit lange nicht gemachten) → Zeile „Alle Übungen“ mit grauem Pfeil › wie bei der Schachuhr (ohne Anzahl, Wunsch 14.12.2026)
   öffnet das Fenster `#mDrills` (`openAllDrills`/`drillAllHtml`, alle Übungen nach Gruppen). Begriff im UI: „Übungen“.
   **Weitere Übungen** (seit 13.12.2026, `app/11b-drills.js`, Wunsch des Nutzers): (frühere Startkarte „Aus Fehlern lernen“ = oben Hauptblock
   `.trmain` (Aufgaben; bewusst schlicht, keine Farbflächen – Wunsch des Nutzers 14.12.2026), darunter „Empfohlen für dich“ (`drillRecommend`, letzte 40 Partien `DRILL_GAMES`: Anteil verlorener
