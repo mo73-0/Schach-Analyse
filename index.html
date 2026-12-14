@@ -391,6 +391,8 @@ body:not([data-view=home]) header h1 .t{display:none}
 .training .side>:not(#trainCard),.traindone .side>:not(#trainCard){display:none!important}
 .traindone #varbar,.traindone #btnReview{display:none!important}
 .trainfit #trainCard.solved .meta,.trainfit #trainCard.helped .meta{display:none}
+.trainfit .boardrow{justify-content:center}
+@media(max-width:385px){#trainCard>.row{gap:6px}#trainCard>.row button{padding-left:10px;padding-right:10px;font-size:14px}}
 .trainfit #trainCard{margin-bottom:0;display:flex;flex-direction:column;overflow:hidden}
 .trainfit #trainCard .tinfo{flex:1 1 auto;min-height:0;overflow:hidden}
 #trainCard .ttask{flex-wrap:nowrap}
@@ -592,7 +594,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="1af296ea";window.SA_BUILT="14.12.2026 17:49";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="be1ebc67";window.SA_BUILT="14.12.2026 18:12";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -3316,6 +3318,10 @@ function syncScrollLock() {
     window.scrollTo(0, y);
   }
 }
+// scroll to y – also while the page is locked (e.g. a screen opened from a window whose lock is still active)
+function scrollToLocked(y) {
+  if (scrollLockY != null) { scrollLockY = y; document.body.style.top = -y + 'px'; } else window.scrollTo(0, y);
+}
 new MutationObserver(() => { fitTrainCard(); syncScrollLock(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); }
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeModals(); }));
@@ -5072,12 +5078,24 @@ function renderTrainCard() {
 function fitTrainCard() {
   const b = document.body, el = $('trainCard');
   const on = (b.classList.contains('training') || b.classList.contains('traindone')) && $('viewBoard').style.display !== 'none' && window.innerWidth < 900;
-  if (!on) { el.style.minHeight = ''; el.style.height = ''; if (b.classList.contains('trainfit')) b.classList.remove('trainfit'); return; }
-  // position of the card in the page (independent of the current lock offset)
-  const off = scrollLockY != null ? scrollLockY : window.scrollY;
-  const top = el.getBoundingClientRect().top + off;
+  const bw = $('boardwrap');
+  if (!on) { el.style.minHeight = ''; el.style.height = ''; bw.style.maxWidth = ''; trainFitKey = null; if (b.classList.contains('trainfit')) b.classList.remove('trainfit'); return; }
   const gap = Math.max(10, safeBottom() - 14); // the home indicator only needs a small gap
-  const avail = Math.floor(window.innerHeight - top - gap);
+  const off = scrollLockY != null ? scrollLockY : window.scrollY;
+  const availNow = () => Math.floor(window.innerHeight - (el.getBoundingClientRect().top + off) - gap);
+  // Board size for every screen (responsive): the board is as big as the width allows, but only so big that the task
+  // card still fits completely below it. Where it already fits (e.g. the user's iPhone) nothing changes; on short phones
+  // (SE) and wide screens (foldables, iPad upright) the board gets smaller instead of the page being pushed up.
+  // Measured once per task and screen size, so the board never changes size while solving.
+  const key = window.innerWidth + 'x' + window.innerHeight + '|' + (game ? game.startFen : '');
+  if (key !== trainFitKey) {
+    trainFitKey = key;
+    bw.style.maxWidth = '';
+    el.style.minHeight = ''; el.style.height = '';
+    const need = Math.max(170, el.offsetHeight), av = availNow();
+    if (av < need) bw.style.maxWidth = Math.max(160, bw.offsetWidth - (need - av)) + 'px';
+  }
+  const avail = availNow();
   el.style.minHeight = ''; el.style.height = '';
   const h = el.offsetHeight;
   // fits → card fills the rest of the screen; too tall (e.g. long message) → page shifted up just enough to show the
@@ -5087,13 +5105,13 @@ function fitTrainCard() {
   const y = avail >= 150 ? 0 : Math.max(0, Math.ceil(h - avail));
   el.style.minHeight = '';
   el.style.height = avail >= 150 ? avail + 'px' : '';
-  if (!b.classList.contains('trainfit')) { window.scrollTo(0, y); b.classList.add('trainfit'); }
-  else if (scrollLockY != null && scrollLockY !== y) { scrollLockY = y; b.style.top = -y + 'px'; }
+  if (!b.classList.contains('trainfit')) b.classList.add('trainfit');
+  if ((scrollLockY != null ? scrollLockY : window.scrollY) !== y) scrollToLocked(y);
 }
 window.addEventListener('resize', () => fitTrainCard());
 // the board column changes height when the variation bar appears or wraps → fit again
 if (window.ResizeObserver) new ResizeObserver(() => fitTrainCard()).observe(document.querySelector('#viewBoard .main'));
-let sabProbe = null;
+let sabProbe = null, trainFitKey = null;
 function safeBottom() {
   if (!sabProbe) { sabProbe = document.createElement('div'); sabProbe.style.cssText = 'position:fixed;left:0;bottom:0;height:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)'; document.body.appendChild(sabProbe); }
   return parseFloat(getComputedStyle(sabProbe).paddingBottom) || 0;
@@ -5932,7 +5950,8 @@ function fitView() {
     if (card) { card.style.height = ''; card.style.maxHeight = ''; }
     return;
   }
-  if (!b.classList.contains('lockview')) { window.scrollTo(0, 0); b.classList.add('lockview'); }
+  if (!b.classList.contains('lockview')) b.classList.add('lockview');
+  if ((scrollLockY != null ? scrollLockY : window.scrollY) !== 0) scrollToLocked(0);
   const off = scrollLockY != null ? scrollLockY : window.scrollY;
   const top = card.getBoundingClientRect().top + off;
   const H = Math.floor(window.innerHeight - top - Math.max(10, safeBottom() - 14));

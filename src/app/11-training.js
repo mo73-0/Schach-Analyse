@@ -166,12 +166,24 @@ function renderTrainCard() {
 function fitTrainCard() {
   const b = document.body, el = $('trainCard');
   const on = (b.classList.contains('training') || b.classList.contains('traindone')) && $('viewBoard').style.display !== 'none' && window.innerWidth < 900;
-  if (!on) { el.style.minHeight = ''; el.style.height = ''; if (b.classList.contains('trainfit')) b.classList.remove('trainfit'); return; }
-  // position of the card in the page (independent of the current lock offset)
-  const off = scrollLockY != null ? scrollLockY : window.scrollY;
-  const top = el.getBoundingClientRect().top + off;
+  const bw = $('boardwrap');
+  if (!on) { el.style.minHeight = ''; el.style.height = ''; bw.style.maxWidth = ''; trainFitKey = null; if (b.classList.contains('trainfit')) b.classList.remove('trainfit'); return; }
   const gap = Math.max(10, safeBottom() - 14); // the home indicator only needs a small gap
-  const avail = Math.floor(window.innerHeight - top - gap);
+  const off = scrollLockY != null ? scrollLockY : window.scrollY;
+  const availNow = () => Math.floor(window.innerHeight - (el.getBoundingClientRect().top + off) - gap);
+  // Board size for every screen (responsive): the board is as big as the width allows, but only so big that the task
+  // card still fits completely below it. Where it already fits (e.g. the user's iPhone) nothing changes; on short phones
+  // (SE) and wide screens (foldables, iPad upright) the board gets smaller instead of the page being pushed up.
+  // Measured once per task and screen size, so the board never changes size while solving.
+  const key = window.innerWidth + 'x' + window.innerHeight + '|' + (game ? game.startFen : '');
+  if (key !== trainFitKey) {
+    trainFitKey = key;
+    bw.style.maxWidth = '';
+    el.style.minHeight = ''; el.style.height = '';
+    const need = Math.max(170, el.offsetHeight), av = availNow();
+    if (av < need) bw.style.maxWidth = Math.max(160, bw.offsetWidth - (need - av)) + 'px';
+  }
+  const avail = availNow();
   el.style.minHeight = ''; el.style.height = '';
   const h = el.offsetHeight;
   // fits → card fills the rest of the screen; too tall (e.g. long message) → page shifted up just enough to show the
@@ -181,13 +193,13 @@ function fitTrainCard() {
   const y = avail >= 150 ? 0 : Math.max(0, Math.ceil(h - avail));
   el.style.minHeight = '';
   el.style.height = avail >= 150 ? avail + 'px' : '';
-  if (!b.classList.contains('trainfit')) { window.scrollTo(0, y); b.classList.add('trainfit'); }
-  else if (scrollLockY != null && scrollLockY !== y) { scrollLockY = y; b.style.top = -y + 'px'; }
+  if (!b.classList.contains('trainfit')) b.classList.add('trainfit');
+  if ((scrollLockY != null ? scrollLockY : window.scrollY) !== y) scrollToLocked(y);
 }
 window.addEventListener('resize', () => fitTrainCard());
 // the board column changes height when the variation bar appears or wraps → fit again
 if (window.ResizeObserver) new ResizeObserver(() => fitTrainCard()).observe(document.querySelector('#viewBoard .main'));
-let sabProbe = null;
+let sabProbe = null, trainFitKey = null;
 function safeBottom() {
   if (!sabProbe) { sabProbe = document.createElement('div'); sabProbe.style.cssText = 'position:fixed;left:0;bottom:0;height:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)'; document.body.appendChild(sabProbe); }
   return parseFloat(getComputedStyle(sabProbe).paddingBottom) || 0;

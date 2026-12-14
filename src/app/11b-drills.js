@@ -600,7 +600,8 @@ function fitView() {
     if (card) { card.style.height = ''; card.style.maxHeight = ''; }
     return;
   }
-  if (!b.classList.contains('lockview')) { window.scrollTo(0, 0); b.classList.add('lockview'); }
+  if (!b.classList.contains('lockview')) b.classList.add('lockview');
+  if ((scrollLockY != null ? scrollLockY : window.scrollY) !== 0) scrollToLocked(0);
   const off = scrollLockY != null ? scrollLockY : window.scrollY;
   const top = card.getBoundingClientRect().top + off;
   const H = Math.floor(window.innerHeight - top - Math.max(10, safeBottom() - 14));

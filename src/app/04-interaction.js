@@ -246,6 +246,10 @@ function syncScrollLock() {
     window.scrollTo(0, y);
   }
 }
+// scroll to y – also while the page is locked (e.g. a screen opened from a window whose lock is still active)
+function scrollToLocked(y) {
+  if (scrollLockY != null) { scrollLockY = y; document.body.style.top = -y + 'px'; } else window.scrollTo(0, y);
+}
 new MutationObserver(() => { fitTrainCard(); syncScrollLock(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); }
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeModals(); }));

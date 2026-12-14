@@ -22,6 +22,10 @@ Hauptnutzer: iPhone, als Homescreen-App (PWA). Alle Texte in der App sind Deutsc
     12-opponent (Gegner-Profil), 13-main (Ansichten, Start); 11b-drills (Weitere Übungen) läuft nach 11-training. Neue Teile: Nummer so wählen, dass Top-Level-Code nach seinen Abhängigkeiten läuft.
   - `build.py` – baut `index.html`, schreibt `version.json` (App-Version = Hash der Quellen, für den Update-Hinweis) und setzt die Cache-Version in `sw.js`
   - `test_chess.js` – Perft-/PGN-Tests für `chess.js`
+  - `test_layout.py` – Layout-Test in 8 Bildschirmgrößen (iPhone SE … iPad hochkant, Referenz = Gerät des Nutzers 393×775):
+    prüft feste Bildschirme (Aufgabe, Aufgabe mit Lösung, Kritische Momente, Quiz, Ausspielen) auf Abschneiden, Verschieben,
+    zu breit, Knöpfe sichtbar. `python3 src/test_layout.py SEED.json [Bildordner]` bei laufendem Server; der Seed (Partien mit
+    Gegnernamen) liegt **außerhalb** des Repos (hier `/tmp/ins/seed2.json`, aus Kalibrierungs-Export gebaut)
 - `index.html` – **generiert**, nie von Hand bearbeiten
 - `sw.js` – Service Worker (Offline): `index.html` network-first, `version.json` nie gecacht, alles andere cache-first
 - `version.json` – **generiert**; die App vergleicht sie beim Start/Zurückkehren mit ihrer eigenen Version und zeigt „Neue Version verfügbar“
@@ -209,6 +213,14 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   (Scroll-Edge-Effekt), der sich per CSS/Meta nicht abschalten lässt – Text darf nicht zu nah an den oberen Rand. Seit 14.11.2026
   Safe Area + 26 px (`--topgap`). Am 09.12.2026 getestet: 10, 18 und 20 px waren auf dem iPhone des Nutzers sichtbar unschärfer →
   zurück auf 26 px (Nutzerwunsch). Nicht weiter verringern. Die Aufgabenkarte im Training passt sich automatisch an (`fitTrainCard`).
+- **Grundregel alle Bildschirmgrößen (Wunsch 14.12.2026):** Die App muss auf jedem Handy sauber aussehen (SE bis Pro Max,
+  Android, Falt-Handy, iPad hochkant), auf dem Gerät des Nutzers (≈ 393×775 nutzbar) aber exakt wie bisher. Feste Bildschirme
+  nach dem gemeinsamen Prinzip bauen: Karte so hoch wie ihr Inhalt braucht, **das Brett nimmt den Rest** (nie die Seite verschieben/
+  abschneiden). Training: `fitTrainCard` verkleinert das Brett (`#boardwrap` `maxWidth`, zentriert) nur, wenn die Karte sonst nicht
+  passt – einmal je Aufgabe und Bildschirmgröße gemessen (`trainFitKey`), Brett bleibt beim Lösen gleich; unter 386 px Breite kleinere
+  Aufgabenknöpfe (eine Zeile). Quiz: `fitView`/`LOCK_RESERVE`. Gesperrte Seite immer über `scrollToLocked` positionieren (Fenster-Sperre
+  kann noch aktiv sein – vorher öffneten Übungen aus „Alle Übungen“ nach oben verschoben). **Nach jeder Layout-Änderung
+  `src/test_layout.py` laufen lassen.**
 - **Grundregel Scrollen (Wunsch des Nutzers 14.12.2026, gilt für alle künftigen Änderungen):** Scrollen nur dort, wo es vorgesehen ist
   (Startbildschirm, Übersicht, „Dein Spiel“, Einstellungen, Analysebrett mit Zugliste). Übungs-/Aufgabenbildschirme passen genau auf den
   Bildschirm und sind gesperrt: Training (`body.trainfit`), Quiz-Übungen und Kritische Momente (`body.lockview`, `fitView` in
