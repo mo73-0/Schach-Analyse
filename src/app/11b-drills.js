@@ -204,24 +204,39 @@ function drillRecommend(gs) {
   return rec.filter(r => r.s > 0.08).sort((a, b) => b.s - a.s).slice(0, 2).map(r => ({ k: r.k, why: r.why(r.s) }));
 }
 
-// ---------- list on the training card (called from renderTrainHome) ----------
-function drillListHtml() {
-  const gs = insGames(DRILL_GAMES), log = drillLog();
-  const pools = {}; DRILL_ORDER.forEach(k => { try { pools[k] = DRILLS[k].build(gs).length; } catch (e) { console.warn('drill', k, e); pools[k] = 0; } });
+// ---------- training card: recommendation (2–3 exercises) + „Alle Übungen“ sheet ----------
+function drillPools(gs) {
+  const pools = {};
+  DRILL_ORDER.forEach(k => { try { pools[k] = DRILLS[k].build(gs).length; } catch (e) { console.warn('drill', k, e); pools[k] = 0; } });
+  return pools;
+}
+const drillRow = (k, sub, pools) => {
+  const d = DRILLS[k], n = pools[k], ok = n >= DRILL_MIN, last = (drillLog()[k] || []).slice(-1)[0];
+  return `<div class="trrow trdrill${ok ? '' : ' off'}"><div><b>${esc(d.title)}</b><div class="sub">${esc(sub)}${last ? ` <span class="trstat">Zuletzt ${last.ok} von ${last.n}</span>` : ''}` +
+    `${ok ? '' : ` <span class="trstat">${esc(d.empty || 'Noch zu wenig passende Stellungen aus deinen Partien.')}</span>`}</div></div>` +
+    (ok ? `<button class="iconbtn" data-drill="${k}">Starten</button>` : '') + `</div>`;
+};
+// recommended exercises for the home card: by the last games' weaknesses, filled up to 2 with exercises not done for a while
+function drillRecHtml() {
+  const gs = insGames(DRILL_GAMES), pools = drillPools(gs), log = drillLog();
   const recs = drillRecommend(gs).filter(r => pools[r.k] >= DRILL_MIN);
-  let h = '';
-  if (recs.length) h += `<div class="trgrp">Empfohlen für dich</div><div class="trrec">` +
-    recs.map(r => `<div class="trrow trdrill"><div><b>${esc(DRILLS[r.k].title)}</b><div class="sub">${esc(r.why)}</div></div><button class="iconbtn" data-drill="${r.k}">Starten</button></div>`).join('') + `</div>`;
-  let grp = '';
+  const lastT = k => ((log[k] || []).slice(-1)[0] || { t: 0 }).t;
+  const rest = DRILL_ORDER.filter(k => pools[k] >= DRILL_MIN && !recs.some(r => r.k === k)).sort((a, b) => lastT(a) - lastT(b));
+  while (recs.length < 2 && rest.length) { const k = rest.shift(); recs.push({ k, why: DRILLS[k].sub }); }
+  return recs.slice(0, 3).map(r => drillRow(r.k, r.why, pools)).join('');
+}
+function drillAllHtml() {
+  const gs = insGames(DRILL_GAMES), pools = drillPools(gs);
+  let h = '', grp = null;
   for (const k of DRILL_ORDER) {
-    const d = DRILLS[k], n = pools[k], last = (log[k] || []).slice(-1)[0];
-    if (d.group !== grp) { grp = d.group; if (grp) h += `<div class="trgrp">${esc(grp)}</div>`; }
-    const stat = last ? `Zuletzt ${last.ok} von ${last.n}` : '';
-    h += `<div class="trrow trdrill${n >= DRILL_MIN ? '' : ' off'}"><div><b>${esc(d.title)}</b><div class="sub">${esc(d.sub)}${stat ? ` <span class="trstat">${stat}</span>` : ''}${n >= DRILL_MIN ? '' : ` <span class="trstat">${esc(d.empty || 'Noch zu wenig passende Stellungen aus deinen Partien.')}</span>`}</div></div>` +
-      (n >= DRILL_MIN ? `<button class="iconbtn" data-drill="${k}">Starten</button>` : '') + `</div>`;
+    const d = DRILLS[k];
+    if (d.group !== grp) { grp = d.group; h += `<div class="trgrp">${esc(grp)}</div>`; }
+    h += drillRow(k, d.sub, pools);
   }
   return h;
 }
+function openAllDrills() { $('drillAll').innerHTML = drillAllHtml(); openModal('mDrills'); }
+$('drillAll').addEventListener('click', e => { const dr = e.target.closest('[data-drill]'); if (dr) { closeModals(); startDrill(dr.dataset.drill); } });
 function drillSave(k, ok, n) {
   const l = drillLog(); (l[k] = l[k] || []).push({ t: Date.now(), ok, n }); l[k] = l[k].slice(-50); LS.set('sa_drills', l);
   if (k === 'crit') { const c = LS.get('sa_crit', []); c.push({ t: Date.now(), n, ok }); LS.set('sa_crit', c.slice(-100)); }

@@ -332,7 +332,12 @@ body:not([data-view=home]) header h1 .t{display:none}
 .critres{font-size:40px;font-weight:800;text-align:center;margin:8px 0}
 .trcrit{margin-top:10px;padding-top:10px;border-top:1px solid #3a3733}
 /* training card: plain list – tasks, recommendation, drills */
-.trrec .trdrill:first-child{border-top:0}
+.trsec{font-size:17px;font-weight:700;color:#fff;margin:4px 0 2px}
+.trsec2{margin-top:18px;padding-top:14px;border-top:1px solid #3a3733;font-size:15px}
+.trexp{font-size:13px;color:var(--muted);margin-bottom:8px}
+.trsec2+.trexp+.trdrill{border-top:0}
+.trall{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:4px;padding:12px 0 2px;background:none;border:0;border-top:1px solid #3a3733;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#drillAll .trgrp:first-child{border-top:0;margin-top:4px;padding-top:0}
 .trgrp{margin:16px 0 2px;padding-top:12px;border-top:1px solid #3a3733;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .trdrill{padding:9px 0;border-top:1px solid #3a3733}
 .trgrp+.trdrill{border-top:0}
@@ -577,12 +582,17 @@ body:not([data-view=home]) header h1 .t{display:none}
   </div>
 </div></div>
 
+<div class="modal" id="mDrills"><div class="sheet">
+  <h2>Alle Übungen <button class="iconbtn" data-close>✕</button></h2>
+  <div class="hint" style="margin-top:0">Kurze Übungen aus deinen eigenen Partien – jede trainiert eine andere Fähigkeit.</div>
+  <div id="drillAll"></div>
+</div></div>
 <div class="modal" id="mOpp"><div class="sheet">
   <h2><span id="oppTitle"></span> <button class="iconbtn" data-close>✕</button></h2>
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="06f1e012";window.SA_BUILT="14.12.2026 01:16";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="1af296ea";window.SA_BUILT="14.12.2026 17:49";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -4935,10 +4945,12 @@ function renderTrainHome() {
   const chips = keys.length > 1 ? `<div class="chips trchips"><button class="chip${trainFocus === 'all' ? ' on' : ''}" data-tf="all">Alle ${tasks.length}</button>` +
     keys.map(c => `<button class="chip${trainFocus === c ? ' on' : ''}" data-tf="${c}">${esc(Insights.CAUSES[c].label)} ${groups[c]}${c === top ? ' <span class="tfmark">Schwerpunkt</span>' : ''}</button>`).join('') + `</div>` : '';
   const n = trainFocus === 'all' ? tasks.length : groups[trainFocus];
-  el.innerHTML = `<div class="cardhead"><h3>Aus Fehlern lernen</h3></div><div class="trmain">` + (tasks.length
+  el.innerHTML = `<div class="cardhead"><h3>Training</h3></div><div class="trmain"><div class="trsec">Aus Fehlern lernen</div>
+    <div class="trexp">Spiele Stellungen aus deinen Partien nach, in denen du danebengegriffen hast – und finde diesmal den besten Zug.</div>` + (tasks.length
     ? chips + `<div class="trrow"><div><b>${trainFocus === 'all' && openAll > n ? `${n} von ${openAll} offenen Aufgaben` : `${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`}</b>${trainFocus === 'all' ? ' aus deinen Fehlern' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}<div class="sub">${today ? `Heute ${today} gelöst · ` : ''}${solved} gelöst insgesamt</div></div><button class="primary" id="bTrain">Starten</button></div>`
-    : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Hier landen nur Fehler mit echtem Lerneffekt: verpasste Taktiken und Matts, eingestellte Figuren und übersehene Drohungen.</div>`) +
-    `</div>` + drillListHtml();
+    : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Neue kommen mit deinen nächsten analysierten Partien.</div>`) +
+    `</div><div class="trsec trsec2">Übungen für dich</div><div class="trexp">Kurze Übungen zu dem, was dich in deinen letzten Partien am meisten Punkte kostet.</div>` +
+    drillRecHtml() + `<button class="trall" id="bAllDrills"><span>Alle Übungen</span><span class="sub">12 Übungen ›</span></button>`;
 }
 let trainFocus = LS.get('sa_trainfocus', 'all');
 $('trainHome').onclick = e => {
@@ -4946,6 +4958,7 @@ $('trainHome').onclick = e => {
   if (f) { trainFocus = f.dataset.tf; LS.set('sa_trainfocus', trainFocus); renderTrainHome(); return; }
   if (e.target.closest('#bTrain')) startTraining(trainFocus === 'all' ? null : t => taskCause(t) === trainFocus);
   if (e.target.closest('#bCrit')) startCrit();
+  if (e.target.closest('#bAllDrills')) { openAllDrills(); return; }
   const dr = e.target.closest('[data-drill]'); if (dr) startDrill(dr.dataset.drill);
 };
 // ---------- training „Kritische Momente erkennen“ ----------
@@ -5523,24 +5536,39 @@ function drillRecommend(gs) {
   return rec.filter(r => r.s > 0.08).sort((a, b) => b.s - a.s).slice(0, 2).map(r => ({ k: r.k, why: r.why(r.s) }));
 }
 
-// ---------- list on the training card (called from renderTrainHome) ----------
-function drillListHtml() {
-  const gs = insGames(DRILL_GAMES), log = drillLog();
-  const pools = {}; DRILL_ORDER.forEach(k => { try { pools[k] = DRILLS[k].build(gs).length; } catch (e) { console.warn('drill', k, e); pools[k] = 0; } });
+// ---------- training card: recommendation (2–3 exercises) + „Alle Übungen“ sheet ----------
+function drillPools(gs) {
+  const pools = {};
+  DRILL_ORDER.forEach(k => { try { pools[k] = DRILLS[k].build(gs).length; } catch (e) { console.warn('drill', k, e); pools[k] = 0; } });
+  return pools;
+}
+const drillRow = (k, sub, pools) => {
+  const d = DRILLS[k], n = pools[k], ok = n >= DRILL_MIN, last = (drillLog()[k] || []).slice(-1)[0];
+  return `<div class="trrow trdrill${ok ? '' : ' off'}"><div><b>${esc(d.title)}</b><div class="sub">${esc(sub)}${last ? ` <span class="trstat">Zuletzt ${last.ok} von ${last.n}</span>` : ''}` +
+    `${ok ? '' : ` <span class="trstat">${esc(d.empty || 'Noch zu wenig passende Stellungen aus deinen Partien.')}</span>`}</div></div>` +
+    (ok ? `<button class="iconbtn" data-drill="${k}">Starten</button>` : '') + `</div>`;
+};
+// recommended exercises for the home card: by the last games' weaknesses, filled up to 2 with exercises not done for a while
+function drillRecHtml() {
+  const gs = insGames(DRILL_GAMES), pools = drillPools(gs), log = drillLog();
   const recs = drillRecommend(gs).filter(r => pools[r.k] >= DRILL_MIN);
-  let h = '';
-  if (recs.length) h += `<div class="trgrp">Empfohlen für dich</div><div class="trrec">` +
-    recs.map(r => `<div class="trrow trdrill"><div><b>${esc(DRILLS[r.k].title)}</b><div class="sub">${esc(r.why)}</div></div><button class="iconbtn" data-drill="${r.k}">Starten</button></div>`).join('') + `</div>`;
-  let grp = '';
+  const lastT = k => ((log[k] || []).slice(-1)[0] || { t: 0 }).t;
+  const rest = DRILL_ORDER.filter(k => pools[k] >= DRILL_MIN && !recs.some(r => r.k === k)).sort((a, b) => lastT(a) - lastT(b));
+  while (recs.length < 2 && rest.length) { const k = rest.shift(); recs.push({ k, why: DRILLS[k].sub }); }
+  return recs.slice(0, 3).map(r => drillRow(r.k, r.why, pools)).join('');
+}
+function drillAllHtml() {
+  const gs = insGames(DRILL_GAMES), pools = drillPools(gs);
+  let h = '', grp = null;
   for (const k of DRILL_ORDER) {
-    const d = DRILLS[k], n = pools[k], last = (log[k] || []).slice(-1)[0];
-    if (d.group !== grp) { grp = d.group; if (grp) h += `<div class="trgrp">${esc(grp)}</div>`; }
-    const stat = last ? `Zuletzt ${last.ok} von ${last.n}` : '';
-    h += `<div class="trrow trdrill${n >= DRILL_MIN ? '' : ' off'}"><div><b>${esc(d.title)}</b><div class="sub">${esc(d.sub)}${stat ? ` <span class="trstat">${stat}</span>` : ''}${n >= DRILL_MIN ? '' : ` <span class="trstat">${esc(d.empty || 'Noch zu wenig passende Stellungen aus deinen Partien.')}</span>`}</div></div>` +
-      (n >= DRILL_MIN ? `<button class="iconbtn" data-drill="${k}">Starten</button>` : '') + `</div>`;
+    const d = DRILLS[k];
+    if (d.group !== grp) { grp = d.group; h += `<div class="trgrp">${esc(grp)}</div>`; }
+    h += drillRow(k, d.sub, pools);
   }
   return h;
 }
+function openAllDrills() { $('drillAll').innerHTML = drillAllHtml(); openModal('mDrills'); }
+$('drillAll').addEventListener('click', e => { const dr = e.target.closest('[data-drill]'); if (dr) { closeModals(); startDrill(dr.dataset.drill); } });
 function drillSave(k, ok, n) {
   const l = drillLog(); (l[k] = l[k] || []).push({ t: Date.now(), ok, n }); l[k] = l[k].slice(-50); LS.set('sa_drills', l);
   if (k === 'crit') { const c = LS.get('sa_crit', []); c.push({ t: Date.now(), n, ok }); LS.set('sa_crit', c.slice(-100)); }
