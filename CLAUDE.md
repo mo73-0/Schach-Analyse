@@ -204,6 +204,11 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   (Scroll-Edge-Effekt), der sich per CSS/Meta nicht abschalten lässt – Text darf nicht zu nah an den oberen Rand. Seit 14.11.2026
   Safe Area + 26 px (`--topgap`). Am 09.12.2026 getestet: 10, 18 und 20 px waren auf dem iPhone des Nutzers sichtbar unschärfer →
   zurück auf 26 px (Nutzerwunsch). Nicht weiter verringern. Die Aufgabenkarte im Training passt sich automatisch an (`fitTrainCard`).
+- **Grundregel Scrollen (Wunsch des Nutzers 14.12.2026, gilt für alle künftigen Änderungen):** Scrollen nur dort, wo es vorgesehen ist
+  (Startbildschirm, Übersicht, „Dein Spiel“, Einstellungen, Analysebrett mit Zugliste). Übungs-/Aufgabenbildschirme passen genau auf den
+  Bildschirm und sind gesperrt: Training (`body.trainfit`), Quiz-Übungen und Kritische Momente (`body.lockview`, `fitView` in
+  `app/11b-drills.js`: Karte = Restplatz, Brett feste Größe = min(Breite, Höhe − 250 px) – gleich vor/nach der Antwort, Texte gekürzt,
+  Knöpfe unten). Kein Gummiband-Effekt (`overscroll-behavior:none` auf html/body). Neue Bildschirme mit fester Ansicht genauso bauen.
 - Scroll-Sperre: Solange ein Fenster (`.modal.open`, Analyse-Overlay `#anaov`) offen ist, wird `body` per `position:fixed`
   festgehalten (`syncScrollLock`, MutationObserver auf Klassenänderungen) und die Scrollposition beim Schließen wiederhergestellt.
 - Ton nach App-Wechsel (iOS): beim Verlassen (`visibilitychange` hidden / `pagehide`) wird `Sound.stale` gesetzt; bei der

@@ -13,6 +13,7 @@ function showView(v) {
   $('viewInsights').style.display = v === 'insights' ? '' : 'none';
   $('viewCrit').style.display = v === 'crit' ? '' : 'none';
   $('viewDrill').style.display = v === 'drill' ? '' : 'none';
+  if (v !== 'drill' && v !== 'crit') fitView(); // releases the scroll lock of exercise screens
   if (v === 'insights') renderInsights();
   $('btnHome').style.display = v !== 'home' ? '' : 'none';
   $('bFlip').style.display = v === 'board' ? '' : 'none';

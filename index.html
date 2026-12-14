@@ -13,7 +13,7 @@
 <style>
 :root{--bg:#312e2b;--panel:#262522;--panel2:#3a3733;--text:#fff;--muted:#bab9b8;--accent:#81b64c;--light:#ebecd0;--dark:#739552}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{overflow-x:hidden;max-width:100%;touch-action:pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+html,body{overflow-x:hidden;max-width:100%;touch-action:pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overscroll-behavior:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .app{max-width:1200px;margin:0 auto;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));overflow-x:hidden}
 header{display:flex;align-items:center;gap:8px;padding:4px 0 8px}
@@ -348,11 +348,18 @@ body:not([data-view=home]) header h1 .t{display:none}
 .dboard .sq.dbad::after{border-color:#e06a5a;background:#e06a5a33}
 .darrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .drchoice{flex-wrap:wrap}
-.drcands{margin:6px 0}
-.drcand{display:grid;grid-template-columns:1fr auto 24px;gap:8px;padding:4px 0;border-bottom:1px solid #3a3733}
+.drcands{margin:6px 0;font-size:14px;line-height:1.5}
 .drcand.hit{color:#81b64c;font-weight:700}
 .trtimer{font-weight:800;color:#fff}.trtimer.low{color:#e06a5a}
 .playing .evalbar{visibility:hidden}
+/* exercise screens without scrolling: card = rest of the screen, buttons at the bottom, long texts clamped */
+.lockview #viewDrill .card,.lockview #viewCrit .card{display:flex;flex-direction:column;overflow:hidden;margin-bottom:0}
+.lockview #viewDrill .card>.row:last-child,.lockview #viewCrit .card>.row:last-child{margin-top:auto;padding-top:8px}
+.lockview #viewDrill .mbwrap.big,.lockview #viewCrit .mbwrap.big{width:100%;flex:none}
+.lockview .critq{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;flex:none;margin-bottom:8px}
+.lockview .critfb{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;flex:none}
+.lockview #viewDrill .hint,.lockview #viewCrit .hint{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:none}
+.lockview .drcands{flex:none}
 .selfgrid{display:flex;flex-wrap:wrap;gap:6px}
 .selfgrid .chip{background:var(--panel2)}
 .selfgrid .chip.on{background:#e06a5a;color:#fff}
@@ -576,7 +583,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="2986533e";window.SA_BUILT="14.12.2026 00:19";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="2da3a345";window.SA_BUILT="14.12.2026 01:03";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -3288,7 +3295,7 @@ function openModal(id) { $(id).classList.add('open'); }
 // so the body is pinned with position:fixed and the scroll position restored afterwards).
 let scrollLockY = null;
 function syncScrollLock() {
-  const open = !!document.querySelector('.modal.open, #anaov.open, #clockView.open, body.trainfit');
+  const open = !!document.querySelector('.modal.open, #anaov.open, #clockView.open, body.trainfit, body.lockview');
   const b = document.body.style;
   if (open && scrollLockY == null) {
     scrollLockY = window.scrollY;
@@ -4965,7 +4972,7 @@ function renderCrit() {
   if (crit.k >= crit.items.length) {
     const n = crit.items.length;
     el.innerHTML = `<div class="card"><h2 style="margin:0 0 8px">Kritische Momente</h2><div class="critres">${crit.ok} von ${n}</div><div class="hint">${crit.ok >= n * 0.8 ? 'Sehr gut – du spürst, wann es darauf ankommt.' : crit.ok >= n * 0.5 ? 'Ordentlich. Achte auf Stellungen mit Schlagabtausch, Schachgeboten und ungedeckten Figuren.' : 'Hier steckt Potenzial: In kritischen Stellungen gibt es oft nur einen guten Zug – gerade dort lohnt sich die Bedenkzeit.'}</div><div class="row" style="margin-top:12px"><button class="primary" id="critAgain">Nochmal</button><button class="iconbtn" id="critBack">Zurück</button></div></div>`;
-    return;
+    fitView(); return;
   }
   const x = crit.items[crit.k], g = x.r.gm, fen = g.pos[x.i], prev = g.moves[x.i - 1];
   const p = C.parseFen(fen), bm = C.legal(p).find(m => C.uci(m) === x.best), bestSan = bm ? C.san(p, bm) : x.best;
@@ -4982,6 +4989,7 @@ function renderCrit() {
       <div class="row"><button class="primary" id="critNext">${crit.k + 1 < crit.items.length ? 'Weiter' : 'Ergebnis'}</button></div>`;
   }
   el.innerHTML = h + `</div>`;
+  fitView();
 }
 $('viewCrit').addEventListener('click', e => {
   const a = e.target.closest('[data-crit]');
@@ -5599,7 +5607,7 @@ function renderDrill() {
     el.innerHTML = `<div class="card"><h2 style="margin:0 0 8px">${esc(d.title)}</h2><div class="critres">${drill.ok} von ${n}</div>
       <div class="hint">${drill.ok >= n * 0.8 ? 'Sehr gut!' : drill.ok >= n * 0.5 ? 'Ordentlich – mit etwas Übung wird das zum Reflex.' : 'Hier steckt Potenzial. Genau das kostet dich in deinen Partien Punkte – dranbleiben lohnt sich.'}</div>
       <div class="row" style="margin-top:12px"><button class="primary" id="drAgain">Nochmal</button><button class="iconbtn" id="drBack">Zurück</button></div></div>`;
-    return;
+    fitView(); return;
   }
   const x = drill.items[drill.i], st = drill.st;
   const last = x.last ? [x.last.from, x.last.to] : null;
@@ -5666,10 +5674,11 @@ function renderDrill() {
       else {
         const ls = st.eng || [], sg = x.me === 'w' ? 1 : -1;
         bo.arrows = ls.map((l, k) => ({ u: l.pv[0], color: k === 0 ? GREEN : 'rgba(129,182,76,.5)' })).concat(st.moves.filter(u => !ls.some(l => l.pv[0] === u)).map(u => ({ u, color: RED })));
-        const rows = ls.map((l, k) => `<div class="drcand${st.moves.includes(l.pv[0]) ? ' hit' : ''}"><span>${k + 1}. ${esc(sanOf(x.fen, l.pv[0]))}</span><span>${l.mate != null ? 'M' + Math.abs(l.mate) : fmtPawns(sg * l.cpw)}</span><span>${st.moves.includes(l.pv[0]) ? '✓' : ''}</span></div>`).join('');
+        // compact: one line with the engine's three candidates (found ones in green)
+        const rows = ls.map((l, k) => `<span class="drcand${st.moves.includes(l.pv[0]) ? ' hit' : ''}">${k + 1}. ${esc(sanOf(x.fen, l.pv[0]))} ${l.mate != null ? 'M' + Math.abs(l.mate) : fmtPawns(sg * l.cpw)}${st.moves.includes(l.pv[0]) ? ' ✓' : ''}</span>`).join(' · ');
         const hits = ls.filter(l => st.moves.includes(l.pv[0])).length;
         fb = fbox(st.right, `${st.right ? 'Den besten Zug hattest du dabei' : 'Der beste Zug war nicht dabei'} (${hits} von ${ls.length} Engine-Kandidaten gefunden).`) +
-          `<div class="drcands">${rows}</div><div class="hint">In der Partie: ${esc(x.played)}.</div>` + nextBtn;
+          `<div class="drcands">Engine: ${rows}<br><span class="sub">In der Partie: ${esc(x.played)}</span></div>` + nextBtn;
       }
       break;
     }
@@ -5685,6 +5694,7 @@ function renderDrill() {
   }
   if (!st.done && ['predict', 'opening', 'cand'].includes(drill.k) && st.sel != null) ui = (ui || '') + '';
   el.innerHTML = `<div class="card">${head}<div class="mbwrap big">${drillBoard(x.fen, x.me, bo)}</div><div class="critq">${q}</div>${ui}${fb}</div>`;
+  fitView();
 }
 function drillAnswer(right) {
   const st = drill.st; if (st.done) return;
@@ -5881,6 +5891,32 @@ function timedLoop() {
   }, 250);
 }
 
+// ---------- no scrolling in exercise screens ----------
+// Quiz screens (#viewDrill, #viewCrit) fill exactly the screen: fixed board size (same for every position, so it never
+// moves), texts are clamped, buttons sit at the bottom, page scrolling is locked (body.lockview → syncScrollLock).
+const LOCK_RESERVE = 250; // px kept for header, question, feedback and buttons below the board
+function fitView() {
+  const b = document.body;
+  const el = view === 'drill' ? $('viewDrill') : view === 'crit' ? $('viewCrit') : null;
+  const card = el && el.querySelector('.card');
+  if (!card || window.innerWidth >= 900) {
+    if (b.classList.contains('lockview')) b.classList.remove('lockview');
+    if (card) card.style.height = '';
+    return;
+  }
+  if (!b.classList.contains('lockview')) { window.scrollTo(0, 0); b.classList.add('lockview'); }
+  const off = scrollLockY != null ? scrollLockY : window.scrollY;
+  const top = card.getBoundingClientRect().top + off;
+  const H = Math.floor(window.innerHeight - top - Math.max(10, safeBottom() - 14));
+  card.style.height = H + 'px';
+  const wrap = card.querySelector('.mbwrap');
+  if (wrap) {
+    const inner = card.clientWidth - 24;
+    wrap.style.maxWidth = Math.max(180, Math.min(inner, H - LOCK_RESERVE)) + 'px';
+  }
+}
+window.addEventListener('resize', () => { if (view === 'drill' || view === 'crit') fitView(); });
+
 // Opponent profile from public games.
 // Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
 // ---------- opponent profile (public games from chess.com / Lichess) ----------
@@ -5947,6 +5983,7 @@ function showView(v) {
   $('viewInsights').style.display = v === 'insights' ? '' : 'none';
   $('viewCrit').style.display = v === 'crit' ? '' : 'none';
   $('viewDrill').style.display = v === 'drill' ? '' : 'none';
+  if (v !== 'drill' && v !== 'crit') fitView(); // releases the scroll lock of exercise screens
   if (v === 'insights') renderInsights();
   $('btnHome').style.display = v !== 'home' ? '' : 'none';
   $('bFlip').style.display = v === 'board' ? '' : 'none';

@@ -288,7 +288,7 @@ function renderDrill() {
     el.innerHTML = `<div class="card"><h2 style="margin:0 0 8px">${esc(d.title)}</h2><div class="critres">${drill.ok} von ${n}</div>
       <div class="hint">${drill.ok >= n * 0.8 ? 'Sehr gut!' : drill.ok >= n * 0.5 ? 'Ordentlich – mit etwas Übung wird das zum Reflex.' : 'Hier steckt Potenzial. Genau das kostet dich in deinen Partien Punkte – dranbleiben lohnt sich.'}</div>
       <div class="row" style="margin-top:12px"><button class="primary" id="drAgain">Nochmal</button><button class="iconbtn" id="drBack">Zurück</button></div></div>`;
-    return;
+    fitView(); return;
   }
   const x = drill.items[drill.i], st = drill.st;
   const last = x.last ? [x.last.from, x.last.to] : null;
@@ -355,10 +355,11 @@ function renderDrill() {
       else {
         const ls = st.eng || [], sg = x.me === 'w' ? 1 : -1;
         bo.arrows = ls.map((l, k) => ({ u: l.pv[0], color: k === 0 ? GREEN : 'rgba(129,182,76,.5)' })).concat(st.moves.filter(u => !ls.some(l => l.pv[0] === u)).map(u => ({ u, color: RED })));
-        const rows = ls.map((l, k) => `<div class="drcand${st.moves.includes(l.pv[0]) ? ' hit' : ''}"><span>${k + 1}. ${esc(sanOf(x.fen, l.pv[0]))}</span><span>${l.mate != null ? 'M' + Math.abs(l.mate) : fmtPawns(sg * l.cpw)}</span><span>${st.moves.includes(l.pv[0]) ? '✓' : ''}</span></div>`).join('');
+        // compact: one line with the engine's three candidates (found ones in green)
+        const rows = ls.map((l, k) => `<span class="drcand${st.moves.includes(l.pv[0]) ? ' hit' : ''}">${k + 1}. ${esc(sanOf(x.fen, l.pv[0]))} ${l.mate != null ? 'M' + Math.abs(l.mate) : fmtPawns(sg * l.cpw)}${st.moves.includes(l.pv[0]) ? ' ✓' : ''}</span>`).join(' · ');
         const hits = ls.filter(l => st.moves.includes(l.pv[0])).length;
         fb = fbox(st.right, `${st.right ? 'Den besten Zug hattest du dabei' : 'Der beste Zug war nicht dabei'} (${hits} von ${ls.length} Engine-Kandidaten gefunden).`) +
-          `<div class="drcands">${rows}</div><div class="hint">In der Partie: ${esc(x.played)}.</div>` + nextBtn;
+          `<div class="drcands">Engine: ${rows}<br><span class="sub">In der Partie: ${esc(x.played)}</span></div>` + nextBtn;
       }
       break;
     }
@@ -374,6 +375,7 @@ function renderDrill() {
   }
   if (!st.done && ['predict', 'opening', 'cand'].includes(drill.k) && st.sel != null) ui = (ui || '') + '';
   el.innerHTML = `<div class="card">${head}<div class="mbwrap big">${drillBoard(x.fen, x.me, bo)}</div><div class="critq">${q}</div>${ui}${fb}</div>`;
+  fitView();
 }
 function drillAnswer(right) {
   const st = drill.st; if (st.done) return;
@@ -569,3 +571,29 @@ function timedLoop() {
     }
   }, 250);
 }
+
+// ---------- no scrolling in exercise screens ----------
+// Quiz screens (#viewDrill, #viewCrit) fill exactly the screen: fixed board size (same for every position, so it never
+// moves), texts are clamped, buttons sit at the bottom, page scrolling is locked (body.lockview → syncScrollLock).
+const LOCK_RESERVE = 250; // px kept for header, question, feedback and buttons below the board
+function fitView() {
+  const b = document.body;
+  const el = view === 'drill' ? $('viewDrill') : view === 'crit' ? $('viewCrit') : null;
+  const card = el && el.querySelector('.card');
+  if (!card || window.innerWidth >= 900) {
+    if (b.classList.contains('lockview')) b.classList.remove('lockview');
+    if (card) card.style.height = '';
+    return;
+  }
+  if (!b.classList.contains('lockview')) { window.scrollTo(0, 0); b.classList.add('lockview'); }
+  const off = scrollLockY != null ? scrollLockY : window.scrollY;
+  const top = card.getBoundingClientRect().top + off;
+  const H = Math.floor(window.innerHeight - top - Math.max(10, safeBottom() - 14));
+  card.style.height = H + 'px';
+  const wrap = card.querySelector('.mbwrap');
+  if (wrap) {
+    const inner = card.clientWidth - 24;
+    wrap.style.maxWidth = Math.max(180, Math.min(inner, H - LOCK_RESERVE)) + 'px';
+  }
+}
+window.addEventListener('resize', () => { if (view === 'drill' || view === 'crit') fitView(); });

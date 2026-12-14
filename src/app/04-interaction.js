@@ -235,7 +235,7 @@ function openModal(id) { $(id).classList.add('open'); }
 // so the body is pinned with position:fixed and the scroll position restored afterwards).
 let scrollLockY = null;
 function syncScrollLock() {
-  const open = !!document.querySelector('.modal.open, #anaov.open, #clockView.open, body.trainfit');
+  const open = !!document.querySelector('.modal.open, #anaov.open, #clockView.open, body.trainfit, body.lockview');
   const b = document.body.style;
   if (open && scrollLockY == null) {
     scrollLockY = window.scrollY;
