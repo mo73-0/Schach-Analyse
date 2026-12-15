@@ -35,6 +35,19 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && view === 'home') { renderAccList(); if (Date.now() - lastFetch > 60000) loadAccountGames(false); if (Date.now() - lastRatings > 10 * 60000) fetchRatings(); }
 });
 
+// ---------- landscape on phones (body.land): board left, everything else right ----------
+const LAND_MQ = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
+function syncLand() {
+  const on = LAND_MQ.matches;
+  if (document.body.classList.contains('land') === on) return;
+  document.body.classList.toggle('land', on);
+  $('boardwrap').style.maxWidth = ''; trainFitKey = null;
+  if (game) renderAll();
+  fitTrainCard(); if (view === 'drill' || view === 'crit') fitViewSoon();
+}
+if (LAND_MQ.addEventListener) LAND_MQ.addEventListener('change', syncLand); else LAND_MQ.addListener(syncLand);
+document.body.classList.toggle('land', LAND_MQ.matches);
+
 // ---------- boot ----------
 async function boot() {
   renderAccInfo();

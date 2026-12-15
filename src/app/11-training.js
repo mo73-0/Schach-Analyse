@@ -165,7 +165,7 @@ function renderTrainCard() {
 // not scroll (body locked via syncScrollLock + class trainfit). Long card text scrolls inside the card.
 function fitTrainCard() {
   const b = document.body, el = $('trainCard');
-  const on = (b.classList.contains('training') || b.classList.contains('traindone')) && $('viewBoard').style.display !== 'none' && window.innerWidth < 900;
+  const on = (b.classList.contains('training') || b.classList.contains('traindone')) && $('viewBoard').style.display !== 'none' && (window.innerWidth < 900 || b.classList.contains('land'));
   const bw = $('boardwrap');
   if (!on) { el.style.minHeight = ''; el.style.height = ''; bw.style.maxWidth = ''; trainFitKey = null; if (b.classList.contains('trainfit')) b.classList.remove('trainfit'); return; }
   const gap = Math.max(10, safeBottom() - 14); // the home indicator only needs a small gap
@@ -181,7 +181,7 @@ function fitTrainCard() {
     bw.style.maxWidth = '';
     el.style.minHeight = ''; el.style.height = '';
     const need = Math.max(170, el.offsetHeight), av = availNow();
-    if (av < need) bw.style.maxWidth = Math.max(160, bw.offsetWidth - (need - av)) + 'px';
+    if (av < need && !b.classList.contains('land')) bw.style.maxWidth = Math.max(160, bw.offsetWidth - (need - av)) + 'px'; // landscape: card sits next to the board
   }
   const avail = availNow();
   el.style.minHeight = ''; el.style.height = '';

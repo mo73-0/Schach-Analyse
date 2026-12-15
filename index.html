@@ -453,6 +453,37 @@ body:not([data-view=home]) header h1 .t{display:none}
 .promo div{display:flex;background:#fff;border-radius:8px;padding:6px;gap:4px}
 .promo button{width:60px;height:60px;background-size:100%;border-radius:6px}
 .promo button:active{background-color:#ddd}
+
+/* ---------- Querformat auf dem Handy (body.land, seit 15.12.2026): Brett links über die volle Höhe, alles andere rechts ---------- */
+body.land .app{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+@media (display-mode: standalone){body.land .app{padding-top:max(6px,env(safe-area-inset-top))}}
+body.land header{padding:0 0 6px}
+body.land #viewBoard{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);column-gap:14px;row-gap:0;align-items:start}
+body.land #viewBoard .main{display:contents}
+body.land #viewBoard .boardrow{grid-column:1;grid-row:1 / 6;position:sticky;top:6px;align-self:start;justify-content:flex-start}
+body.land #viewBoard .boardwrap{flex:none;width:min(calc(100vh - 62px),56vw,calc(100vw - 380px));width:min(calc(100dvh - 62px),56vw,calc(100vw - 380px));max-width:none}
+body.land #viewBoard .player,body.land #viewBoard .controls,body.land #viewBoard .varbar,body.land #viewBoard .side{grid-column:2}
+body.land #viewBoard .player{padding:3px 2px}
+body.land #viewBoard .controls{margin-top:6px}
+body.land #viewBoard .controls button{padding:7px 0}
+body.land #trainCard>.row{gap:6px;flex-wrap:nowrap}body.land #trainCard>.row button{padding:8px 10px;font-size:14px;white-space:nowrap}
+body.land #trainCard .meta{font-size:11px}
+@media (max-width:740px){body.land #trainCard>.row button{padding:8px 8px;font-size:13px}}
+body.land #viewBoard .side{position:static;max-height:none;overflow:visible;margin-top:8px}
+body.land #viewHome,body.land #viewReview,body.land #viewInsights{max-width:640px;margin-left:auto;margin-right:auto}
+body.land[data-view="home"] header,body.land[data-view="review"] header,body.land[data-view="insights"] header{max-width:640px;margin:0 auto}
+body.land[data-view="drill"],body.land[data-view="crit"]{position:fixed;left:0;right:0;top:0;overflow:hidden}
+body.land #viewDrill,body.land #viewCrit{max-width:none}
+body.land.lockview #viewDrill .card,body.land.lockview #viewCrit .card{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-content:start;margin-top:0}
+body.land.lockview #viewDrill .card>*,body.land.lockview #viewCrit .card>*{grid-column:2;min-width:0}
+body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .card>.mbwrap.big{grid-column:1;grid-row:1 / span 30;margin:0;align-self:start}
+@media (orientation:landscape) and (max-height:520px){
+  #clkPlay{flex-direction:row;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+  .clkside.top{transform:none}
+  .clkbar{flex-direction:column;justify-content:center}
+  .clkbar .iconbtn{flex:none;width:84px;padding:12px 8px}
+  .clkside .clkt{font-size:clamp(48px,11vw,110px)}
+}
 </style>
 </head>
 <body>
@@ -600,7 +631,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="eb9588c2";window.SA_BUILT="15.12.2026 22:29";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="6dcac7cf";window.SA_BUILT="15.12.2026 23:51";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -5167,7 +5198,7 @@ function renderTrainCard() {
 // not scroll (body locked via syncScrollLock + class trainfit). Long card text scrolls inside the card.
 function fitTrainCard() {
   const b = document.body, el = $('trainCard');
-  const on = (b.classList.contains('training') || b.classList.contains('traindone')) && $('viewBoard').style.display !== 'none' && window.innerWidth < 900;
+  const on = (b.classList.contains('training') || b.classList.contains('traindone')) && $('viewBoard').style.display !== 'none' && (window.innerWidth < 900 || b.classList.contains('land'));
   const bw = $('boardwrap');
   if (!on) { el.style.minHeight = ''; el.style.height = ''; bw.style.maxWidth = ''; trainFitKey = null; if (b.classList.contains('trainfit')) b.classList.remove('trainfit'); return; }
   const gap = Math.max(10, safeBottom() - 14); // the home indicator only needs a small gap
@@ -5183,7 +5214,7 @@ function fitTrainCard() {
     bw.style.maxWidth = '';
     el.style.minHeight = ''; el.style.height = '';
     const need = Math.max(170, el.offsetHeight), av = availNow();
-    if (av < need) bw.style.maxWidth = Math.max(160, bw.offsetWidth - (need - av)) + 'px';
+    if (av < need && !b.classList.contains('land')) bw.style.maxWidth = Math.max(160, bw.offsetWidth - (need - av)) + 'px'; // landscape: card sits next to the board
   }
   const avail = availNow();
   el.style.minHeight = ''; el.style.height = '';
@@ -6096,7 +6127,8 @@ function fitView() {
   const b = document.body;
   const el = view === 'drill' ? $('viewDrill') : view === 'crit' ? $('viewCrit') : null;
   const card = el && el.querySelector('.card');
-  if (!card || window.innerWidth >= 900) {
+  const land = b.classList.contains('land');
+  if (!card || (window.innerWidth >= 900 && !land)) {
     if (b.classList.contains('lockview')) b.classList.remove('lockview');
     if (card) { card.style.height = ''; card.style.maxHeight = ''; }
     return;
@@ -6110,7 +6142,9 @@ function fitView() {
   const wrap = card.querySelector('.mbwrap');
   if (wrap) {
     const inner = card.clientWidth - 24;
-    wrap.style.maxWidth = Math.max(180, Math.min(inner, H - LOCK_RESERVE)) + 'px';
+    // landscape: board left over the full card height, text and buttons right of it
+    wrap.style.maxWidth = land ? Math.max(160, Math.min(H - 24, inner * 0.56)) + 'px' : Math.max(180, Math.min(inner, H - LOCK_RESERVE)) + 'px';
+    if (land) wrap.style.width = wrap.style.maxWidth; else wrap.style.width = '';
   }
 }
 window.addEventListener('resize', () => { if (view === 'drill' || view === 'crit') fitView(); });
@@ -6204,6 +6238,19 @@ function showView(v) {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && view === 'home') { renderAccList(); if (Date.now() - lastFetch > 60000) loadAccountGames(false); if (Date.now() - lastRatings > 10 * 60000) fetchRatings(); }
 });
+
+// ---------- landscape on phones (body.land): board left, everything else right ----------
+const LAND_MQ = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
+function syncLand() {
+  const on = LAND_MQ.matches;
+  if (document.body.classList.contains('land') === on) return;
+  document.body.classList.toggle('land', on);
+  $('boardwrap').style.maxWidth = ''; trainFitKey = null;
+  if (game) renderAll();
+  fitTrainCard(); if (view === 'drill' || view === 'crit') fitViewSoon();
+}
+if (LAND_MQ.addEventListener) LAND_MQ.addEventListener('change', syncLand); else LAND_MQ.addListener(syncLand);
+document.body.classList.toggle('land', LAND_MQ.matches);
 
 // ---------- boot ----------
 async function boot() {

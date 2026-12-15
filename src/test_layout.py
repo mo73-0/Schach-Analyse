@@ -25,6 +25,9 @@ SIZES = [  # name, width, usable height
     ('Android', 412, 840),
     ('Falt-Handy offen', 690, 820),
     ('iPad hochkant', 820, 1100),
+    ('iPhone SE quer', 667, 375),
+    ('iPhone quer', 852, 372),
+    ('iPhone Pro Max quer', 956, 419),
 ]
 URL = 'http://localhost:8765/'
 

@@ -656,7 +656,8 @@ function fitView() {
   const b = document.body;
   const el = view === 'drill' ? $('viewDrill') : view === 'crit' ? $('viewCrit') : null;
   const card = el && el.querySelector('.card');
-  if (!card || window.innerWidth >= 900) {
+  const land = b.classList.contains('land');
+  if (!card || (window.innerWidth >= 900 && !land)) {
     if (b.classList.contains('lockview')) b.classList.remove('lockview');
     if (card) { card.style.height = ''; card.style.maxHeight = ''; }
     return;
@@ -670,7 +671,9 @@ function fitView() {
   const wrap = card.querySelector('.mbwrap');
   if (wrap) {
     const inner = card.clientWidth - 24;
-    wrap.style.maxWidth = Math.max(180, Math.min(inner, H - LOCK_RESERVE)) + 'px';
+    // landscape: board left over the full card height, text and buttons right of it
+    wrap.style.maxWidth = land ? Math.max(160, Math.min(H - 24, inner * 0.56)) + 'px' : Math.max(180, Math.min(inner, H - LOCK_RESERVE)) + 'px';
+    if (land) wrap.style.width = wrap.style.maxWidth; else wrap.style.width = '';
   }
 }
 window.addEventListener('resize', () => { if (view === 'drill' || view === 'crit') fitView(); });

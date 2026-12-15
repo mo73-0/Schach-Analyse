@@ -22,7 +22,7 @@ Hauptnutzer: iPhone, als Homescreen-App (PWA). Alle Texte in der App sind Deutsc
     12-opponent (Gegner-Profil), 13-main (Ansichten, Start); 11b-drills (Weitere Übungen) läuft nach 11-training; 09b-bganalysis (automatische Hintergrundanalyse). Neue Teile: Nummer so wählen, dass Top-Level-Code nach seinen Abhängigkeiten läuft.
   - `build.py` – baut `index.html`, schreibt `version.json` (App-Version = Hash der Quellen, für den Update-Hinweis) und setzt die Cache-Version in `sw.js`
   - `test_chess.js` – Perft-/PGN-Tests für `chess.js`
-  - `test_layout.py` – Layout-Test in 8 Bildschirmgrößen (iPhone SE … iPad hochkant, Referenz = Gerät des Nutzers 393×775):
+  - `test_layout.py` – Layout-Test in 11 Bildschirmgrößen (iPhone SE … iPad hochkant + 3× Querformat, Referenz = Gerät des Nutzers 393×775):
     prüft feste Bildschirme (Aufgabe, Aufgabe mit Lösung, Kritische Momente, Quiz, Ausspielen) auf Abschneiden, Verschieben,
     zu breit, Knöpfe sichtbar. `python3 src/test_layout.py SEED.json [Bildordner]` bei laufendem Server; der Seed (Partien mit
     Gegnernamen) liegt **außerhalb** des Repos (hier `/tmp/ins/seed2.json`, aus Kalibrierungs-Export gebaut)
@@ -231,6 +231,14 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Aufgabenknöpfe (eine Zeile). Quiz: `fitView`/`LOCK_RESERVE`. Gesperrte Seite immer über `scrollToLocked` positionieren (Fenster-Sperre
   kann noch aktiv sein – vorher öffneten Übungen aus „Alle Übungen“ nach oben verschoben). **Nach jeder Layout-Änderung
   `src/test_layout.py` laufen lassen.**
+- **Querformat auf dem Handy** (seit 15.12.2026, Wunsch: nicht nötig, aber soll sauber aussehen; Sperren geht bei Web-Apps auf iOS
+  nicht zuverlässig): `body.land` = `(orientation: landscape) and (max-height: 520px)` (`LAND_MQ`/`syncLand` in `13-main.js`). Brett-Ansicht:
+  `.main` wird `display:contents`, Brett links über die volle Höhe (sticky, Breite min(100dvh − 62 px, 56vw, 100vw − 380 px)), rechts
+  Spieler, Steuerleiste, Variantenleiste und alle Karten (Seite scrollt rechts, Brett bleibt stehen). Training: Karte rechts, `fitTrainCard`
+  verkleinert im Querformat das Brett nicht; kompaktere Knöpfe. Quiz/Kritische Momente: Karte als Raster, Brett links (`fitView` mit
+  `land`), Text/Knöpfe rechts. Startbildschirm/Übersicht/„Dein Spiel“: mittige Spalte 640 px (auch Kopfzeile). Schachuhr: Hälften
+  nebeneinander, nicht gedreht, Knöpfe als schmale Spalte in der Mitte. Oben nur 6 px Abstand (im Querformat keine Statusleiste).
+  Hochformat bleibt unverändert. Layout-Test enthält 3 Querformat-Größen. Ideen für Querformat-Extras (wie Taschenrechner) offen.
 - **Grundregel Scrollen (Wunsch des Nutzers 14.12.2026, gilt für alle künftigen Änderungen):** Scrollen nur dort, wo es vorgesehen ist
   (Startbildschirm, Übersicht, „Dein Spiel“, Einstellungen, Analysebrett mit Zugliste). Übungs-/Aufgabenbildschirme passen genau auf den
   Bildschirm und sind gesperrt: Training (`body.trainfit`), Quiz-Übungen und Kritische Momente (`body.lockview`, `fitView` in
