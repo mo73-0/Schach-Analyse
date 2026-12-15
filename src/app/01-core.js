@@ -25,7 +25,7 @@ const PIECE_SETS = {
   firi: 'Firi', 'kiwen-suwi': 'Kiwen-suwi', shapes: 'Formen', custom: 'Eigene',
 };
 const STRENGTH = { fast: { label: 'Schnell', ms: 250, depth: 18 }, std: { label: 'Standard', ms: 600, depth: 20 }, deep: { label: 'Gründlich', ms: 1500, depth: 22 } };
-const DEFAULTS = { ccUser: '', liUser: '', sound: true, anim: true, strength: 'std', liveDepth: 18, lines: 3, arrow: true, evalbar: true, badges: true, coords: true, theme: 'green',
+const DEFAULTS = { ccUser: '', liUser: '', autoAna: true, sound: true, anim: true, strength: 'std', liveDepth: 18, lines: 3, arrow: true, evalbar: true, badges: true, coords: true, theme: 'green',
   pattern: 'none', pieces: 'cburnett', boardLight: '#eeeed2', boardDark: '#6f8f9e', soundSet: '' };
 let S = Object.assign({}, DEFAULTS, LS.get('sa_settings', {}));
 if (!S.soundSet) S.soundSet = LS.get('sa_snd_move', null) ? 'custom' : 'wood'; // keep own sounds for existing users

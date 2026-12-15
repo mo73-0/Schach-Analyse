@@ -257,21 +257,26 @@ const Store = {
 function sortGames() { gamesCache.sort((a, b) => (b.date || 0) - (a.date || 0)); }
 function saveGame() {
   if (!game || game.free) return;
-  const prev = gamesCache.find(g => g.id === game.id);
-  const slim = evals.map(e => e && { t: e.terminal || 0, l: e.lines.map(l => ({ c: l.cpw, m: l.mate == null ? null : l.mate, p: l.pv.slice(0, 10), d: l.depth })) });
-  const complete = evals.length === positions.length && evals.every(Boolean);
+  saveRecord(game, positions, evals, cls, game.depth);
+}
+// Store one game (also used by the background analysis, which passes the game's own time as date).
+function saveRecord(g, pos, ev, cl, depth, date) {
+  const prev = gamesCache.find(x => x.id === g.id);
+  const slim = ev.map(e => e && { t: e.terminal || 0, l: e.lines.map(l => ({ c: l.cpw, m: l.mate == null ? null : l.mate, p: l.pv.slice(0, 10), d: l.depth })) });
+  const complete = ev.length === pos.length && ev.every(Boolean);
   // an unfinished analysis never wipes what we already know about this game (stats, tasks, profile)
-  const entry = Object.assign({}, prev, { id: game.id, pgn: game.pgn, h: game.headers, date: Date.now(), depth: game.depth, hid: false });
+  const entry = Object.assign({}, prev, { id: g.id, pgn: g.pgn, h: g.headers, date: date || Date.now(), depth, hid: false });
   if (complete) {
     entry.ev = slim;
-    if (cls.length) { entry.st = gameStats(game, positions, evals, cls); entry.pf = buildProfile(game, positions, evals, cls, game.depth); }
+    if (cl.length) { entry.st = gameStats(g, pos, ev, cl); entry.pf = buildProfile(g, pos, ev, cl, depth); }
   } else if (!entry.ev) entry.ev = null;
-  gamesCache = gamesCache.filter(g => g.id !== game.id);
+  gamesCache = gamesCache.filter(x => x.id !== g.id);
   gamesCache.unshift(entry);
+  if (date) sortGames();
   Store.put(entry);
   // keep raw engine data only for the newest games; older ones keep stats + profile
   let n = 0;
-  for (const g of gamesCache) if (g.ev && ++n > EV_KEEP[Store.mode]) { g.ev = null; if (Store.mode === 'idb') Store.put(g); }
+  for (const x of gamesCache) if (x.ev && ++n > EV_KEEP[Store.mode]) { x.ev = null; if (Store.mode === 'idb') Store.put(x); }
   if (Store.mode === 'idb') while (gamesCache.length > REC_KEEP.idb) Store.del(gamesCache.pop().id);
   if (Store.mode === 'ls') Store.saveLs();
 }

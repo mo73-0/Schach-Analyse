@@ -19,7 +19,7 @@ Hauptnutzer: iPhone, als Homescreen-App (PWA). Alle Texte in der App sind Deutsc
     Laden), 03-board (Analyse, Darstellung, Varianten-Feedback), 04-interaction (Brett-Bedienung, Fenster), 05-import, 06-clock (Uhr +
     abgeschaltete Spracheingabe), 07-settings (Sicherung, Update-Hinweis, Einstellungen), 08-review (Übersicht), 09-home (Startbildschirm,
     Wertungen + Verlaufsdiagramm, `enrichStored`), 10-insights („Dein Spiel“), 11-training (Aus Fehlern lernen, Kritische Momente),
-    12-opponent (Gegner-Profil), 13-main (Ansichten, Start); 11b-drills (Weitere Übungen) läuft nach 11-training. Neue Teile: Nummer so wählen, dass Top-Level-Code nach seinen Abhängigkeiten läuft.
+    12-opponent (Gegner-Profil), 13-main (Ansichten, Start); 11b-drills (Weitere Übungen) läuft nach 11-training; 09b-bganalysis (automatische Hintergrundanalyse). Neue Teile: Nummer so wählen, dass Top-Level-Code nach seinen Abhängigkeiten läuft.
   - `build.py` – baut `index.html`, schreibt `version.json` (App-Version = Hash der Quellen, für den Update-Hinweis) und setzt die Cache-Version in `sw.js`
   - `test_chess.js` – Perft-/PGN-Tests für `chess.js`
   - `test_layout.py` – Layout-Test in 8 Bildschirmgrößen (iPhone SE … iPad hochkant, Referenz = Gerät des Nutzers 393×775):
@@ -154,6 +154,16 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Reiterwechsel springt nicht: Scrollposition bleibt (höchstens bis zur Reiterleiste), Inhalt `.instab` hat Mindesthöhe
   (Bildschirmhöhe), damit kürzere Reiter die Seite nicht schrumpfen lassen; Tipp auf eine Aussage in „Das Wichtigste“ scrollt zur Reiterleiste.
   Noch offen: Zeitmanagement vs. Komplexität, Elo-Einfluss/Rangliste.
+- **Automatische Hintergrundanalyse** (seit 15.12.2026, Wunsch des Nutzers, `app/09b-bganalysis.js`): die neuesten nicht analysierten
+  Partien der Konten (`accGames`, höchstens `BG_MAX` = 20 neueste; „analysiert“ = Datensatz mit `st` oder `ev`, auch gelöschte `hid`
+  zählen als erledigt) werden nacheinander mit der normalen Analyse-Stärke auf einer **eigenen** Stockfish-Instanz (`Bg.eng`, 1 Kern)
+  analysiert. Läuft nur, solange der Startbildschirm offen und die App im Vordergrund ist und keine normale Analyse läuft
+  (`bgActive`); sonst pausiert sie nach der aktuellen Stellung (`bgWait`) – Nutzeraktionen haben immer Vorrang. Jede fertige Partie
+  wird sofort gespeichert (`saveRecord` mit Datum = Spielzeit der Partie), unfertige nie; wurde die Partie inzwischen im Vordergrund
+  analysiert → übersprungen. Anzeige: Zeile „Neue Partien werden analysiert · 2 von 5“ (`#bgAna`) über der Liste, in der Liste
+  „wird analysiert … 40 %“. Start (`bgKick`) nach dem Laden der Kontopartien, beim Zurück zum Startbildschirm, beim Einschalten.
+  Einstellung `S.autoAna` (Standard an) unter Einstellungen → Analyse. iOS hält die App im Hintergrund an → geht beim nächsten Öffnen weiter.
+  `saveGame` ist jetzt eine Hülle um `saveRecord(g, pos, ev, cl, depth, date)`.
 - Import: Liste der letzten Partien (chess.com-Monatsarchive rückwärts, Lichess mit `until`), „Ältere Partien laden“,
   bereits analysierte Partien markiert (Abgleich über PGN-Header).
 - Startbildschirm (`#viewHome`): beim Öffnen der App kein Brett, sondern „Zuletzt gespielt“ mit Plattform (chess.com/Lichess),

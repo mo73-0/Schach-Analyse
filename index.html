@@ -336,6 +336,7 @@ body:not([data-view=home]) header h1 .t{display:none}
 .trsec2{margin-top:18px;padding-top:14px;border-top:1px solid #3a3733;font-size:15px}
 .trexp{font-size:13px;color:var(--muted);margin-bottom:8px}
 .trsec2+.trexp+.trdrill{border-top:0}
+.bgana{font-size:13px;color:var(--muted);margin:2px 2px 8px}.bgpct{color:#bbb}
 .trall .clkarr{font-size:28px;color:var(--muted);font-weight:400;line-height:20px}
 .trall{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:4px;padding:12px 0 2px;background:none;border:0;border-top:1px solid #3a3733;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 #drillAll .trgrp:first-child{border-top:0;margin-top:4px;padding-top:0}
@@ -476,6 +477,7 @@ body:not([data-view=home]) header h1 .t{display:none}
     <div class="err" id="accErr"></div>
     <div class="bilanz" id="bilanz"></div>
     <div class="chips" id="filterChips"></div>
+    <div class="bgana" id="bgAna" style="display:none"></div>
     <div class="glist" id="accList"></div>
     <div class="card homecard" id="insCard" style="display:none"></div>
     <div class="card homecard" id="trainHome" style="display:none"></div>
@@ -598,7 +600,7 @@ body:not([data-view=home]) header h1 .t{display:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="6aa664d4";window.SA_BUILT="14.12.2026 20:56";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="eb9588c2";window.SA_BUILT="15.12.2026 22:29";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -1861,7 +1863,7 @@ const PIECE_SETS = {
   firi: 'Firi', 'kiwen-suwi': 'Kiwen-suwi', shapes: 'Formen', custom: 'Eigene',
 };
 const STRENGTH = { fast: { label: 'Schnell', ms: 250, depth: 18 }, std: { label: 'Standard', ms: 600, depth: 20 }, deep: { label: 'Gründlich', ms: 1500, depth: 22 } };
-const DEFAULTS = { ccUser: '', liUser: '', sound: true, anim: true, strength: 'std', liveDepth: 18, lines: 3, arrow: true, evalbar: true, badges: true, coords: true, theme: 'green',
+const DEFAULTS = { ccUser: '', liUser: '', autoAna: true, sound: true, anim: true, strength: 'std', liveDepth: 18, lines: 3, arrow: true, evalbar: true, badges: true, coords: true, theme: 'green',
   pattern: 'none', pieces: 'cburnett', boardLight: '#eeeed2', boardDark: '#6f8f9e', soundSet: '' };
 let S = Object.assign({}, DEFAULTS, LS.get('sa_settings', {}));
 if (!S.soundSet) S.soundSet = LS.get('sa_snd_move', null) ? 'custom' : 'wood'; // keep own sounds for existing users
@@ -2413,21 +2415,26 @@ const Store = {
 function sortGames() { gamesCache.sort((a, b) => (b.date || 0) - (a.date || 0)); }
 function saveGame() {
   if (!game || game.free) return;
-  const prev = gamesCache.find(g => g.id === game.id);
-  const slim = evals.map(e => e && { t: e.terminal || 0, l: e.lines.map(l => ({ c: l.cpw, m: l.mate == null ? null : l.mate, p: l.pv.slice(0, 10), d: l.depth })) });
-  const complete = evals.length === positions.length && evals.every(Boolean);
+  saveRecord(game, positions, evals, cls, game.depth);
+}
+// Store one game (also used by the background analysis, which passes the game's own time as date).
+function saveRecord(g, pos, ev, cl, depth, date) {
+  const prev = gamesCache.find(x => x.id === g.id);
+  const slim = ev.map(e => e && { t: e.terminal || 0, l: e.lines.map(l => ({ c: l.cpw, m: l.mate == null ? null : l.mate, p: l.pv.slice(0, 10), d: l.depth })) });
+  const complete = ev.length === pos.length && ev.every(Boolean);
   // an unfinished analysis never wipes what we already know about this game (stats, tasks, profile)
-  const entry = Object.assign({}, prev, { id: game.id, pgn: game.pgn, h: game.headers, date: Date.now(), depth: game.depth, hid: false });
+  const entry = Object.assign({}, prev, { id: g.id, pgn: g.pgn, h: g.headers, date: date || Date.now(), depth, hid: false });
   if (complete) {
     entry.ev = slim;
-    if (cls.length) { entry.st = gameStats(game, positions, evals, cls); entry.pf = buildProfile(game, positions, evals, cls, game.depth); }
+    if (cl.length) { entry.st = gameStats(g, pos, ev, cl); entry.pf = buildProfile(g, pos, ev, cl, depth); }
   } else if (!entry.ev) entry.ev = null;
-  gamesCache = gamesCache.filter(g => g.id !== game.id);
+  gamesCache = gamesCache.filter(x => x.id !== g.id);
   gamesCache.unshift(entry);
+  if (date) sortGames();
   Store.put(entry);
   // keep raw engine data only for the newest games; older ones keep stats + profile
   let n = 0;
-  for (const g of gamesCache) if (g.ev && ++n > EV_KEEP[Store.mode]) { g.ev = null; if (Store.mode === 'idb') Store.put(g); }
+  for (const x of gamesCache) if (x.ev && ++n > EV_KEEP[Store.mode]) { x.ev = null; if (Store.mode === 'idb') Store.put(x); }
   if (Store.mode === 'idb') while (gamesCache.length > REC_KEEP.idb) Store.del(gamesCache.pop().id);
   if (Store.mode === 'ls') Store.saveLs();
 }
@@ -3457,6 +3464,7 @@ async function loadAccountGames(more = false, fromInputs = false) {
   $('bRefresh').classList.remove('spinning');
   if (msg) { err.textContent = msg; err.style.display = 'block'; }
   renderAccList();
+  bgKick();
 }
 function timeAgo(t) {
   const s = (Date.now() - t) / 1000;
@@ -3490,7 +3498,7 @@ function renderAccList() {
   if (!shown.length) { el.innerHTML = '<div class="hint">Keine Partien für diesen Filter.</div>' + (canMore ? '<button class="iconbtn" id="bMoreGames" style="width:100%;margin-top:8px">Ältere Partien laden</button>' : ''); return; }
   const full = shown.length;
   const page = shown.slice(0, listLimit);
-  el.innerHTML = page.map(([g, k]) => `<div class="g" data-acc="${k}"><span class="res ${g.res}">${g.res === 'w' ? 'S' : g.res === 'l' ? 'N' : '½'}</span><div class="nm"><div class="top"><span>${g.white ? '♔' : '♚'} gegen ${esc(g.op)} ${g.opElo ? `<span class="sub">(${esc(g.opElo)})</span>` : ''}</span><span class="ago">${timeAgo(g.t)}</span></div><div class="sub"><span class="srcchip ${g.src === 'Lichess' ? 'li' : 'cc'}">${esc(g.src)}</span>${esc(TC[g.tc] || g.tc || '')}${done.has(headerKey(pgnHeaders(g.pgn))) ? ' · <span style="color:#81b64c">✓ analysiert</span>' : ''}</div></div><span>›</span></div>`).join('') +
+  el.innerHTML = page.map(([g, k]) => `<div class="g" data-acc="${k}"><span class="res ${g.res}">${g.res === 'w' ? 'S' : g.res === 'l' ? 'N' : '½'}</span><div class="nm"><div class="top"><span>${g.white ? '♔' : '♚'} gegen ${esc(g.op)} ${g.opElo ? `<span class="sub">(${esc(g.opElo)})</span>` : ''}</span><span class="ago">${timeAgo(g.t)}</span></div><div class="sub"><span class="srcchip ${g.src === 'Lichess' ? 'li' : 'cc'}">${esc(g.src)}</span>${esc(TC[g.tc] || g.tc || '')}${done.has(headerKey(pgnHeaders(g.pgn))) ? ' · <span style="color:#81b64c">✓ analysiert</span>' : Bg.cur && Bg.cur.key === headerKey(pgnHeaders(g.pgn)) ? ` · <span class="bgpct">wird analysiert … ${Bg.cur.pct} %</span>` : ''}</div></div><span>›</span></div>`).join('') +
     (full > listLimit ? `<button class="iconbtn" id="bShowMore" style="width:100%;margin-top:8px">Mehr anzeigen (${full - listLimit} weitere)</button>`
       : canMore ? '<button class="iconbtn" id="bMoreGames" style="width:100%;margin-top:8px">Ältere Partien laden</button>' : '');
 }
@@ -4052,6 +4060,7 @@ function renderSettings() {
     `<button class="iconbtn" id="setAccSave" style="width:100%;margin:6px 0 4px">Speichern &amp; Partien laden</button>` +
     `<h4 class="seth">Analyse</h4>` +
     `<div class="set"><label>Analyse-Stärke<small>Schnell ≈ 0,25 s, Standard ≈ 0,6 s, Gründlich ≈ 1,5 s pro Stellung</small></label><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>` +
+    tog('autoAna', 'Neue Partien automatisch analysieren', 'Deine 20 neuesten Partien werden im Hintergrund analysiert, solange der Startbildschirm offen ist. Braucht etwas Akku.') +
     rng('liveDepth', 'Tiefe für eigene Varianten', 10, 24, 'Nur wenn du selbst Züge auf dem Brett ausprobierst') +
     rng('lines', 'Engine-Linien', 1, 3) +
     tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung markierst du selbst, wo du Fehler vermutest – die App misst, wie gut du sie erkennst') +
@@ -4091,6 +4100,7 @@ $('setList').addEventListener('click', e => {
   if (!t) return;
   S[t.dataset.tog] = !S[t.dataset.tog]; saveSettings();
   t.classList.toggle('on', S[t.dataset.tog]);
+  if (t.dataset.tog === 'autoAna') bgKick();
   liveCache.clear(); renderAll();
 });
 $('setList').addEventListener('input', e => {
@@ -4546,6 +4556,82 @@ function renderRating() {
   chart.addEventListener('pointerdown', show); chart.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') show(e); });
 }
 $('ratingSheet').addEventListener('click', e => { const b = e.target.closest('[data-rg]'); if (b && rState) { rState.range = +b.dataset.rg; LS.set('sa_rrange', rState.range); renderRating(); } });
+
+// Background analysis (15.12.2026): the newest not yet analysed games of the user's accounts (max. BG_MAX) are analysed
+// automatically, one after another, with the normal analysis strength – on its own Stockfish instance (one core).
+// It only runs while the start screen is open and the app is in the foreground; anything else the user does has
+// priority (the loop pauses after the current position). Each finished game is saved at once (unfinished ones never).
+// Setting: S.autoAna („Neue Partien automatisch analysieren“).
+// Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
+const BG_MAX = 20;
+const Bg = { eng: null, run: false, cur: null, done: 0, total: 0, bad: new Set() };
+function bgActive() { return S.autoAna && view === 'home' && document.visibilityState === 'visible' && !analyzing; }
+// games of the account lists (newest first) without a finished analysis – deleted analyses (`hid`) still count as done
+function bgQueue() {
+  const done = new Set(storedGames().filter(g => g.h && (g.st || g.ev)).map(g => headerKey(g.h)));
+  return accGames.slice(0, BG_MAX).filter(a => { const k = headerKey(pgnHeaders(a.pgn)); return !done.has(k) && !Bg.bad.has(k); });
+}
+const bgWait = () => new Promise(res => { const f = () => (!S.autoAna || bgActive()) ? res() : setTimeout(f, 700); f(); });
+async function bgKick() {
+  if (Bg.run || !S.autoAna || !bgQueue().length) { bgRender(); return; }
+  Bg.run = true; Bg.done = 0;
+  try {
+    await bgWait();
+    if (!Bg.eng) {
+      await Engine.init();
+      const e = makeEngine(); await e._try(ENGINE_URL); e.status = 'ready'; Bg.eng = e;
+    }
+    while (S.autoAna) {
+      const q = bgQueue(); if (!q.length) break;
+      Bg.total = Bg.done + q.length;
+      const r = await bgAnalyse(q[0]);
+      if (r === 'stop') break;
+      Bg.done++;
+    }
+  } catch (e) { console.warn('background analysis', e); }
+  Bg.run = false; Bg.cur = null;
+  bgRender(); renderAccList();
+}
+async function bgAnalyse(a) {
+  const key = headerKey(pgnHeaders(a.pgn));
+  let pg;
+  try { pg = C.parsePgn(a.pgn); } catch (e) { pg = null; }
+  if (!pg || !pg.moves.length) { Bg.bad.add(key); return 'skip'; }
+  pg.pgn = a.pgn; pg.id = gameId(pg);
+  const pos = [pg.startFen, ...pg.moves.map(m => m.fenAfter)], ev = [];
+  const strength = S.strength, prof = STRENGTH[strength];
+  Bg.cur = { key, pct: 0 };
+  bgRender(); renderAccList();
+  Bg.eng.send('ucinewgame');
+  for (let i = 0; i < pos.length; i++) {
+    await bgWait();
+    if (!S.autoAna) return 'stop';
+    const rec = storedGames().find(x => x.id === pg.id);
+    if (rec && (rec.st || rec.ev)) return 'skip'; // analysed in the foreground meanwhile
+    const p = C.parseFen(pos[i]), st = C.status(p);
+    if (st === 'mate') ev[i] = { terminal: 'mate', lines: [{ cpw: p.turn === 'w' ? -100000 : 100000, mate: 0, pv: [] }] };
+    else if (st === 'stalemate' || st === 'insufficient') ev[i] = { terminal: 'draw', lines: [{ cpw: 0, cp: 0, pv: [] }] };
+    else {
+      const r = await Bg.eng.search({ fen: pos[i], depth: prof.depth, movetime: prof.ms, multipv: 2, kind: 'bg' });
+      if (!r || !r.lines.length) return 'stop';
+      ev[i] = { lines: r.lines };
+    }
+    Bg.cur.pct = Math.round((i + 1) / pos.length * 100);
+    const el = document.querySelector('.bgpct'); if (el) el.textContent = `wird analysiert … ${Bg.cur.pct} %`;
+  }
+  const cl = classifyGame(pg, pos, ev);
+  saveRecord(pg, pos, ev, cl, strength, a.t);
+  Bg.cur = null;
+  renderAccList(); renderHomeExtras();
+  return 'ok';
+}
+function bgRender() {
+  const el = $('bgAna'); if (!el) return;
+  if (Bg.run && Bg.cur && Bg.total > 0) {
+    el.style.display = '';
+    el.textContent = `Neue Partien werden analysiert · ${Math.min(Bg.done + 1, Bg.total)} von ${Bg.total}`;
+  } else el.style.display = 'none';
+}
 
 // Deeper analysis „Dein Spiel“ (UI for src/insights.js).
 // Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
@@ -6111,7 +6197,7 @@ function showView(v) {
     renderAccList();
     if (Date.now() - lastRatings > 10 * 60000) fetchRatings();
     setTimeout(enrichStored, 400);
-    if (Date.now() - lastFetch > 60000) loadAccountGames(false);
+    if (Date.now() - lastFetch > 60000) loadAccountGames(false); else bgKick();
   }
   window.scrollTo(0, 0);
 }

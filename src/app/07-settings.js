@@ -146,6 +146,7 @@ function renderSettings() {
     `<button class="iconbtn" id="setAccSave" style="width:100%;margin:6px 0 4px">Speichern &amp; Partien laden</button>` +
     `<h4 class="seth">Analyse</h4>` +
     `<div class="set"><label>Analyse-Stärke<small>Schnell ≈ 0,25 s, Standard ≈ 0,6 s, Gründlich ≈ 1,5 s pro Stellung</small></label><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>` +
+    tog('autoAna', 'Neue Partien automatisch analysieren', 'Deine 20 neuesten Partien werden im Hintergrund analysiert, solange der Startbildschirm offen ist. Braucht etwas Akku.') +
     rng('liveDepth', 'Tiefe für eigene Varianten', 10, 24, 'Nur wenn du selbst Züge auf dem Brett ausprobierst') +
     rng('lines', 'Engine-Linien', 1, 3) +
     tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung markierst du selbst, wo du Fehler vermutest – die App misst, wie gut du sie erkennst') +
@@ -185,6 +186,7 @@ $('setList').addEventListener('click', e => {
   if (!t) return;
   S[t.dataset.tog] = !S[t.dataset.tog]; saveSettings();
   t.classList.toggle('on', S[t.dataset.tog]);
+  if (t.dataset.tog === 'autoAna') bgKick();
   liveCache.clear(); renderAll();
 });
 $('setList').addEventListener('input', e => {

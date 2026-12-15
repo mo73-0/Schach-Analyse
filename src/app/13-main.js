@@ -27,7 +27,7 @@ function showView(v) {
     renderAccList();
     if (Date.now() - lastRatings > 10 * 60000) fetchRatings();
     setTimeout(enrichStored, 400);
-    if (Date.now() - lastFetch > 60000) loadAccountGames(false);
+    if (Date.now() - lastFetch > 60000) loadAccountGames(false); else bgKick();
   }
   window.scrollTo(0, 0);
 }
