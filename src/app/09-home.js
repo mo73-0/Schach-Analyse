@@ -22,7 +22,7 @@ function renderFilters() {
 $('filterChips').onclick = e => {
   const b = e.target.closest('[data-f]');
   if (!b) return;
-  S[b.dataset.f] = b.dataset.v; saveSettings(); listLimit = 10; renderAccList();
+  S[b.dataset.f] = b.dataset.v; saveSettings(); listLimit = 10; listExpanded = false; renderAccList(); balanceHomeSoon();
 };
 function renderBilanz() {
   const el = $('bilanz');

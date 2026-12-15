@@ -124,19 +124,41 @@ function renderAccList() {
   const shown = accGames.map((g, k) => [g, k]).filter(([g]) => passFilter(g));
   if (!shown.length) { el.innerHTML = '<div class="hint">Keine Partien für diesen Filter.</div>' + (canMore ? '<button class="iconbtn" id="bMoreGames" style="width:100%;margin-top:8px">Ältere Partien laden</button>' : ''); return; }
   const full = shown.length;
-  const page = shown.slice(0, listLimit);
+  const lim = curListLimit();
+  const page = shown.slice(0, lim);
   el.innerHTML = page.map(([g, k]) => `<div class="g" data-acc="${k}"><span class="res ${g.res}">${g.res === 'w' ? 'S' : g.res === 'l' ? 'N' : '½'}</span><div class="nm"><div class="top"><span>${g.white ? '♔' : '♚'} gegen ${esc(g.op)} ${g.opElo ? `<span class="sub">(${esc(g.opElo)})</span>` : ''}</span><span class="ago">${timeAgo(g.t)}</span></div><div class="sub"><span class="srcchip ${g.src === 'Lichess' ? 'li' : 'cc'}">${esc(g.src)}</span>${esc(TC[g.tc] || g.tc || '')}${done.has(headerKey(pgnHeaders(g.pgn))) ? ' · <span style="color:#81b64c">✓ analysiert</span>' : Bg.cur && Bg.cur.key === headerKey(pgnHeaders(g.pgn)) ? ` · <span class="bgpct">wird analysiert … ${Bg.cur.pct} %</span>` : ''}</div></div><span>›</span></div>`).join('') +
-    (full > listLimit ? `<button class="iconbtn" id="bShowMore" style="width:100%;margin-top:8px">Mehr anzeigen (${full - listLimit} weitere)</button>`
+    (full > lim ? `<button class="iconbtn" id="bShowMore" style="width:100%;margin-top:8px">Mehr anzeigen (${full - lim} weitere)</button>`
       : canMore ? '<button class="iconbtn" id="bMoreGames" style="width:100%;margin-top:8px">Ältere Partien laden</button>' : '');
+  balanceHomeSoon();
 }
 let listLimit = 10;
+// Landscape start screen (16.12.2026): the list shows only as many games as fit next to the right column, so both columns
+// end at the same height. „Mehr anzeigen“ switches back to the normal behaviour (listExpanded).
+let landFit = null, listExpanded = false, balTimer = null;
+function curListLimit() { return document.body.classList.contains('land') && !listExpanded && landFit != null ? landFit : listLimit; }
+function balanceHome() {
+  if (!document.body.classList.contains('land') || listExpanded || view !== 'home') return;
+  const main = document.querySelector('.homemain'), side = document.querySelector('.homeside'), item = document.querySelector('#accList .g');
+  if (!main || !side || !item) return;
+  const total = accGames.filter(passFilter).length, cur = Math.min(curListLimit(), total);
+  const step = item.getBoundingClientRect().height + 8; // item + gap
+  const vh = $('viewHome'); vh.classList.add('measuring'); // natural heights (normally the left column is stretched)
+  const diff = main.getBoundingClientRect().height - side.getBoundingClientRect().height;
+  vh.classList.remove('measuring');
+  let n = cur;
+  if (diff > 1) n = cur - Math.ceil(diff / step);
+  else if (-diff >= step && cur < total) n = cur + Math.floor(-diff / step);
+  n = Math.max(3, Math.min(total, n));
+  if (n !== cur || landFit == null) { landFit = n; renderAccList(); if (n !== cur) balanceHomeSoon(); }
+}
+function balanceHomeSoon() { clearTimeout(balTimer); balTimer = setTimeout(balanceHome, 60); }
 function openAccGame(g) {
   LS.set('sa_me', g.me.toLowerCase());
   importOne(g.pgn);
 }
 $('accList').onclick = e => {
   if (e.target.closest('#bMoreGames')) { listLimit += 15; loadAccountGames(true); return; }
-  if (e.target.closest('#bShowMore')) { listLimit += 15; renderAccList(); return; }
+  if (e.target.closest('#bShowMore')) { if (document.body.classList.contains('land') && !listExpanded) { listExpanded = true; listLimit = Math.max(listLimit, (landFit || 0) + 15); } else listLimit += 15; renderAccList(); return; }
   const it = e.target.closest('[data-acc]');
   if (!it) return;
   const g = accGames[+it.dataset.acc];

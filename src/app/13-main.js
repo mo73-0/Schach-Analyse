@@ -1,6 +1,6 @@
 // Views (start screen / board / review), boot. Closes the app closure.
 // Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
-function renderHomeExtras() { renderTiles(); renderInsightCard(); renderTrainHome(); }
+function renderHomeExtras() { renderTiles(); renderInsightCard(); renderTrainHome(); balanceHomeSoon(); }
 
 // ---------- views: start screen <-> board ----------
 let view = 'home';
@@ -41,7 +41,8 @@ function syncLand() {
   const on = LAND_MQ.matches;
   if (document.body.classList.contains('land') === on) return;
   document.body.classList.toggle('land', on);
-  $('boardwrap').style.maxWidth = ''; trainFitKey = null;
+  $('boardwrap').style.maxWidth = ''; trainFitKey = null; landFit = null; listExpanded = false;
+  if (view === 'home') { renderAccList(); balanceHomeSoon(); }
   if (game) renderAll();
   if (view === 'drill') renderDrill(); if (view === 'crit') renderCrit();
   if (game && game.trainer) renderTrainCard();
