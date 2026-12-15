@@ -250,7 +250,7 @@ function startDrill(k) {
   if (all.length < DRILL_MIN) return;
   if (d.play) { startPlay(k, pickSpread(all, 5)); return; }
   const items = d.pick ? d.pick(all, DRILL_N) : pickSpread(all, DRILL_N);
-  drill = { k, items, i: 0, ok: 0, st: null };
+  drill = { k, items, i: 0, ok: 0, st: null, res: [] };
   showView('drill'); drillNext(true);
 }
 
@@ -297,6 +297,19 @@ function drillBoard(fen, me, o = {}) {
   return `<div class="board mboard dboard${boardImg ? ' img' : ' pat-' + (S.pattern || 'none')}"${boardImg ? ` style="background-image:url('${boardImg}')"` : ''}>${h}${svg}</div>`;
 }
 const GREEN = 'rgba(129,182,76,.85)', RED = 'rgba(220,70,55,.85)', BLUE = 'rgba(70,140,230,.85)', ORANGE = 'rgba(230,160,40,.9)';
+// landscape only: this round so far (✓/✗ per position), streak and the last round – there is room next to the board
+function liveStatsHtml(k, res, cur, n) {
+  if (!document.body.classList.contains('land')) return '';
+  res = res || [];
+  const dots = Array.from({ length: n }, (_, j) => res[j] === true ? '<i class="ok">✓</i>' : res[j] === false ? '<i class="bad">✗</i>' : `<i class="${j === cur ? 'cur' : ''}"></i>`).join('');
+  const done = res.filter(v => v != null), right = done.filter(Boolean).length;
+  let streak = 0; for (let j = res.length - 1; j >= 0 && res[j] === true; j--) streak++;
+  const last = (drillLog()[k] || []).slice(-1)[0];
+  const parts = [done.length ? `${right} von ${done.length} richtig` : 'Noch keine Antwort'];
+  if (streak >= 2) parts.push(`Serie ${streak}`);
+  if (last) parts.push(`Letzte Runde ${last.ok} von ${last.n}`);
+  return `<div class="drlive"><div class="drdots">${dots}</div><div class="sub">${parts.join(' · ')}</div></div>`;
+}
 function renderDrill() {
   const el = $('viewDrill');
   if (!drill) { el.innerHTML = ''; return; }
@@ -392,12 +405,13 @@ function renderDrill() {
     }
   }
   if (!st.done && ['predict', 'opening', 'cand'].includes(drill.k) && st.sel != null) ui = (ui || '') + '';
-  el.innerHTML = `<div class="card">${head}<div class="mbwrap big">${drillBoard(x.fen, x.me, bo)}</div><div class="critq">${q}</div>${ui}${fb}</div>`;
+  el.innerHTML = `<div class="card">${head}<div class="mbwrap big">${drillBoard(x.fen, x.me, bo)}</div><div class="critq">${q}</div>${ui}${fb}${liveStatsHtml(drill.k, drill.res, drill.i, n)}</div>`;
   fitViewSoon();
 }
 function drillAnswer(right) {
   const st = drill.st; if (st.done) return;
   st.done = true; st.right = right; if (right) drill.ok++;
+  (drill.res = drill.res || [])[drill.i] = !!right;
   renderDrill();
 }
 // a move entered on the drill board (tap from, tap to); promotion always to a queen

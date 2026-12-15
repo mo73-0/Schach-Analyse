@@ -484,6 +484,39 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
   .clkbar .iconbtn{flex:none;width:84px;padding:12px 8px}
   .clkside .clkt{font-size:clamp(48px,11vw,110px)}
 }
+
+/* Querformat-Extras (16.12.2026) */
+body.land #viewHome{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}
+body.land[data-view="home"] header{max-width:none}
+body.land .homeside>.card:first-child,body.land .homeside>.clkcard:first-child{margin-top:0}
+body.land .homeside{position:sticky;top:6px}
+@media (min-width:800px){
+  body.land:not(.training):not(.traindone):not(.playing) #viewBoard{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(9,auto) minmax(0,1fr)}
+  body.land:not(.training):not(.traindone):not(.playing) #viewBoard .boardrow{grid-row:1 / 11}
+  body.land:not(.training):not(.traindone):not(.playing) #viewBoard .side{display:contents}
+  body.land:not(.training):not(.traindone):not(.playing) #viewBoard .side>*{grid-column:2;margin:0 0 8px}
+  body.land:not(.training):not(.traindone):not(.playing) #viewBoard #fbCard{margin-top:8px;padding:10px}
+  body.land:not(.training):not(.traindone):not(.playing) #viewBoard{grid-template-columns:auto minmax(0,1.15fr) minmax(0,.85fr)}
+  body.land #fbCard .fb{gap:8px;align-items:flex-start;min-height:0}
+  body.land #fbCard .fb .badge.big,body.land #fbCard .fb>.badge{display:none}
+  body.land #fbCard .fbwhy{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:12.5px}
+  body.land:not(.training):not(.traindone):not(.playing) #viewBoard #graphCard{grid-column:3;grid-row:1 / 3;margin:0 0 8px}
+  body.land:not(.training):not(.traindone):not(.playing) #viewBoard #movesCard{grid-column:3;grid-row:3 / 11;align-self:stretch;margin:0}
+  body.land:not(.training):not(.traindone):not(.playing) #viewBoard #graphCard h3{display:none}
+  body.land:not(.training):not(.traindone):not(.playing) #viewBoard #graphCard{padding:8px}
+  body.land:not(.training):not(.traindone):not(.playing) #movesCard .moves{max-height:calc(100vh - 160px);max-height:calc(100dvh - 160px)}
+}
+body.land #graphCard .graph{height:64px}
+body.land #graphCard h3,body.land #movesCard h3,body.land #engCard h3{margin-bottom:6px}
+body.land.training #trainCtx,body.land.traindone #trainCtx{display:block!important;margin:0 0 8px;padding:8px 10px}
+body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{display:none}
+#trainCtx .sub{color:var(--muted);font-size:12px}
+#trainCtx .ctxmv{font-size:13px;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+#trainCtx svg{width:100%;height:46px;display:block;border-radius:4px;margin-top:6px}
+.drlive{margin-top:12px;padding-top:10px;border-top:1px solid #3a3733}
+.drdots{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.drdots i{width:22px;height:22px;border-radius:5px;background:#3a3733;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700}
+.drdots i.ok{background:#81b64c;color:#fff}.drdots i.bad{background:#c44a3a;color:#fff}.drdots i.cur{box-shadow:inset 0 0 0 2px #81b64c}
 </style>
 </head>
 <body>
@@ -496,6 +529,7 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
     <button class="iconbtn" id="btnSettings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="display:block"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
   </header>
   <div id="viewHome">
+   <div class="homecol homemain">
     <div class="card" id="accCard" style="display:none">
       <h3>Deine Konten</h3>
       <div class="hint" style="margin-top:0">Gib deine Benutzernamen ein – die App lädt dann automatisch deine letzten Partien.</div>
@@ -510,10 +544,13 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
     <div class="chips" id="filterChips"></div>
     <div class="bgana" id="bgAna" style="display:none"></div>
     <div class="glist" id="accList"></div>
+   </div>
+   <div class="homecol homeside">
     <div class="card homecard" id="insCard" style="display:none"></div>
     <div class="card homecard" id="trainHome" style="display:none"></div>
     <button class="clkcard" id="bHomeClock"><span class="clkico"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="14" r="8"/><path d="M12 14V10M10 2h4M12 2v4M19 7l1.5-1.5"/></svg></span><span><b>Schachuhr</b><small>Für Partien am Brett – klassisch oder mit Spracheingabe</small></span><span class="clkarr">›</span></button>
     <div class="row homeact"><button class="iconbtn" id="bHomePgn">PGN einfügen</button><button class="iconbtn" id="bHomeSaved">Gespeicherte Analysen</button><button class="iconbtn" id="bHomeFree">Analysebrett</button></div>
+   </div>
   </div>
   <div id="viewReview" style="display:none"></div>
   <div id="viewInsights" class="insv" style="display:none"></div>
@@ -540,6 +577,7 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
       <div class="varbar" id="varbar" style="display:none"><span id="vartext"></span><button class="linkbtn" id="bExitVar">Zurück zur Partie</button></div>
     </div>
     <div class="side">
+      <div class="card" id="trainCtx" style="display:none"></div>
       <div class="card" id="trainCard"></div>
       <div id="progressWrap" style="display:none"><div class="meta"><span id="progText">Analysiere…</span><span id="progPct"></span></div><div class="progress"><div id="progBar"></div></div></div>
       <div class="card" id="fbCard" style="display:none"></div>
@@ -631,7 +669,7 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="6dcac7cf";window.SA_BUILT="15.12.2026 23:51";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="ca79e80b";window.SA_BUILT="16.12.2026 00:10";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -5103,7 +5141,7 @@ function startCrit() {
   const pick = (l, n) => { const seen = new Set(), out = []; for (const x of l) { const k = x.r.gm.id + x.kind; if (seen.has(k)) continue; seen.add(k); out.push(x); if (out.length >= n) break; } return out; };
   let items = pick(cr, 5); items = items.concat(pick(ro, 10 - items.length));
   if (items.length < 10) items = items.concat(pick(cr.filter(x => !items.includes(x)), 10 - items.length));
-  crit = { items: shuffle(items), k: 0, ok: 0, ans: null };
+  crit = { items: shuffle(items), k: 0, ok: 0, ans: null, res: [] };
   showView('crit'); renderCrit();
 }
 function renderCrit() {
@@ -5128,12 +5166,12 @@ function renderCrit() {
       <div class="hint">In der Partie: ${esc(x.played)}${lbl ? ` (${esc(lbl)})` : ''}${x.spent != null ? ` nach ${fmtSec(x.spent)} Bedenkzeit` : ''}.</div>
       <div class="row"><button class="primary" id="critNext">${crit.k + 1 < crit.items.length ? 'Weiter' : 'Ergebnis'}</button></div>`;
   }
-  el.innerHTML = h + `</div>`;
+  el.innerHTML = h + liveStatsHtml('crit', crit.res, crit.k, crit.items.length) + `</div>`;
   fitViewSoon();
 }
 $('viewCrit').addEventListener('click', e => {
   const a = e.target.closest('[data-crit]');
-  if (a && crit && !crit.ans) { crit.ans = a.dataset.crit; if (crit.ans === crit.items[crit.k].kind) crit.ok++; renderCrit(); return; }
+  if (a && crit && !crit.ans) { crit.ans = a.dataset.crit; if (crit.ans === crit.items[crit.k].kind) crit.ok++; crit.res[crit.k] = crit.ans === crit.items[crit.k].kind; renderCrit(); return; }
   if (e.target.closest('#critNext')) {
     crit.k++; crit.ans = null;
     if (crit.k >= crit.items.length) drillSave('crit', crit.ok, crit.items.length);
@@ -5190,7 +5228,37 @@ async function showPlayedMove(t) {
   trainSt.busy = false; trainSt.demo = false;
   renderBoardAndInfo(); renderTrainCard();
 }
+// landscape only: where the task comes from – the moves that led to it and how the whole game went (eval graph, marker at the task)
+let trainCtxCache = { id: null, html: '' };
+function renderTrainCtx() {
+  const el = $('trainCtx');
+  const t = trainTasks[trainIdx];
+  if (!t || !document.body.classList.contains('land')) { el.innerHTML = ''; return; }
+  if (trainCtxCache.id !== t.id) {
+    let html = '';
+    try {
+      const rec = storedGames().find(g => g.id === t.id.slice(0, t.id.lastIndexOf(':')));
+      const pg = rec && C.parsePgn(rec.pgn);
+      if (pg) {
+        const k = t.ply, from = Math.max(0, k - 8);
+        const mv = pg.moves.slice(from, k).map((m, j) => { const i = from + j; return (i % 2 === 0 ? `${i / 2 + 1}.\u00a0` : j === 0 ? `${Math.floor(i / 2) + 1}…\u00a0` : '') + esc(m.san); }).join(' ');
+        const e = rec.pf && rec.pf.e || [], n = Math.max(1, e.length - 1), W = 400, H = 46;
+        let path = '';
+        if (e.length > 1) {
+          path = `M0,${H} ` + e.map((v, i) => `L${(i / n * W).toFixed(1)},${(H - A.winPct(v == null ? 0 : v) / 100 * H).toFixed(1)}`).join(' ') + ` L${W},${H} Z`;
+        }
+        const mx = (k / n * W).toFixed(1);
+        const res = (rec.h && rec.h.Result) || '';
+        html = `<div class="sub">So kam es dazu · Partie ${res ? esc(res) : ''}</div><div class="ctxmv">${mv || 'Partiebeginn'} <b style="color:#81b64c">?</b></div>` +
+          (path ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><rect width="${W}" height="${H}" fill="#403d39"/><path d="${path}" fill="#fff"/><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="#888" stroke-width=".6" stroke-dasharray="3 3"/><line x1="${mx}" y1="0" x2="${mx}" y2="${H}" stroke="#81b64c" stroke-width="3"/></svg>` : '');
+      }
+    } catch (err) { html = ''; }
+    trainCtxCache = { id: t.id, html };
+  }
+  el.innerHTML = trainCtxCache.html;
+}
 function renderTrainCard() {
+  renderTrainCtx();
   renderTrainCard0();
   fitTrainCard();
 }
@@ -5721,7 +5789,7 @@ function startDrill(k) {
   if (all.length < DRILL_MIN) return;
   if (d.play) { startPlay(k, pickSpread(all, 5)); return; }
   const items = d.pick ? d.pick(all, DRILL_N) : pickSpread(all, DRILL_N);
-  drill = { k, items, i: 0, ok: 0, st: null };
+  drill = { k, items, i: 0, ok: 0, st: null, res: [] };
   showView('drill'); drillNext(true);
 }
 
@@ -5768,6 +5836,19 @@ function drillBoard(fen, me, o = {}) {
   return `<div class="board mboard dboard${boardImg ? ' img' : ' pat-' + (S.pattern || 'none')}"${boardImg ? ` style="background-image:url('${boardImg}')"` : ''}>${h}${svg}</div>`;
 }
 const GREEN = 'rgba(129,182,76,.85)', RED = 'rgba(220,70,55,.85)', BLUE = 'rgba(70,140,230,.85)', ORANGE = 'rgba(230,160,40,.9)';
+// landscape only: this round so far (✓/✗ per position), streak and the last round – there is room next to the board
+function liveStatsHtml(k, res, cur, n) {
+  if (!document.body.classList.contains('land')) return '';
+  res = res || [];
+  const dots = Array.from({ length: n }, (_, j) => res[j] === true ? '<i class="ok">✓</i>' : res[j] === false ? '<i class="bad">✗</i>' : `<i class="${j === cur ? 'cur' : ''}"></i>`).join('');
+  const done = res.filter(v => v != null), right = done.filter(Boolean).length;
+  let streak = 0; for (let j = res.length - 1; j >= 0 && res[j] === true; j--) streak++;
+  const last = (drillLog()[k] || []).slice(-1)[0];
+  const parts = [done.length ? `${right} von ${done.length} richtig` : 'Noch keine Antwort'];
+  if (streak >= 2) parts.push(`Serie ${streak}`);
+  if (last) parts.push(`Letzte Runde ${last.ok} von ${last.n}`);
+  return `<div class="drlive"><div class="drdots">${dots}</div><div class="sub">${parts.join(' · ')}</div></div>`;
+}
 function renderDrill() {
   const el = $('viewDrill');
   if (!drill) { el.innerHTML = ''; return; }
@@ -5863,12 +5944,13 @@ function renderDrill() {
     }
   }
   if (!st.done && ['predict', 'opening', 'cand'].includes(drill.k) && st.sel != null) ui = (ui || '') + '';
-  el.innerHTML = `<div class="card">${head}<div class="mbwrap big">${drillBoard(x.fen, x.me, bo)}</div><div class="critq">${q}</div>${ui}${fb}</div>`;
+  el.innerHTML = `<div class="card">${head}<div class="mbwrap big">${drillBoard(x.fen, x.me, bo)}</div><div class="critq">${q}</div>${ui}${fb}${liveStatsHtml(drill.k, drill.res, drill.i, n)}</div>`;
   fitViewSoon();
 }
 function drillAnswer(right) {
   const st = drill.st; if (st.done) return;
   st.done = true; st.right = right; if (right) drill.ok++;
+  (drill.res = drill.res || [])[drill.i] = !!right;
   renderDrill();
 }
 // a move entered on the drill board (tap from, tap to); promotion always to a queen
@@ -6247,6 +6329,8 @@ function syncLand() {
   document.body.classList.toggle('land', on);
   $('boardwrap').style.maxWidth = ''; trainFitKey = null;
   if (game) renderAll();
+  if (view === 'drill') renderDrill(); if (view === 'crit') renderCrit();
+  if (game && game.trainer) renderTrainCard();
   fitTrainCard(); if (view === 'drill' || view === 'crit') fitViewSoon();
 }
 if (LAND_MQ.addEventListener) LAND_MQ.addEventListener('change', syncLand); else LAND_MQ.addListener(syncLand);

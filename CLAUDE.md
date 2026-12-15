@@ -238,7 +238,15 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   verkleinert im Querformat das Brett nicht; kompaktere Knöpfe. Quiz/Kritische Momente: Karte als Raster, Brett links (`fitView` mit
   `land`), Text/Knöpfe rechts. Startbildschirm/Übersicht/„Dein Spiel“: mittige Spalte 640 px (auch Kopfzeile). Schachuhr: Hälften
   nebeneinander, nicht gedreht, Knöpfe als schmale Spalte in der Mitte. Oben nur 6 px Abstand (im Querformat keine Statusleiste).
-  Hochformat bleibt unverändert. Layout-Test enthält 3 Querformat-Größen. Ideen für Querformat-Extras (wie Taschenrechner) offen.
+  Hochformat bleibt unverändert. Layout-Test enthält 3 Querformat-Größen.
+  **Querformat-Extras** (16.12.2026, Idee des Nutzers „wie Taschenrechner“, nur im Querformat sichtbar; weitere Ideen bringt der Nutzer evtl. später):
+  (1) Analyse auf einen Blick (ab 800 px Breite, nicht im Training/Ausspielen): `#viewBoard` dreispaltig, `.side` `display:contents` –
+  Mitte Spieler/Steuerung/Feedback (kompakt, ohne Symbol, Erklärung 3 Zeilen)/Engine, rechts Bewertungsverlauf (ohne Überschrift) +
+  Zugliste über die volle Höhe; darunter (< 800 px) wie bisher eine Spalte. (2) Live-Statistik in Quiz-Übungen und Kritischen Momenten
+  (`liveStatsHtml`: ✓/✗ je Stellung der Runde `drill.res`/`crit.res`, Serie, letzte Runde aus `sa_drills`). (3) Training mit Partie-Kontext
+  (`#trainCtx`/`renderTrainCtx`, ersetzt im Querformat die Spielerzeilen): letzte 8 Halbzüge bis zur Aufgabe + Bewertungsverlauf der ganzen
+  Partie aus `pf.e` mit Marke an der Aufgabe. (4) Startbildschirm zweispaltig (`.homemain` = Wertungen/Zuletzt gespielt, `.homeside` =
+  Dein Spiel/Training/Uhr/Knöpfe, sticky). Beim Drehen rendert `syncLand` Übung/Kritische Momente/Aufgabe neu.
 - **Grundregel Scrollen (Wunsch des Nutzers 14.12.2026, gilt für alle künftigen Änderungen):** Scrollen nur dort, wo es vorgesehen ist
   (Startbildschirm, Übersicht, „Dein Spiel“, Einstellungen, Analysebrett mit Zugliste). Übungs-/Aufgabenbildschirme passen genau auf den
   Bildschirm und sind gesperrt: Training (`body.trainfit`), Quiz-Übungen und Kritische Momente (`body.lockview`, `fitView` in

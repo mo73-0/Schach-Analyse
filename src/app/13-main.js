@@ -43,6 +43,8 @@ function syncLand() {
   document.body.classList.toggle('land', on);
   $('boardwrap').style.maxWidth = ''; trainFitKey = null;
   if (game) renderAll();
+  if (view === 'drill') renderDrill(); if (view === 'crit') renderCrit();
+  if (game && game.trainer) renderTrainCard();
   fitTrainCard(); if (view === 'drill' || view === 'crit') fitViewSoon();
 }
 if (LAND_MQ.addEventListener) LAND_MQ.addEventListener('change', syncLand); else LAND_MQ.addListener(syncLand);

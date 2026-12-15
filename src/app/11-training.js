@@ -70,7 +70,7 @@ function startCrit() {
   const pick = (l, n) => { const seen = new Set(), out = []; for (const x of l) { const k = x.r.gm.id + x.kind; if (seen.has(k)) continue; seen.add(k); out.push(x); if (out.length >= n) break; } return out; };
   let items = pick(cr, 5); items = items.concat(pick(ro, 10 - items.length));
   if (items.length < 10) items = items.concat(pick(cr.filter(x => !items.includes(x)), 10 - items.length));
-  crit = { items: shuffle(items), k: 0, ok: 0, ans: null };
+  crit = { items: shuffle(items), k: 0, ok: 0, ans: null, res: [] };
   showView('crit'); renderCrit();
 }
 function renderCrit() {
@@ -95,12 +95,12 @@ function renderCrit() {
       <div class="hint">In der Partie: ${esc(x.played)}${lbl ? ` (${esc(lbl)})` : ''}${x.spent != null ? ` nach ${fmtSec(x.spent)} Bedenkzeit` : ''}.</div>
       <div class="row"><button class="primary" id="critNext">${crit.k + 1 < crit.items.length ? 'Weiter' : 'Ergebnis'}</button></div>`;
   }
-  el.innerHTML = h + `</div>`;
+  el.innerHTML = h + liveStatsHtml('crit', crit.res, crit.k, crit.items.length) + `</div>`;
   fitViewSoon();
 }
 $('viewCrit').addEventListener('click', e => {
   const a = e.target.closest('[data-crit]');
-  if (a && crit && !crit.ans) { crit.ans = a.dataset.crit; if (crit.ans === crit.items[crit.k].kind) crit.ok++; renderCrit(); return; }
+  if (a && crit && !crit.ans) { crit.ans = a.dataset.crit; if (crit.ans === crit.items[crit.k].kind) crit.ok++; crit.res[crit.k] = crit.ans === crit.items[crit.k].kind; renderCrit(); return; }
   if (e.target.closest('#critNext')) {
     crit.k++; crit.ans = null;
     if (crit.k >= crit.items.length) drillSave('crit', crit.ok, crit.items.length);
@@ -157,7 +157,37 @@ async function showPlayedMove(t) {
   trainSt.busy = false; trainSt.demo = false;
   renderBoardAndInfo(); renderTrainCard();
 }
+// landscape only: where the task comes from – the moves that led to it and how the whole game went (eval graph, marker at the task)
+let trainCtxCache = { id: null, html: '' };
+function renderTrainCtx() {
+  const el = $('trainCtx');
+  const t = trainTasks[trainIdx];
+  if (!t || !document.body.classList.contains('land')) { el.innerHTML = ''; return; }
+  if (trainCtxCache.id !== t.id) {
+    let html = '';
+    try {
+      const rec = storedGames().find(g => g.id === t.id.slice(0, t.id.lastIndexOf(':')));
+      const pg = rec && C.parsePgn(rec.pgn);
+      if (pg) {
+        const k = t.ply, from = Math.max(0, k - 8);
+        const mv = pg.moves.slice(from, k).map((m, j) => { const i = from + j; return (i % 2 === 0 ? `${i / 2 + 1}.\u00a0` : j === 0 ? `${Math.floor(i / 2) + 1}…\u00a0` : '') + esc(m.san); }).join(' ');
+        const e = rec.pf && rec.pf.e || [], n = Math.max(1, e.length - 1), W = 400, H = 46;
+        let path = '';
+        if (e.length > 1) {
+          path = `M0,${H} ` + e.map((v, i) => `L${(i / n * W).toFixed(1)},${(H - A.winPct(v == null ? 0 : v) / 100 * H).toFixed(1)}`).join(' ') + ` L${W},${H} Z`;
+        }
+        const mx = (k / n * W).toFixed(1);
+        const res = (rec.h && rec.h.Result) || '';
+        html = `<div class="sub">So kam es dazu · Partie ${res ? esc(res) : ''}</div><div class="ctxmv">${mv || 'Partiebeginn'} <b style="color:#81b64c">?</b></div>` +
+          (path ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><rect width="${W}" height="${H}" fill="#403d39"/><path d="${path}" fill="#fff"/><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="#888" stroke-width=".6" stroke-dasharray="3 3"/><line x1="${mx}" y1="0" x2="${mx}" y2="${H}" stroke="#81b64c" stroke-width="3"/></svg>` : '');
+      }
+    } catch (err) { html = ''; }
+    trainCtxCache = { id: t.id, html };
+  }
+  el.innerHTML = trainCtxCache.html;
+}
 function renderTrainCard() {
+  renderTrainCtx();
   renderTrainCard0();
   fitTrainCard();
 }
