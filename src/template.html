@@ -308,6 +308,9 @@ body:not([data-view=home]) header h1 .t{display:none}
 .prow .pv{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 .prow .pv.up{color:#81b64c}.prow .pv.down{color:#e06a5a}
 .prow .pb{color:var(--muted);font-size:12px;text-align:right}
+.prow.duel{grid-template-columns:minmax(0,1fr) 64px 64px}.prow.duel .pb{font-size:14px;font-variant-numeric:tabular-nums}
+.prow.one{grid-template-columns:minmax(0,1fr) auto}
+.prow.dhead{border-top:0;padding-bottom:2px}.prow.dhead .pv,.prow.dhead .pb{font-size:12px;color:var(--muted);font-weight:600}
 .goal{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #3a3733}
 .goal .gl{flex:1;min-width:0;display:flex;flex-direction:column}
 .goal.home{border-top:1px solid #3a3733;margin-top:8px}
@@ -335,6 +338,7 @@ body:not([data-view=home]) header h1 .t{display:none}
 .trsec2{margin-top:18px;padding-top:14px;border-top:1px solid #3a3733;font-size:15px}
 .trexp{font-size:13px;color:var(--muted);margin-bottom:8px}
 .trsec2+.trexp+.trdrill{border-top:0}
+.trrev{border-top:1px solid #3a3733;margin-top:12px;padding-top:12px}
 .bgana{font-size:13px;color:var(--muted);margin:2px 2px 8px}.bgpct{color:#bbb}
 .trall .clkarr{font-size:28px;color:var(--muted);font-weight:400;line-height:20px}
 .trall{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:4px;padding:12px 0 2px;background:none;border:0;border-top:1px solid #3a3733;color:#fff;font:inherit;font-weight:700;cursor:pointer}

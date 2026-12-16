@@ -65,10 +65,11 @@ function achData() {
   const trainTimes = solvedT.filter(Boolean).concat(rounds.map(r => r.t).filter(Boolean), crit.map(r => r.t).filter(Boolean));
   const perDay = {}; for (const t of solvedT) if (t) perDay[dayKey(t)] = (perDay[dayKey(t)] || 0) + 1;
   const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
-  const accs = gs.filter(g => g.acc != null).map(g => g.acc);
-  const accGain = accs.length >= 100 ? avg(accs.slice(-50)) - avg(accs.slice(0, 50)) : null;
-  const bl = full.map(g => g.blund);
-  const blunderHalf = bl.length >= 40 ? { first: avg(bl.slice(0, 20)), last: avg(bl.slice(-20)) } : null;
+  // first vs. last block only counts when the blocks lie at least 30 days apart (no „progress“ within one marathon day)
+  const apart = (x, y) => x.length && y.length && Math.min(...y.map(g => g.t)) - Math.max(...x.map(g => g.t)) >= 30 * 86400000;
+  const ag = gs.filter(g => g.acc != null);
+  const accGain = ag.length >= 100 && apart(ag.slice(0, 50), ag.slice(-50)) ? avg(ag.slice(-50).map(g => g.acc)) - avg(ag.slice(0, 50).map(g => g.acc)) : null;
+  const blunderHalf = full.length >= 40 && apart(full.slice(0, 20), full.slice(-20)) ? { first: avg(full.slice(0, 20).map(g => g.blund)), last: avg(full.slice(-20).map(g => g.blund)) } : null;
   // rating gain per platform + time class: best later rating minus the rating of the first analysed game
   let eloGain = 0;
   const firstElo = {};
@@ -126,7 +127,7 @@ const ACH = [
   { id: 'nomist', t: 's', title: 'Makellos', d: 'Eine Partie (ab 20 Zügen) ohne Fehler und ohne Patzer.', p: D => [+D.noMistake, 1] },
   { id: 'book12', t: 's', title: 'Theoretiker', d: 'Spiele in einer Partie 12 eigene Züge lang Theorie.', p: D => [D.book, 12] },
   { id: 'playall', t: 's', title: 'Ausgespielt', d: 'Schaffe in einer Ausspiel-Übung alle 5 Stellungen.', p: D => [+D.playPerfect, 1] },
-  { id: 'lessblund', t: 's', title: 'Weniger Patzer', d: 'In deinen letzten 20 Partien halb so viele Patzer wie in deinen ersten 20 (ab 40 Partien).',
+  { id: 'lessblund', t: 's', title: 'Weniger Patzer', d: 'In deinen letzten 20 Partien halb so viele Patzer wie in deinen ersten 20 (mindestens einen Monat auseinander).',
     p: D => D.blunderHalf ? [D.blunderHalf.last <= D.blunderHalf.first / 2 ? 1 : 0, 1] : [0, 1] },
   { id: 'elo100', t: 's', title: 'Aufsteiger', d: 'Deine Wertung liegt 100 Punkte über der in deiner ersten analysierten Partie (gleiche Plattform und Bedenkzeit).', p: D => [D.eloGain, 100] },
   // Gold – grinding
@@ -134,7 +135,7 @@ const ACH = [
   { id: 'sol500', t: 'g', title: 'Meisterschüler', d: 'Löse 500 Aufgaben.', p: D => [D.solved, 500] },
   { id: 'run15', t: 'g', title: 'Eiserne Nerven', d: '15 Partien am Stück ohne Patzer.', p: D => [D.bestRun, 15] },
   { id: 'days30', t: 'g', title: 'Ein Monat', d: 'Trainiere an 30 Tagen hintereinander.', p: D => [D.streak, 30], unit: ' Tagen' },
-  { id: 'accup', t: 'g', title: 'Spürbar besser', d: 'Deine Genauigkeit der letzten 50 Partien liegt 10 Punkte über der deiner ersten 50 (ab 100 Partien).',
+  { id: 'accup', t: 'g', title: 'Spürbar besser', d: 'Deine Genauigkeit der letzten 50 Partien liegt 10 Punkte über der deiner ersten 50 (mindestens einen Monat auseinander).',
     p: D => [D.accGain == null ? 0 : Math.max(0, Math.round(D.accGain)), 10], unit: ' Punkten' },
   { id: 'bril5', t: 'g', title: 'Künstler', d: 'Spiele insgesamt 5 brillante Züge.', p: D => [D.bril, 5] },
   // Platinum – everything else done (computed in achEval)

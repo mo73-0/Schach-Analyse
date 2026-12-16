@@ -107,6 +107,11 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   „Training“ → Abschnitt „Aus Fehlern lernen“ (Erklärsatz, Schwerpunkt-Chips, offene Aufgaben + grüner „Starten“) → „Übungen für dich“
   (Erklärsatz + 2–3 Übungen aus `drillRecHtml`: Empfehlung, sonst aufgefüllt mit lange nicht gemachten) → Zeile „Alle Übungen“ mit grauem Pfeil › wie bei der Schachuhr (ohne Anzahl, Wunsch 14.12.2026)
   öffnet das Fenster `#mDrills` (`openAllDrills`/`drillAllHtml`, alle Übungen nach Gruppen). Begriff im UI: „Übungen“.
+  **Gelöste Aufgaben wiederholen** (16.12.2026, Wunsch: getrennt von den offenen Aufgaben): eigene Zeile unter den offenen Aufgaben
+  (`revRowHtml`, Knopf „Wiederholen“ nur wenn fällig). Wiederholung nach 3/10/30 Tagen (`REV_DAYS`), eigener Speicher `sa_rev` {id: {lvl, due, at}},
+  `sa_train` bleibt unberührt (gelöste Aufgaben schleichen sich nie in die offenen ein). Ohne Eintrag: fällig 3 Tage nach `sa_train[id].at`.
+  Ergebnis (`reviewResult`): erster Versuch → nächste Stufe; nach falschem Versuch → gleiche Stufe in 3 Tagen; Lösung gezeigt → zurück auf
+  Anfang, morgen wieder; nach der 30-Tage-Wiederholung „sitzt“. Modus `trainReview` (Kopf „Wiederholung · …“), max. 20 je Runde.
   Übung aus „Alle Übungen“ gestartet → beim Zurück auf den Startbildschirm öffnet sich das Fenster wieder (`drillOrigin` = 'all', in `showView`);
   aus der Empfehlung auf der Startkarte gestartet → normaler Startbildschirm (Wunsch 16.12.2026).
   **Weitere Übungen** (seit 13.12.2026, `app/11b-drills.js`, Wunsch des Nutzers): (frühere Startkarte „Aus Fehlern lernen“ = oben Hauptblock
@@ -153,9 +158,16 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   **Umbau 09.12.2026 (Wunsch: übersichtlicher, klarer Fokus auf Weiterentwicklung; Weltmeister-Vergleich bleibt, weil er das eigene Spiel
   näherbringt und unterhält):** oben Karte „Das Wichtigste“ (`keyFindings`: 3–5 Sätze mit Punkt grün/rot/blau – größte Ursache + Figur,
   Fortschritt, Zeitnot, stärkste Muster; Tipp → passender Reiter) + „Dein nächster Schritt“ (`CAUSE_TIP` zur größten Ursache).
-  Darunter 4 Reiter (`INS_TABS`): **Fehler** („Was dich Punkte kostet“ mit Tipp je Ursache, „Welche Figuren du verlierst“ –
+  Darunter 5 Reiter (`INS_TABS`): **Fehler** (seit 16.12.2026 mit Karte „Du gegen deine Gegner“ `insDuel`/`Insights.duel`: letzte 20 Partien,
+  du vs. die Gegner genau dieser Partien – Genauigkeit, Patzer/Fehler pro Partie, erster grober Fehler, Verlust je Phase und Ursache; oben je eine
+  Aussage Stärke/Schwäche, bevorzugt konkrete Ursache/Phase), **Zeit** (seit 16.12.2026 eigener Reiter, `insTime`/`Insights.timeStats`, letzte 50
+  Partien mit Uhr: Bedenkzeit pro Zug du vs. Gegner – Schnitt, kritische (Abstand ≥ 150 cp) vs. einfache Stellungen (≤ 25 cp), je Phase;
+  Tempo und Fehler (schnell < ½, lang > 2× der eigenen Durchschnittszeit der Partie); Restzeit nach Zug 10/20/30/40; Zeitnot; Aussagen nur
+  bei klaren Belegen); Fehler-Reiter außerdem („Was dich Punkte kostet“ mit Tipp je Ursache, „Welche Figuren du verlierst“ –
   Gefahrenfelder aufklappbar `insShowMap`, „Wann es passiert“ = Phasen + Zeitnot + erster Fehler + Bedenkzeit), **Fortschritt** (Ziele,
-  Vorher–nachher, Bestwerte, Selbsteinschätzung/Kritische Momente nur mit Daten), **Muster** (`patternStatements`: nur belegte Aussagen
+  „Früher – heute“ (seit 16.12.2026 **Langzeit-Vergleich** statt neueste Hälfte vs. davor – Wunsch: 20 Bullet-Partien an einem Tag sind keine
+  Entwicklung: `Insights.progress` = letzte 30 gegen 30 Partien, die ≥ 100 Partien UND ≥ 30 Tage zurückliegen (`oldBlockStart`); gilt auch für
+  „Das Wichtigste“ (Text „im Oktober“ `prWhen`), Ziele („früher x von 10“) und die Erfolge „Weniger Patzer“/„Spürbar besser“ (Blöcke ≥ 30 Tage auseinander)), Bestwerte, Selbsteinschätzung/Kritische Momente nur mit Daten), **Muster** (`patternStatements`: nur belegte Aussagen
   als Sätze; Tabellen nur über „Alle Zahlen anzeigen“ `insShowAll`; Eröffnungen kompakt (je Farbe 4); wiederkehrende Fehler nur wenn
   vorhanden), **Stil** (großer Weltmeister-Kasten mit „Davon kannst du lernen“ `PLAYERS[].tip`, „Auch ähnlich“ = zweitnächster, darunter
   die 4 Stil-Dimensionen). Erklärtexte stark gekürzt.

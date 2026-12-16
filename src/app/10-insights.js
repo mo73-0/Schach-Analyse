@@ -17,7 +17,8 @@ function recFacts(rec) {
       const gm = { id: rec.id, moves: g.moves, pos, pf: rec.pf, h: rec.h || g.headers, me };
       const f = Insights.gameFacts(gm), t = gameTime(rec);
       const acc = rec.st && me ? (me === 'w' ? rec.st.aw : rec.st.ab) : null;
-      r = { gm, f, t, s: f && me ? Insights.summary(f, gm, { acc, t }) : null };
+      const oacc = rec.st && me ? (me === 'w' ? rec.st.ab : rec.st.aw) : null;
+      r = { gm, f, t, oacc, s: f && me ? Insights.summary(f, gm, { acc, t }) : null };
     }
   } catch (e) { console.warn('facts', e); }
   if (factsMemo.size > 3000) factsMemo.clear();
@@ -71,7 +72,7 @@ function renderInsightCard() {
 $('insCard').onclick = () => showView('insights');
 let insOpen = null;
 let insTab = 'err';
-const INS_TABS = [['err', 'Fehler'], ['prog', 'Fortschritt'], ['pat', 'Muster'], ['style', 'Stil']];
+const INS_TABS = [['err', 'Fehler'], ['time', 'Zeit'], ['prog', 'Fortschritt'], ['pat', 'Muster'], ['style', 'Stil']];
 const INS_BEH_GAMES = 300, INS_GOAL_KEY = 'sa_goals';
 function insBar(p, col) { return `<span class="ibar"><i style="width:${Math.max(2, Math.min(100, p))}%;background:${col}"></i></span>`; }
 const fmtSec = s => (s >= 60 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')} min` : `${Math.round(s)} s`);
@@ -109,6 +110,11 @@ function bucketTable(rows, minN = 1) {
   return `<div class="btab"><div class="brow bh"><span></span><span>Partien</span><span>Punkte</span><span>Genauigk.</span></div>` +
     r.map(b => `<div class="brow"><span class="bl">${esc(b.l)}</span><span>${b.n}</span><span>${b.n >= 3 ? fmtPct(b.score) : '–'}</span><span>${b.n >= 3 ? fmtAcc(b.acc) : '–'}</span></div>`).join('') + `</div>`;
 }
+// „im Oktober“ / „im Oktober 2025“ for the older comparison block
+function prWhen(t) {
+  const d = new Date(t), same = d.getFullYear() === new Date().getFullYear();
+  return 'im ' + d.toLocaleDateString('de-DE', same ? { month: 'long' } : { month: 'long', year: 'numeric' });
+}
 function activeGoals() { return LS.get(INS_GOAL_KEY, ['noblunder']); }
 // what to do about the biggest cause (improvement focus)
 const CAUSE_TIP = {
@@ -122,11 +128,10 @@ const CAUSE_TIP = {
 const PIECE_LOST = { q: 'die Dame', r: 'Türme', b: 'Läufer', n: 'Springer', p: 'Bauern' };
 // everything the view needs, computed once per render
 function insData(all) {
-  const gs = all.slice(0, INS_CAUSE_GAMES), sums = all.map(r => r.s).filter(Boolean);
+  const gs = all.slice(0, INS_CAUSE_GAMES), rows = all.filter(r => r.s), sums = rows.map(r => r.s);
   const cs = Insights.causeStats(gs.map(r => r.f));
   const lm = Insights.lossMap(gs.map(r => r.f));
-  const half = Math.min(INS_CAUSE_GAMES, Math.floor(sums.length / 2));
-  const pr = Insights.progress(sums, all.map(r => r.f), half, 10);
+  const pr = Insights.progress(sums, rows.map(r => r.f)); // long-term: last 30 vs 30 games ≥ 100 games and ≥ 30 days back
   const beh = Insights.behaviour(sums, t => new Date(t).getHours());
   const top = Insights.CAUSE_ORDER.filter(c => cs.byCause[c].n).sort((a, b) => cs.byCause[b].lost - cs.byCause[a].lost)[0] || null;
   return { all, gs, sums, cs, lm, pr, beh, top };
@@ -174,13 +179,13 @@ function keyFindings(d) {
   if (d.pr.enough) {
     const [a0, a1] = d.pr.acc, [b0, b1] = d.pr.blunders;
     const drop = d.pr.causes.filter(c => c.before - c.now >= 0.1).sort((a, b) => (b.before - b.now) - (a.before - a.now))[0];
-    if (a0 != null && a1 != null && a0 - a1 >= 3) out.push({ tone: 'good', text: `Du wirst genauer: im Schnitt ${Math.round(a0)} statt ${Math.round(a1)} in den Partien davor.`, tab: 'prog' });
-    else if (b0 != null && b1 != null && b1 - b0 >= 0.3) out.push({ tone: 'good', text: `Weniger Patzer: ${b0.toFixed(1).replace('.', ',')} statt ${b1.toFixed(1).replace('.', ',')} pro Partie.`, tab: 'prog' });
-    else if (drop) out.push({ tone: 'good', text: `„${Insights.CAUSES[drop.c].label}“ passiert dir seltener als früher (${Math.round(drop.now * 100)} % statt ${Math.round(drop.before * 100)} %).`, tab: 'prog' });
-    else if (a0 != null && a1 != null && a1 - a0 >= 3) out.push({ tone: 'bad', text: `Zuletzt etwas ungenauer: im Schnitt ${Math.round(a0)} statt ${Math.round(a1)} davor.`, tab: 'prog' });
+    if (a0 != null && a1 != null && a0 - a1 >= 3) out.push({ tone: 'good', text: `Du wirst genauer: im Schnitt ${Math.round(a0)} statt ${Math.round(a1)} ${prWhen(d.pr.then)}.`, tab: 'prog' });
+    else if (b0 != null && b1 != null && b1 - b0 >= 0.3) out.push({ tone: 'good', text: `Weniger Patzer als ${prWhen(d.pr.then)}: ${b0.toFixed(1).replace('.', ',')} statt ${b1.toFixed(1).replace('.', ',')} pro Partie.`, tab: 'prog' });
+    else if (drop) out.push({ tone: 'good', text: `„${Insights.CAUSES[drop.c].label}“ passiert dir seltener als ${prWhen(d.pr.then)} (${Math.round(drop.now * 100)} % statt ${Math.round(drop.before * 100)} %).`, tab: 'prog' });
+    else if (a0 != null && a1 != null && a1 - a0 >= 3) out.push({ tone: 'bad', text: `Zuletzt etwas ungenauer: im Schnitt ${Math.round(a0)} statt ${Math.round(a1)} ${prWhen(d.pr.then)}.`, tab: 'prog' });
   }
   if (d.cs.time.games >= INS_MIN_GAMES && d.cs.lost > 0 && d.cs.time.lost / d.cs.lost >= 0.25)
-    out.push({ tone: 'bad', text: `${pct(d.cs.time.lost, d.cs.lost)} % deiner verlorenen Punkte entstehen in Zeitnot – teil dir die Bedenkzeit besser ein.`, tab: 'err' });
+    out.push({ tone: 'bad', text: `${pct(d.cs.time.lost, d.cs.lost)} % deiner verlorenen Punkte entstehen in Zeitnot – teil dir die Bedenkzeit besser ein.`, tab: 'time' });
   const pats = patternStatements(d.beh);
   pats.filter(p => p.tone === 'bad').concat(pats.filter(p => p.tone === 'good')).slice(0, 2).forEach(p => out.push({ ...p, tab: 'pat' }));
   return out.slice(0, 5);
@@ -199,7 +204,7 @@ function renderInsights() {
   h += `<div class="card kfind"><h3>Das Wichtigste</h3>${kf.map(k => `<div class="kf" data-it="${k.tab}">${toneDot(k.tone)}<span>${esc(k.text)}</span><span class="kpgo">›</span></div>`).join('') || note('Noch keine deutlichen Erkenntnisse.')}` +
     (d.top ? `<div class="knext"><b>Dein nächster Schritt</b><div>${esc(CAUSE_TIP[d.top])}${causeTaskFilter(d.top) && buildTasks().filter(causeTaskFilter(d.top)).length ? ` In „Aus Fehlern lernen“ kannst du genau das gezielt üben.` : ''}</div></div>` : '') + `</div>`;
   h += `<div class="seg instabs">${INS_TABS.map(([k, l]) => `<button data-it="${k}" class="${insTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  h += `<div class="instab">${({ err: insErrors, prog: insProgress, pat: insPatterns, style: insStyle }[insTab] || insErrors)(d)}</div>`;
+  h += `<div class="instab">${({ err: insErrors, time: insTime, prog: insProgress, pat: insPatterns, style: insStyle }[insTab] || insErrors)(d)}</div>`;
   el.innerHTML = h;
 }
 function insErrors(d) {
@@ -215,6 +220,7 @@ function insErrors(d) {
       x.ex.slice(0, 5).map(e => `<button class="iex" data-gid="${esc(e.id)}" data-gply="${e.ply + 1}"><b>Zug ${Math.floor(e.ply / 2) + 1}</b> gegen ${esc((e.side === 'w' ? e.h.Black : e.h.White) || '?')}<span class="sub"> · ${esc(A.CLASSES[e.type] ? A.CLASSES[e.type].label : '')}</span></button>`).join('') + `</div>`;
   }
   h += card('Was dich Punkte kostet', `letzte ${gs.length} Partien`, b + (cs.errors ? note('Tippe auf eine Zeile für Erklärung, Tipp und Beispiele.') : ''));
+  h += insDuel(d);
   if (lm.n >= 3) {
     const P = [['q', 'Dame'], ['r', 'Turm'], ['b', 'Läufer'], ['n', 'Springer'], ['p', 'Bauer']];
     let b2 = P.filter(([k]) => lm.pieces[k]).map(([k, l]) => `<div class="irow"><span class="il">${l}</span>${insBar(pct(lm.pieces[k], lm.n), '#fa412d')}<span class="ip">${lm.pieces[k]}×</span></div>`).join('');
@@ -232,12 +238,91 @@ function insErrors(d) {
     let b3 = PH.map(([k, l]) => `<div class="irow"><span class="il">${l}</span>${insBar(pct(ph[k], tot), '#81b64c')}<span class="ip">${pct(ph[k], tot)} %</span></div>`).join('');
     if (cs.time.games >= INS_MIN_GAMES) b3 += `<div class="irow"><span class="il">In Zeitnot</span>${insBar(pct(cs.time.lost, cs.lost), '#ffa459')}<span class="ip">${pct(cs.time.lost, cs.lost)} %</span></div>`;
     const sums = gs.map(r => r.s).filter(Boolean), fe = sums.map(x => x.firstErr).filter(x => x != null);
-    const st = cs.time.games >= INS_MIN_GAMES ? Insights.styleStats(gs.map(r => r.gm), 1) : null;
     const lines = [];
     if (fe.length) lines.push(`Dein erster grober Fehler kommt im Schnitt in Zug ${Math.round(fe.reduce((a, c) => a + c, 0) / fe.length)}.`);
-    if (st && st.time && st.time.me != null && st.time.opp != null) lines.push(`Pro Zug brauchst du im Mittel ${fmtSec(st.time.me)}, deine Gegner ${fmtSec(st.time.opp)}.`);
     h += card('Wann es passiert', '', b3 + (lines.length ? note(lines.join(' ')) : ''));
   }
+  return h;
+}
+// you vs. the opponents of your last 20 games: where you lose more (or less) than the people you actually play against
+const DUEL_GAMES = 20;
+function insDuel(d) {
+  const rs = d.all.slice(0, DUEL_GAMES);
+  if (rs.length < 10) return '';
+  const D = Insights.duel(rs.map(r => r.f), rs.map(r => ({ me: r.s ? r.s.acc : null, opp: r.oacc })));
+  const me = D.me, op = D.opp;
+  const n1 = v => (v == null ? '–' : v.toFixed(1).replace('.', ','));
+  const pts = v => (v == null ? '–' : (v * 100).toFixed(0)); // lost expected points per game ×100 = „Punkte“ per 100 games
+  // row: label | you | opponents; lowerBetter → green when you are clearly better
+  const rows = [];
+  const row = (l, a, b, fmt, lowerBetter, thr, kind = 'gen') => {
+    if (a == null || b == null) return;
+    const diff = lowerBetter ? b - a : a - b, cls = Math.abs(diff) < thr ? '' : diff > 0 ? ' up' : ' down';
+    rows.push({ l, diff, thr, cls, kind, html: `<div class="prow duel"><span class="pl">${l}</span><span class="pv${cls}">${fmt(a)}</span><span class="pb">${fmt(b)}</span></div>` });
+  };
+  row('Genauigkeit', me.acc, op.acc, v => Math.round(v), false, 3);
+  row('Patzer pro Partie', me.blunders, op.blunders, n1, true, 0.3);
+  row('Fehler pro Partie', me.mistakes, op.mistakes, n1, true, 0.3);
+  row('Erster grober Fehler', me.first, op.first, v => 'Zug ' + Math.round(v), false, 3);
+  const P = [['open', 'Verlust in der Eröffnung'], ['mid', 'Verlust im Mittelspiel'], ['end', 'Verlust im Endspiel']];
+  P.forEach(([k, l]) => row(l, me.phase[k], op.phase[k], pts, true, 0.04, 'phase'));
+  Insights.CAUSE_ORDER.forEach(c => { if ((me.cause[c] || 0) + (op.cause[c] || 0) > 0.02) row(Insights.CAUSES[c].label, me.cause[c], op.cause[c], pts, true, 0.04, 'cause'); });
+  // statements: biggest edge and biggest gap (only clear differences)
+  const lab = r => r.l.replace(/^Verlust /, '');
+  // prefer something concrete (a cause or a phase) over general numbers
+  const pickBy = (cls, dir) => { const c = rows.filter(r => r.cls === cls).sort((a, b) => dir * (b.diff / b.thr - a.diff / a.thr)); return c.find(r => r.kind !== 'gen') || c[0]; };
+  const worse = pickBy(' down', -1), better = pickBy(' up', 1);
+  const st = [];
+  if (better) st.push(`<div class="kf">${'<i class="kdot good"></i>'}<span>Stärker als deine Gegner: <b>${esc(lab(better))}</b>.</span></div>`);
+  if (worse) st.push(`<div class="kf">${'<i class="kdot bad"></i>'}<span>Hier verlierst du mehr als deine Gegner: <b>${esc(lab(worse))}</b>.</span></div>`);
+  const head = `<div class="prow duel dhead"><span class="pl"></span><span class="pv">Du</span><span class="pb">Gegner</span></div>`;
+  return card('Du gegen deine Gegner', `deine letzten ${rs.length} Partien`, (st.length ? `<div class="kfind" style="margin-bottom:8px">${st.join('')}</div>` : '') + head + rows.map(r => r.html).join('') +
+    note('Verlust = verlorene Gewinnchancen pro Partie (in Punkten von 100). Grün: du bist hier klar besser, rot: klar schlechter.'));
+}
+// time management: how you use your clock (last 50 games with clock data)
+function insTime(d) {
+  const T = Insights.timeStats(d.gs.map(r => ({ f: r.f, gm: r.gm })));
+  if (T.games < INS_MIN_GAMES) return card('Zeit', '', note(`Für die Zeit-Auswertung braucht es Partien mit Uhrzeiten (online-Partien von chess.com oder Lichess) – zurzeit ${T.games}, nötig sind ${INS_MIN_GAMES}.`));
+  const me = T.me, op = T.opp, sec = v => (v == null ? '–' : fmtSec(v));
+  const st = [];
+  // statements only when clearly supported
+  if (me.nCrit >= 12 && me.nRoutine >= 12 && me.crit != null && me.routine != null) {
+    if (me.crit <= me.routine * 1.25) st.push({ tone: 'bad', text: `In kritischen Stellungen (nur ein guter Zug) nimmst du dir kaum mehr Zeit als in einfachen: ${sec(me.crit)} statt ${sec(me.routine)}. Genau dort lohnt sich Nachdenken.` });
+    else if (me.crit >= me.routine * 2) st.push({ tone: 'good', text: `In kritischen Stellungen nimmst du dir deutlich mehr Zeit (${sec(me.crit)} statt ${sec(me.routine)}) – gut so.` });
+  }
+  const bf = T.buckets.fast, bn = T.buckets.normal, bl = T.buckets.long;
+  if (bf.n >= 30 && bn.n >= 30 && bn.rate > 0 && bf.rate >= bn.rate * 1.5)
+    st.push({ tone: 'bad', text: `Bei schnellen Zügen machst du ${(bf.rate / bn.rate).toFixed(1).replace('.', ',')}-mal so oft einen groben Fehler wie bei normalem Tempo.` });
+  if (bl.n >= 20 && bn.n >= 30 && bl.rate != null && bn.rate != null && bl.rate >= bn.rate * 1.5)
+    st.push({ tone: 'info', text: `Nach langem Nachdenken unterlaufen dir öfter Fehler – meist sind das schon schwierige Stellungen. Hilft: Kandidatenzüge aufschreiben statt im Kreis rechnen.` });
+  const pt = me.phase, tot = (pt.open || 0) + (pt.mid || 0) + (pt.end || 0);
+  if (pt.open != null && op.phase.open != null && pt.open >= op.phase.open * 1.5 && pt.open >= 3)
+    st.push({ tone: 'bad', text: `In der Eröffnung brauchst du pro Zug ${sec(pt.open)}, deine Gegner nur ${sec(op.phase.open)} – diese Zeit fehlt dir später.` });
+  if (T.ttGames >= 3 && T.ttGames / T.games >= 0.3) st.push({ tone: 'bad', text: `In ${T.ttGames} von ${T.games} Partien gerätst du in Zeitnot${T.ttShare >= 0.1 ? ` – dort entstehen ${Math.round(T.ttShare * 100)} % deiner verlorenen Punkte` : ''}.` });
+  if (T.lostOnTime >= 2) st.push({ tone: 'bad', text: `${T.lostOnTime} Partien hast du auf Zeit verloren.` });
+  if (!st.length) st.push({ tone: 'good', text: 'Deine Zeiteinteilung zeigt keine auffälligen Schwächen.' });
+  let h = `<div class="card kfind"><h3>Deine Zeiteinteilung</h3>${st.map(x => `<div class="kf">${toneDot(x.tone)}<span>${esc(x.text)}</span></div>`).join('')}</div>`;
+  // per move: you vs. opponents
+  const head = `<div class="prow duel dhead"><span class="pl"></span><span class="pv">Du</span><span class="pb">Gegner</span></div>`;
+  const r = (l, a, b) => `<div class="prow duel"><span class="pl">${l}</span><span class="pv">${sec(a)}</span><span class="pb">${sec(b)}</span></div>`;
+  h += card('Bedenkzeit pro Zug', `letzte ${T.games} Partien`, head + r('Im Schnitt', me.avg, op.avg) + r('Kritische Stellungen', me.crit, op.crit) + r('Einfache Stellungen', me.routine, op.routine) +
+    r('Eröffnung', pt.open, op.phase.open) + r('Mittelspiel', pt.mid, op.phase.mid) + r('Endspiel', pt.end, op.phase.end) +
+    note('Kritisch = nur ein Zug hält die Stellung, einfach = mehrere gleich gute Züge. Werte sind Mittelwerte bzw. typische Zeiten (Median).'));
+  // tempo vs. errors
+  const B = [['fast', 'Schnelle Züge'], ['normal', 'Normales Tempo'], ['long', 'Langes Nachdenken']];
+  const maxR = Math.max(...B.map(([k]) => T.buckets[k].rate || 0), 0.01);
+  h += card('Tempo und Fehler', '', B.map(([k, l]) => { const x = T.buckets[k]; return `<div class="irow"><span class="il">${l}</span>${insBar(Math.round((x.rate || 0) / maxR * 100), k === 'fast' ? '#ffa459' : k === 'long' ? '#5c9ee6' : '#81b64c')}<span class="ip">${x.rate == null ? '–' : Math.round(x.rate * 100) + ' %'}</span></div>`; }).join('') +
+    note('Anteil der Züge mit grobem Fehler. Schnell = unter der Hälfte deiner Durchschnittszeit in dieser Partie, lang = mehr als das Doppelte.'));
+  // remaining time over the game
+  const L = [10, 20, 30, 40].filter(k => me.left[k] != null || op.left[k] != null);
+  if (L.length) {
+    const pc = v => (v == null ? '–' : Math.round(v * 100) + ' %');
+    h += card('Restzeit im Partieverlauf', '', head + L.map(k => `<div class="prow duel"><span class="pl">Nach Zug ${k}</span><span class="pv">${pc(me.left[k])}</span><span class="pb">${pc(op.left[k])}</span></div>`).join('') +
+      note('Wie viel deiner Anfangszeit im Schnitt noch übrig ist.'));
+  }
+  h += card('Zeitnot', '', `<div class="prow one"><span class="pl">Partien mit Zeitnot</span><span class="pv">${T.ttGames} von ${T.games}</span></div>` +
+    `<div class="prow one"><span class="pl">Verlorene Punkte in Zeitnot</span><span class="pv">${Math.round(T.ttShare * 100)} %</span></div>` +
+    `<div class="prow one"><span class="pl">Auf Zeit verloren</span><span class="pv">${T.lostOnTime}</span></div>` + note('Zeitnot = weniger als 10 % der Anfangszeit übrig (mindestens 15 Sekunden).'));
   return h;
 }
 function insProgress(d) {
@@ -246,7 +331,7 @@ function insProgress(d) {
   const act = activeGoals();
   let g = act.map(id => {
     const p = Insights.goalProgress(sums, id); if (!p) return '';
-    const trend = p.before == null ? '' : ` · davor ${Math.round(p.before * 10)} von 10`;
+    const trend = p.before == null ? '' : ` · früher ${Math.round(p.before * 10)} von 10`;
     return `<div class="goal"><div class="gl"><b>${esc(p.goal.label)}</b><span class="sub">${p.met} von ${p.n} der letzten Partien${trend}</span></div><div class="gdots">${Array.from({ length: 10 }, (_, i) => `<i class="${i < p.met ? 'on' : ''}"></i>`).join('')}</div></div>`;
   }).join('');
   if (!act.length) g = note('Wähle unten ein Ziel aus.');
@@ -256,7 +341,7 @@ function insProgress(d) {
     const row = (l, now, before, fmt, better) => {
       const dd = now != null && before != null ? now - before : null;
       const good = dd == null || Math.abs(dd) < 1e-9 ? '' : (better(dd) ? ' up' : ' down');
-      return `<div class="prow"><span class="pl">${l}</span><span class="pv${good}">${fmt(now)}</span><span class="pb">vorher ${fmt(before)}</span></div>`;
+      return `<div class="prow"><span class="pl">${l}</span><span class="pv${good}">${fmt(now)}</span><span class="pb">früher ${fmt(before)}</span></div>`;
     };
     let b = row('Genauigkeit', pr.acc[0], pr.acc[1], fmtAcc, x => x > 0) +
       row('Patzer pro Partie', pr.blunders[0], pr.blunders[1], v => (v == null ? '–' : v.toFixed(1).replace('.', ',')), x => x < 0) +
@@ -264,8 +349,8 @@ function insProgress(d) {
       row('Punkte', pr.score[0], pr.score[1], fmtPct, x => x > 0);
     b += `<div class="sub" style="margin:10px 0 4px">Fehlerursachen</div>` +
       pr.causes.filter(c => c.now || c.before).map(c => row(Insights.CAUSES[c.c].label, c.now, c.before, fmtPct, x => x < 0)).join('');
-    h += card('Vorher – nachher', `letzte ${pr.n[0]} gegen ${pr.n[1]} davor`, b);
-  } else h += card('Vorher – nachher', '', few(sums.length, 20));
+    h += card('Früher – heute', `deine letzten ${pr.n[0]} Partien gegen ${pr.n[1]} Partien ${prWhen(pr.then)} (${pr.between} Partien dazwischen)`, b);
+  } else h += card('Früher – heute', '', note(`Hier vergleichst du dich mit dir selbst von früher – mit Partien, die mindestens 100 Partien und einen Monat zurückliegen. Dafür braucht es noch etwas mehr Partien im Archiv (zurzeit ${sums.length}).`));
   const bs = Insights.bests(insSums(REC_KEEP.idb));
   if (bs) {
     const vs = x => { const r = recById(x.id); return r ? ` gegen ${esc((x.me === 'w' ? r.h.Black : r.h.White) || '?')}` : ''; };

@@ -326,6 +326,88 @@ const Insights = (() => {
     return { games: facts.filter(f => f.me).length, errors, lost, byCause, phases, ownMoves, time: { games: withClock, errors: ttErr, lost: ttLost } };
   }
 
+  // ---------- time management (16.12.2026, own tab „Zeit“) ----------
+  // rows: [{ f (gameFacts), gm (with pf.g = gap best/2nd best in cp) }], newest first. Only games with clock data count.
+  function timeStats(rows) {
+    const med = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+    const avgOf = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+    const sideData = () => ({ all: [], crit: [], routine: [], phase: { open: [], mid: [], end: [] }, left: { 10: [], 20: [], 30: [], 40: [] } });
+    const me = sideData(), op = sideData();
+    const buckets = { fast: { n: 0, err: 0 }, normal: { n: 0, err: 0 }, long: { n: 0, err: 0 } };
+    let games = 0, ttGames = 0, lostOnTime = 0, ttLost = 0, lost = 0, fastLimit = [];
+    for (const { f, gm } of rows) {
+      if (!f || !f.me || !f.init) continue;
+      const mine = f.moves.filter(m => m.side === f.me);
+      if (!mine.some(m => m.spent != null)) continue;
+      games++;
+      const gap = (gm.pf && gm.pf.g) || [];
+      let tt = false;
+      for (const m of f.moves) {
+        if (m.spent == null || m.type === 'book' || m.type === 'forced') continue;
+        const D = m.side === f.me ? me : op;
+        D.all.push(m.spent); D.phase[m.phase].push(m.spent);
+        const g = gap[m.i];
+        if (g != null && m.i >= 8) { if (g >= 150) D.crit.push(m.spent); else if (g <= 25) D.routine.push(m.spent); }
+        const mv = Math.floor(m.i / 2) + 1;
+        if (m.clk != null && [10, 20, 30, 40].includes(mv)) D.left[mv].push(m.clk / f.init);
+      }
+      // speed buckets relative to the own average of this game (fast < ½ average, long > 2× average)
+      const own = mine.filter(m => m.spent != null && m.type !== 'book' && m.type !== 'forced');
+      const a = avgOf(own.map(m => m.spent)) || 0;
+      for (const m of own) {
+        const k = m.spent < a / 2 ? 'fast' : m.spent > a * 2 ? 'long' : 'normal';
+        buckets[k].n++;
+        if (['mistake', 'blunder'].includes(m.type) || (m.type === 'miss' && m.loss >= 0.1)) buckets[k].err++;
+        if (k === 'fast') fastLimit.push(a / 2);
+        if (m.lowTime) tt = true;
+        if (m.cause && m.loss >= 0.05) { lost += m.loss; if (m.lowTime) ttLost += m.loss; }
+      }
+      if (tt) ttGames++;
+      const term = String((f.h && f.h.Termination) || '');
+      const iLost = (f.res === '1-0' && f.me === 'b') || (f.res === '0-1' && f.me === 'w');
+      if (iLost && /time|zeit/i.test(term)) lostOnTime++;
+    }
+    const sum = D => ({ avg: avgOf(D.all), med: med(D.all), crit: med(D.crit), nCrit: D.crit.length, routine: med(D.routine), nRoutine: D.routine.length,
+      phase: Object.fromEntries(['open', 'mid', 'end'].map(k => [k, D.phase[k].length >= 10 ? avgOf(D.phase[k]) : null])),
+      left: Object.fromEntries([10, 20, 30, 40].map(k => [k, D.left[k].length >= 5 ? avgOf(D.left[k]) : null])) });
+    const rate = b => (b.n ? b.err / b.n : null);
+    return { games, me: sum(me), opp: sum(op), buckets: Object.fromEntries(Object.entries(buckets).map(([k, b]) => [k, { n: b.n, rate: rate(b) }])),
+      fastSec: med(fastLimit), ttGames, lostOnTime, ttShare: lost ? ttLost / lost : 0 };
+  }
+
+  // ---------- you vs. your opponents (same games) ----------
+  // Per side averages over the given games (16.12.2026, wish of the user: compare yourself with the opponents of exactly these
+  // games instead of with your own games a day earlier – shows real strengths and weaknesses). accs: [{me, opp}] per fact.
+  function duel(facts, accs = []) {
+    const side = who => {
+      let games = 0, moves = 0, blunders = 0, mistakes = 0, inacc = 0, lost = 0, first = [], phase = { open: 0, mid: 0, end: 0 }, cause = {}, lowLost = 0;
+      CAUSE_ORDER.forEach(c => { cause[c] = 0; });
+      facts.forEach(f => {
+        if (!f.me) return;
+        const sd = who === 'me' ? f.me : (f.me === 'w' ? 'b' : 'w');
+        const own = f.moves.filter(m => m.side === sd && m.type !== 'book');
+        games++; moves += own.length;
+        let fe = null;
+        for (const m of own) {
+          if (m.type === 'blunder') blunders++;
+          if (m.type === 'mistake') mistakes++;
+          if (m.type === 'inaccuracy') inacc++;
+          if (fe == null && ['mistake', 'blunder', 'miss'].includes(m.type) && m.loss >= 0.1) fe = Math.floor(m.i / 2) + 1;
+          if (!m.cause || m.loss < 0.05) continue;
+          lost += m.loss; phase[m.phase] += m.loss; cause[m.cause] += m.loss;
+          if (m.lowTime) lowLost += m.loss;
+        }
+        if (fe != null) first.push(fe);
+      });
+      const per = v => (games ? v / games : null);
+      const accL = accs.map(a => a && a[who]).filter(v => v != null);
+      return { games, acc: avg(accL), blunders: per(blunders), mistakes: per(mistakes), inacc: per(inacc), lost: per(lost),
+        first: avg(first), phase: { open: per(phase.open), mid: per(phase.mid), end: per(phase.end) },
+        cause: Object.fromEntries(CAUSE_ORDER.map(c => [c, per(cause[c])])), low: per(lowLost) };
+    };
+    return { me: side('me'), opp: side('opp') };
+  }
+
   // ---------- playing style ----------
   // Raw style features of one side in one game (from moves + positions only).
   function styleOf(g, side) {
@@ -443,16 +525,28 @@ const Insights = (() => {
   const avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
   const score = l => (l.length ? l.reduce((s, x) => s + (x.res === 'w' ? 1 : x.res === 'd' ? 0.5 : 0), 0) / l.length : null);
   const bucket = l => ({ n: l.length, score: score(l), acc: avg(l.map(x => x.acc).filter(x => x != null)) });
-  // sums: newest first
-  function progress(sums, facts, n = 50, min = 10) {
-    const a = sums.slice(0, n), b = sums.slice(n, 2 * n);
-    if (a.length < min || b.length < min) return { enough: false, have: sums.length, need: n + min };
-    const fa = facts.slice(0, n), fb = facts.slice(n, 2 * n);
+  // Long-term comparison (16.12.2026, wish of the user: a block of recent games against a block that lies far enough back –
+  // at least `gapGames` games AND `gapDays` days in between – so that e.g. 20 bullet games on one day are no „development“).
+  // sums: newest first (with t). Returns the start index of the older block or -1.
+  const DAY = 86400000;
+  function oldBlockStart(sums, block, gapGames = 100, gapDays = 30) {
+    const a = sums.slice(0, block); if (!a.length) return -1;
+    const limit = Math.min(...a.map(x => x.t || 0)) - gapDays * DAY;
+    for (let j = a.length + gapGames; j < sums.length; j++) if ((sums[j].t || 0) <= limit) return j;
+    return -1;
+  }
+  function progress(sums, facts, block = 30, min = 20, gapGames = 100, gapDays = 30) {
+    const a = sums.slice(0, block);
+    const j = a.length >= min ? oldBlockStart(sums, block, gapGames, gapDays) : -1;
+    const b = j >= 0 ? sums.slice(j, j + block) : [];
+    if (a.length < min || b.length < min) return { enough: false, have: sums.length, need: block + gapGames + min };
+    const fa = facts.slice(0, a.length), fb = facts.slice(j, j + b.length);
     const ca = causeStats(fa), cb = causeStats(fb);
     const share = (cs, c) => (cs.lost ? cs.byCause[c].lost / cs.lost : 0);
     const perGame = (l, k) => avg(l.map(x => x[k]));
+    const ts = b.map(x => x.t || 0).sort((x, y) => x - y);
     return {
-      enough: true, n: [a.length, b.length],
+      enough: true, n: [a.length, b.length], between: j - a.length, then: ts[Math.floor(ts.length / 2)],
       acc: [avg(a.map(x => x.acc).filter(x => x != null)), avg(b.map(x => x.acc).filter(x => x != null))],
       blunders: [perGame(a, 'blunders'), perGame(b, 'blunders')],
       firstErr: [avg(a.map(x => x.firstErr).filter(x => x != null)), avg(b.map(x => x.firstErr).filter(x => x != null))],
@@ -569,7 +663,8 @@ const Insights = (() => {
   function goalProgress(sums, id, n = 10) {
     const g = GOALS.find(x => x.id === id); if (!g) return null;
     const rel = sums.map(x => g.test(x)).filter(v => v != null);
-    const a = rel.slice(0, n), b = rel.slice(n, 2 * n);
+    const rs = sums.filter(x => g.test(x) != null);
+    const a = rel.slice(0, n), j = oldBlockStart(rs, n), b = j >= 0 ? rel.slice(j, j + n) : []; // „früher“ = long ago, not the 10 before
     return { goal: g, n: a.length, met: a.filter(Boolean).length, before: b.length >= 5 ? b.filter(Boolean).length / b.length : null };
   }
   // ---------- critical moments (training: "think here?") ----------
@@ -592,6 +687,6 @@ const Insights = (() => {
     return out;
   }
 
-  return { CAUSES, CAUSE_ORDER, causeOf, summary, progress, bests, behaviour, differs, lossMap, openingStats, recurring, GOALS, goalProgress, criticalCandidates, tcCategory, endType, lostPiece, gameFacts, keyPoints, causeStats, styleStats, styleOf, phaseOf, threatBefore, gainPly };
+  return { CAUSES, CAUSE_ORDER, causeOf, summary, progress, oldBlockStart, duel, timeStats, bests, behaviour, differs, lossMap, openingStats, recurring, GOALS, goalProgress, criticalCandidates, tcCategory, endType, lostPiece, gameFacts, keyPoints, causeStats, styleStats, styleOf, phaseOf, threatBefore, gainPly };
 })();
 if (typeof module !== 'undefined') module.exports = Insights;

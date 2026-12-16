@@ -655,7 +655,7 @@ function startTimedTraining() {
   const pr = trainProg();
   const solved = shuffleArr(buildTasks(true).filter(t => pr[t.id] && pr[t.id].ok)).slice(0, DRILL_N);
   if (!solved.length) return;
-  trainTimed = { ok: 0, n: solved.length, saved: false };
+  trainTimed = { ok: 0, n: solved.length, saved: false }; trainReview = false;
   trainTasks = solved; openTask(0);
 }
 // seconds left (frozen once the task is over)
