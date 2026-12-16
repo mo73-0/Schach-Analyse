@@ -112,7 +112,8 @@ function tileChange(r) {
 function renderTiles() {
   const el = $('ratingTiles');
   const names = { cc: S.ccUser, li: S.liUser };
-  const list = ratings && ratings.list ? ratings.list.filter(r => names[r.src]) : [];
+  const SRC_ORD = { cc: 0, li: 1 }, TC_ORD = ['bullet', 'blitz', 'rapid', 'classical', 'daily', 'correspondence'];
+  const list = ratings && ratings.list ? ratings.list.filter(r => names[r.src]).sort((a, b) => SRC_ORD[a.src] - SRC_ORD[b.src] || TC_ORD.indexOf(a.tc) - TC_ORD.indexOf(b.tc)) : [];
   if (!list.length) { el.innerHTML = ''; return; }
   el.innerHTML = list.map(r => {
     const ch = tileChange(r);
