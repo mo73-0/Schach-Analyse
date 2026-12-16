@@ -162,14 +162,10 @@ function renderAchCard() {
   el.style.visibility = '';
   const { list, fresh } = achEval();
   const done = list.filter(a => a.done);
-  // next goal: the open trophy that is closest to being done (relative)
-  const open = list.filter(a => !a.done && a.goal > 1 && !a.meta).sort((a, b) => b.cur / b.goal - a.cur / a.goal);
-  const next = open[0];
   const last = done.slice().sort((a, b) => (b.at || 0) - (a.at || 0))[0];
   const tierCount = t => done.filter(a => a.t === t).length;
   el.innerHTML = `<span class="clkico">${achIcon(last ? ACH_TIERS[last.t].color : '#888', 30)}</span><span><b>Erfolge</b>` +
     `<small>${done.length} von ${list.length} · ${tierCount('p') ? `<span style="color:${ACH_TIERS.p.color}">Platin</span> · ` : ''}<span style="color:${ACH_TIERS.g.color}">${tierCount('g')}</span> Gold · <span style="color:${ACH_TIERS.s.color}">${tierCount('s')}</span> Silber · <span style="color:${ACH_TIERS.b.color}">${tierCount('b')}</span> Bronze</small>` +
-    (next ? `<small>Als Nächstes: ${esc(next.title)} (${fmtAch(next.cur, next)} / ${fmtAch(next.goal, next)})</small>` : '') +
     `</span><span class="clkarr">›</span>`;
   fresh.forEach((a, k) => setTimeout(() => achToast(a), 600 + k * 2600));
 }
