@@ -26,6 +26,10 @@ Hauptnutzer: iPhone, als Homescreen-App (PWA). Alle Texte in der App sind Deutsc
     prüft feste Bildschirme (Aufgabe, Aufgabe mit Lösung, Kritische Momente, Quiz, Ausspielen) auf Abschneiden, Verschieben,
     zu breit, Knöpfe sichtbar. `python3 src/test_layout.py SEED.json [Bildordner]` bei laufendem Server; der Seed (Partien mit
     Gegnernamen) liegt **außerhalb** des Repos (hier `/tmp/ins/seed2.json`, aus Kalibrierungs-Export gebaut)
+  - `test_flows.py` – Ablauf-Test (16.12.2026): klickt die Hauptwege durch (Startbildschirm, Analyse öffnen/blättern, Aufgabe + Lösung +
+    nächste, Wiederholung inkl. `sa_train` unverändert, Übung aus „Alle Übungen“ + Zurück öffnet Fenster, Kritische Momente, alle Reiter
+    „Dein Spiel“, Erfolge, Einstellungen/Scroll-Sperre, Drehen) und meldet JS-Fehler. `python3 src/test_flows.py SEED.json` bei laufendem
+    Server (gleicher Seed wie `test_layout.py`). **Nach größeren Änderungen laufen lassen.**
 - `index.html` – **generiert**, nie von Hand bearbeiten
 - `sw.js` – Service Worker (Offline): `index.html` network-first, `version.json` nie gecacht, alles andere cache-first
 - `version.json` – **generiert**; die App vergleicht sie beim Start/Zurückkehren mit ihrer eigenen Version und zeigt „Neue Version verfügbar“

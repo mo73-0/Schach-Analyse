@@ -252,7 +252,6 @@ body:not([data-view=home]) header h1 .t{display:none}
 .cardhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px}
 .cardhead h3{margin:0}
 .tstat{font-size:13px;color:var(--muted)}
-.spark{width:100%;height:70px;display:block}
 .seg{display:inline-flex;background:var(--panel2);border-radius:8px;padding:2px}
 .seg button{padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;color:var(--muted)}
 .seg button.on{background:#5b5853;color:#fff}
@@ -277,7 +276,6 @@ body:not([data-view=home]) header h1 .t{display:none}
 .idet .sub,.insv .sub{color:var(--muted);font-size:12px}
 .idet .sub{margin:8px 0 4px}
 .iex{display:block;width:100%;text-align:left;padding:7px 10px;margin-top:4px;background:var(--panel2);border-radius:6px}
-.iexbtn{width:100%;margin-top:8px}
 .istyle{margin-top:10px;padding:10px;background:var(--panel2);border-radius:8px}
 .rvkey h3{margin:0 0 6px}
 .kp{position:relative;padding:8px 18px 8px 14px;border-top:1px solid #3a3733;font-size:14px;line-height:1.4;cursor:default}
@@ -306,7 +304,6 @@ body:not([data-view=home]) header h1 .t{display:none}
 .otab .brow{grid-template-columns:minmax(0,1fr) 44px 58px 50px 50px}
 .brow .bl{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .up{color:#81b64c}.down{color:#e06a5a}
-.iverd{margin-top:10px;padding:9px 10px;background:var(--panel2);border-radius:8px;font-size:14px}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) auto 88px;gap:8px;padding:7px 0;border-top:1px solid #3a3733;align-items:baseline;font-size:14px}
 .prow .pv{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 .prow .pv.up{color:#81b64c}.prow .pv.down{color:#e06a5a}
@@ -335,7 +332,6 @@ body:not([data-view=home]) header h1 .t{display:none}
 .critfb{padding:10px;border-radius:8px;margin-bottom:6px}
 .critfb.ok{background:#81b64c33}.critfb.bad{background:#e06a5a33}
 .critres{font-size:40px;font-weight:800;text-align:center;margin:8px 0}
-.trcrit{margin-top:10px;padding-top:10px;border-top:1px solid #3a3733}
 /* training card: plain list – tasks, recommendation, drills */
 .trsec{font-size:17px;font-weight:700;color:#fff;margin:4px 0 2px}
 .trsec2{margin-top:18px;padding-top:14px;border-top:1px solid #3a3733;font-size:15px}
@@ -426,10 +422,6 @@ body:not([data-view=home]) header h1 .t{display:none}
 #trainCard .treplay{margin-left:auto;font-size:12px;color:var(--accent,#81b64c)}
 #trainCard .tinfo .tstat{margin:0;line-height:1.35}
 #trainCard .tinfo .fbwhy{margin-top:2px}
-#trainCard .tbest{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:15px;color:var(--muted);margin:8px 0 2px}
-#trainCard .tbest b{color:#fff}
-#trainCard .tbline{width:16px;height:4px;border-radius:2px;background:#81b64c;flex:none}
-#trainCard .tpline{width:16px;height:4px;border-radius:2px;background:rgba(220,70,55,.85);flex:none}
 #trainCard{transition:background .3s,border-color .3s;border:2px solid transparent}
 #trainCard.solved{border-color:#81b64c;background:linear-gradient(180deg,rgba(129,182,76,.22),rgba(129,182,76,.06))}
 #trainCard.helped{border-color:#e6a23c;background:linear-gradient(180deg,rgba(230,162,60,.18),rgba(230,162,60,.05))}
@@ -676,7 +668,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="dc53cf14";window.SA_BUILT="16.12.2026 13:29";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="471908df";window.SA_BUILT="16.12.2026 13:30";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
