@@ -522,6 +522,18 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
   .clkside .clkt{font-size:clamp(48px,11vw,110px)}
 }
 
+/* PC (body.desk, also has body.land): clock halves side by side like landscape */
+body.desk #clkPlay{flex-direction:row;padding:16px}
+body.desk .clkside.top{transform:none}
+body.desk .clkmid{flex-direction:column;justify-content:center;gap:8px;width:140px;flex:none}body.desk .clkmid .clkbar,body.desk .clkres{flex-direction:column;justify-content:center;gap:8px}
+body.desk #clkPlay .clkmid .iconbtn{flex:none;width:140px;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;height:44px;font-size:15px}body.desk .clkres{margin-top:8px}
+body.desk .clkside .clkt{font-size:clamp(64px,10vw,180px)}
+body.desk #viewReview,body.desk #viewInsights,body.desk[data-view="review"] header,body.desk[data-view="insights"] header{max-width:820px}
+body.desk #viewHome,body.desk[data-view="home"] header{max-width:1120px}
+body.desk #clockView>.clkpage{max-width:640px;margin:0 auto}
+body.desk .app{max-width:1600px;padding:12px 16px 24px}
+body.desk #viewBoard{grid-template-columns:auto minmax(380px,1fr);column-gap:20px}
+body.desk #viewBoard .boardwrap{width:min(calc(100vh - 70px),calc(min(100vw,1600px) - 470px));width:min(calc(100dvh - 70px),calc(min(100vw,1600px) - 470px))}
 /* Querformat-Extras (16.12.2026) */
 body.land #viewHome{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}
 body.land[data-view="home"] header{max-width:none}

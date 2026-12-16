@@ -525,6 +525,18 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
   .clkside .clkt{font-size:clamp(48px,11vw,110px)}
 }
 
+/* PC (body.desk, also has body.land): clock halves side by side like landscape */
+body.desk #clkPlay{flex-direction:row;padding:16px}
+body.desk .clkside.top{transform:none}
+body.desk .clkmid{flex-direction:column;justify-content:center;gap:8px;width:140px;flex:none}body.desk .clkmid .clkbar,body.desk .clkres{flex-direction:column;justify-content:center;gap:8px}
+body.desk #clkPlay .clkmid .iconbtn{flex:none;width:140px;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;height:44px;font-size:15px}body.desk .clkres{margin-top:8px}
+body.desk .clkside .clkt{font-size:clamp(64px,10vw,180px)}
+body.desk #viewReview,body.desk #viewInsights,body.desk[data-view="review"] header,body.desk[data-view="insights"] header{max-width:820px}
+body.desk #viewHome,body.desk[data-view="home"] header{max-width:1120px}
+body.desk #clockView>.clkpage{max-width:640px;margin:0 auto}
+body.desk .app{max-width:1600px;padding:12px 16px 24px}
+body.desk #viewBoard{grid-template-columns:auto minmax(380px,1fr);column-gap:20px}
+body.desk #viewBoard .boardwrap{width:min(calc(100vh - 70px),calc(min(100vw,1600px) - 470px));width:min(calc(100dvh - 70px),calc(min(100vw,1600px) - 470px))}
 /* Querformat-Extras (16.12.2026) */
 body.land #viewHome{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:start}
 body.land[data-view="home"] header{max-width:none}
@@ -743,7 +755,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="ad6ffe0c";window.SA_BUILT="16.12.2026 20:50";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="fb1ec36d";window.SA_BUILT="16.12.2026 21:15";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -7088,9 +7100,13 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---------- landscape on phones (body.land): board left, everything else right ----------
+// PC/large screens (body.desk, 16.12.2026): same principle as landscape (board left, everything else right, two-column home,
+// clock halves side by side), with desk-only CSS for larger sizes. Phones (portrait and landscape) never match.
 const LAND_MQ = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
+const DESK_MQ = window.matchMedia('(min-width: 1000px) and (min-height: 560px)');
 function syncLand() {
-  const on = LAND_MQ.matches;
+  const desk = DESK_MQ.matches, on = LAND_MQ.matches || desk;
+  document.body.classList.toggle('desk', desk);
   if (document.body.classList.contains('land') === on) return;
   document.body.classList.toggle('land', on);
   $('boardwrap').style.maxWidth = ''; trainFitKey = null; landFit = null; listExpanded = false;
@@ -7100,8 +7116,9 @@ function syncLand() {
   if (game && game.trainer) renderTrainCard();
   fitTrainCard(); if (view === 'drill' || view === 'crit') fitViewSoon();
 }
-if (LAND_MQ.addEventListener) LAND_MQ.addEventListener('change', syncLand); else LAND_MQ.addListener(syncLand);
-document.body.classList.toggle('land', LAND_MQ.matches);
+for (const mq of [LAND_MQ, DESK_MQ]) { if (mq.addEventListener) mq.addEventListener('change', syncLand); else mq.addListener(syncLand); }
+document.body.classList.toggle('desk', DESK_MQ.matches);
+document.body.classList.toggle('land', LAND_MQ.matches || DESK_MQ.matches);
 
 let archiveReady = false; // trophies are only evaluated once the archive is loaded (else everything would look „new“)
 // ---------- boot ----------

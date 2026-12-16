@@ -38,9 +38,13 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---------- landscape on phones (body.land): board left, everything else right ----------
+// PC/large screens (body.desk, 16.12.2026): same principle as landscape (board left, everything else right, two-column home,
+// clock halves side by side), with desk-only CSS for larger sizes. Phones (portrait and landscape) never match.
 const LAND_MQ = window.matchMedia('(orientation: landscape) and (max-height: 520px)');
+const DESK_MQ = window.matchMedia('(min-width: 1000px) and (min-height: 560px)');
 function syncLand() {
-  const on = LAND_MQ.matches;
+  const desk = DESK_MQ.matches, on = LAND_MQ.matches || desk;
+  document.body.classList.toggle('desk', desk);
   if (document.body.classList.contains('land') === on) return;
   document.body.classList.toggle('land', on);
   $('boardwrap').style.maxWidth = ''; trainFitKey = null; landFit = null; listExpanded = false;
@@ -50,8 +54,9 @@ function syncLand() {
   if (game && game.trainer) renderTrainCard();
   fitTrainCard(); if (view === 'drill' || view === 'crit') fitViewSoon();
 }
-if (LAND_MQ.addEventListener) LAND_MQ.addEventListener('change', syncLand); else LAND_MQ.addListener(syncLand);
-document.body.classList.toggle('land', LAND_MQ.matches);
+for (const mq of [LAND_MQ, DESK_MQ]) { if (mq.addEventListener) mq.addEventListener('change', syncLand); else mq.addListener(syncLand); }
+document.body.classList.toggle('desk', DESK_MQ.matches);
+document.body.classList.toggle('land', LAND_MQ.matches || DESK_MQ.matches);
 
 let archiveReady = false; // trophies are only evaluated once the archive is loaded (else everything would look „new“)
 // ---------- boot ----------

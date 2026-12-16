@@ -280,6 +280,12 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Dein Spiel/Training/Uhr/Knöpfe); beide Spalten schließen unten gleich ab (Wunsch 16.12.2026): `balanceHome` zeigt nur so viele Partien,
   wie neben die rechte Spalte passen (`landFit`, gemessen mit `.measuring`), linke Spalte gestreckt, „Mehr anzeigen“ unten bündig;
   nach „Mehr anzeigen“ normale Liste (`listExpanded`). Beim Drehen rendert `syncLand` Übung/Kritische Momente/Aufgabe neu.
+- **PC-Layout** (seit 16.12.2026, Wunsch des Nutzers): `body.desk` = `(min-width: 1000px) and (min-height: 560px)` (`DESK_MQ` in `13-main.js`,
+  Handys hoch/quer passen nie). Am PC bekommt `body` **zusätzlich `land`** – alle Querformat-Regeln gelten (Brett links, Rest rechts,
+  Startbildschirm zweispaltig, Quiz als Raster, Training-Kontext, Uhrhälften nebeneinander), `body.desk`-Regeln passen Größen an:
+  `.app` max. 1600 px, Brett min(100dvh − 70 px, min(100vw, 1600 px) − 470 px), rechte Spalte min. 380 px; Startbildschirm max. 1120 px,
+  Übersicht/„Dein Spiel“ max. 820 px; Uhr-Einstellung/Profile mittig max. 640 px; Uhr-Knöpfe 140×44. Geprüft 1000×700 … 2560×1440.
+  Hinweis: Daten liegen je Browser getrennt (Übertragen per Sicherung).
 - **Grundregel Scrollen (Wunsch des Nutzers 14.12.2026, gilt für alle künftigen Änderungen):** Scrollen nur dort, wo es vorgesehen ist
   (Startbildschirm, Übersicht, „Dein Spiel“, Einstellungen, Analysebrett mit Zugliste). Übungs-/Aufgabenbildschirme passen genau auf den
   Bildschirm und sind gesperrt: Training (`body.trainfit`), Quiz-Übungen und Kritische Momente (`body.lockview`, `fitView` in
