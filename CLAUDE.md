@@ -156,8 +156,9 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Reiterwechsel springt nicht: Scrollposition bleibt (höchstens bis zur Reiterleiste), Inhalt `.instab` hat Mindesthöhe
   (Bildschirmhöhe), damit kürzere Reiter die Seite nicht schrumpfen lassen; Tipp auf eine Aussage in „Das Wichtigste“ scrollt zur Reiterleiste.
   Noch offen: Zeitmanagement vs. Komplexität, Elo-Einfluss/Rangliste.
-- **Erfolge** (seit 16.12.2026, Idee des Nutzers, `app/11c-achievements.js`; Nutzer schaut noch, was optimiert wird): 36 Trophäen in drei Stufen
-  (`ACH`, `ACH_TIERS`): Bronze 15 (leicht), Silber 14 (mittel), Gold 7 (Grind) ≈ 40/40/20 %. Alles wird aus vorhandenen Daten berechnet
+- **Erfolge** (seit 16.12.2026, Idee des Nutzers, `app/11c-achievements.js`; Nutzer schaut noch, was optimiert wird): 37 Trophäen in vier Stufen
+  (`ACH`, `ACH_TIERS`): Bronze 15 (leicht), Silber 14 (mittel), Gold 7 (Grind) ≈ 40/40/20 % + Platin „Vollendet“ (alle anderen, `meta`,
+  Wunsch 16.12.2026; auf der Startkarte erst sichtbar, wenn erreicht). Alles wird aus vorhandenen Daten berechnet
   (`achData`: Archiv-Datensätze mit `st`/`pf` je Partie über `achGame` – Patzer/Fehler/Brillant/Großartig/Theorie-Länge/Ergebnis/Matt/
   tiefster Stand/Genauigkeit/Wertung; `sa_train` gelöste Aufgaben, `sa_drills`/`sa_crit` Runden; Trainingsserie = längste Folge von Tagen mit
   gelöster Aufgabe oder Übungsrunde) → auch rückwirkend. Schwere Ziele messen den eigenen Fortschritt (Genauigkeit letzte 50 vs. erste 50,

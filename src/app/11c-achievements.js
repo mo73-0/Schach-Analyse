@@ -4,7 +4,7 @@
 // once as a small toast. Start screen card #achCard (between training and clock) opens the window #mAch with all trophies.
 // Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
 
-const ACH_TIERS = { b: { name: 'Bronze', color: '#c98a4b' }, s: { name: 'Silber', color: '#b9c3cc' }, g: { name: 'Gold', color: '#e6b422' } };
+const ACH_TIERS = { b: { name: 'Bronze', color: '#c98a4b' }, s: { name: 'Silber', color: '#b9c3cc' }, g: { name: 'Gold', color: '#e6b422' }, p: { name: 'Platin', color: '#9fdcec' } };
 const achIcon = (col, size = 26) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path fill="${col}" d="M7 3h10v2h3a1 1 0 0 1 1 1v2a5 5 0 0 1-4.4 4.96A5.01 5.01 0 0 1 13 15.9V18h3a1 1 0 0 1 1 1v2H7v-2a1 1 0 0 1 1-1h3v-2.1a5.01 5.01 0 0 1-3.6-2.94A5 5 0 0 1 3 8V6a1 1 0 0 1 1-1h3V3zm10 4v3.83A3 3 0 0 0 19 8V7h-2zM5 7v1a3 3 0 0 0 2 2.83V7H5z"/></svg>`;
 
 // per-game numbers for the trophies (memoised per record + profile version)
@@ -107,7 +107,7 @@ const ACH = [
   { id: 'round1', t: 'b', title: 'Aufgewärmt', d: 'Schließe deine erste Übungsrunde ab.', p: D => [D.rounds, 1] },
   { id: 'book8', t: 'b', title: 'Vorbereitet', d: 'Spiele in einer Partie 8 eigene Züge lang Theorie.', p: D => [D.book, 8] },
   { id: 'run3', t: 'b', title: 'Konzentriert', d: '3 Partien am Stück ohne Patzer.', p: D => [D.bestRun, 3] },
-  { id: 'days3', t: 'b', title: 'Dranbleiben', d: 'Trainiere an 3 Tagen hintereinander (Aufgaben oder Übungen).', p: D => [D.streak, 3], unit: ' Tage' },
+  { id: 'days3', t: 'b', title: 'Dranbleiben', d: 'Trainiere an 3 Tagen hintereinander (Aufgaben oder Übungen).', p: D => [D.streak, 3], unit: ' Tagen' },
   { id: 'mate', t: 'b', title: 'Schachmatt', d: 'Gewinne eine analysierte Partie durch Matt.', p: D => [+D.mate, 1] },
   { id: 'great1', t: 'b', title: 'Großartig!', d: 'Spiele einen großartigen Zug (!).', p: D => [D.great, 1] },
   { id: 'day5', t: 'b', title: 'Trainingstag', d: 'Löse 5 Aufgaben an einem Tag.', p: D => [D.dayMax, 5] },
@@ -122,7 +122,7 @@ const ACH = [
   { id: 'perfect', t: 's', title: 'Zehn von zehn', d: 'Eine Übungsrunde komplett richtig.', p: D => [+D.perfectQuiz, 1] },
   { id: 'kinds', t: 's', title: 'Allrounder', d: 'Mach jede der 12 Übungen mindestens einmal.', p: D => [D.drillKinds, 12] },
   { id: 'comeback', t: 's', title: 'Aufholjagd', d: 'Gewinne eine Partie, in der du schon 3 Bauern oder mehr zurücklagst.', p: D => [+D.comeback, 1] },
-  { id: 'days7', t: 's', title: 'Eine Woche', d: 'Trainiere an 7 Tagen hintereinander.', p: D => [D.streak, 7], unit: ' Tage' },
+  { id: 'days7', t: 's', title: 'Eine Woche', d: 'Trainiere an 7 Tagen hintereinander.', p: D => [D.streak, 7], unit: ' Tagen' },
   { id: 'nomist', t: 's', title: 'Makellos', d: 'Eine Partie (ab 20 Zügen) ohne Fehler und ohne Patzer.', p: D => [+D.noMistake, 1] },
   { id: 'book12', t: 's', title: 'Theoretiker', d: 'Spiele in einer Partie 12 eigene Züge lang Theorie.', p: D => [D.book, 12] },
   { id: 'playall', t: 's', title: 'Ausgespielt', d: 'Schaffe in einer Ausspiel-Übung alle 5 Stellungen.', p: D => [+D.playPerfect, 1] },
@@ -133,10 +133,12 @@ const ACH = [
   { id: 'ana1000', t: 'g', title: 'Archivar', d: 'Analysiere 1000 Partien.', p: D => [D.games, 1000] },
   { id: 'sol500', t: 'g', title: 'Meisterschüler', d: 'Löse 500 Aufgaben.', p: D => [D.solved, 500] },
   { id: 'run15', t: 'g', title: 'Eiserne Nerven', d: '15 Partien am Stück ohne Patzer.', p: D => [D.bestRun, 15] },
-  { id: 'days30', t: 'g', title: 'Ein Monat', d: 'Trainiere an 30 Tagen hintereinander.', p: D => [D.streak, 30], unit: ' Tage' },
+  { id: 'days30', t: 'g', title: 'Ein Monat', d: 'Trainiere an 30 Tagen hintereinander.', p: D => [D.streak, 30], unit: ' Tagen' },
   { id: 'accup', t: 'g', title: 'Spürbar besser', d: 'Deine Genauigkeit der letzten 50 Partien liegt 10 Punkte über der deiner ersten 50 (ab 100 Partien).',
-    p: D => [D.accGain == null ? 0 : Math.max(0, Math.round(D.accGain)), 10], unit: ' Punkte' },
+    p: D => [D.accGain == null ? 0 : Math.max(0, Math.round(D.accGain)), 10], unit: ' Punkten' },
   { id: 'bril5', t: 'g', title: 'Künstler', d: 'Spiele insgesamt 5 brillante Züge.', p: D => [D.bril, 5] },
+  // Platinum – everything else done (computed in achEval)
+  { id: 'platin', t: 'p', title: 'Vollendet', d: 'Schalte alle anderen Erfolge frei.', meta: true, p: () => [0, 1] },
   { id: 'elo300', t: 'g', title: 'Durchbruch', d: 'Deine Wertung liegt 300 Punkte über der in deiner ersten analysierten Partie (gleiche Plattform und Bedenkzeit).', p: D => [D.eloGain, 300] },
 ];
 // evaluate all trophies; remembers unlock times, returns the newly unlocked ones
@@ -145,8 +147,9 @@ function achEval() {
   const D = achData(), seen = LS.get('sa_ach', null), store = seen || { _init: Date.now() }, fresh = [];
   // retroactive: during the first two minutes (archive still being enriched in the background) unlocks stay silent
   const quiet = !seen || Date.now() - (store._init || 0) < 120000;
+  const others = ACH.filter(a => !a.meta), doneOthers = others.filter(a => { const [c, g] = a.p(D); return c >= g; }).length;
   const list = ACH.map(a => {
-    const [cur, goal] = a.p(D), done = cur >= goal;
+    const [cur, goal] = a.meta ? [doneOthers, others.length] : a.p(D), done = cur >= goal;
     if (done && !store[a.id]) { store[a.id] = Date.now(); if (!quiet) fresh.push(a); else changed = true; }
     return Object.assign({}, a, { cur: Math.max(0, cur), goal, done, at: store[a.id] || null });
   });
@@ -160,12 +163,12 @@ function renderAchCard() {
   const { list, fresh } = achEval();
   const done = list.filter(a => a.done);
   // next goal: the open trophy that is closest to being done (relative)
-  const open = list.filter(a => !a.done && a.goal > 1).sort((a, b) => b.cur / b.goal - a.cur / a.goal);
+  const open = list.filter(a => !a.done && a.goal > 1 && !a.meta).sort((a, b) => b.cur / b.goal - a.cur / a.goal);
   const next = open[0];
   const last = done.slice().sort((a, b) => (b.at || 0) - (a.at || 0))[0];
   const tierCount = t => done.filter(a => a.t === t).length;
   el.innerHTML = `<span class="clkico">${achIcon(last ? ACH_TIERS[last.t].color : '#888', 30)}</span><span><b>Erfolge</b>` +
-    `<small>${done.length} von ${list.length} · <span style="color:${ACH_TIERS.g.color}">${tierCount('g')}</span> Gold · <span style="color:${ACH_TIERS.s.color}">${tierCount('s')}</span> Silber · <span style="color:${ACH_TIERS.b.color}">${tierCount('b')}</span> Bronze</small>` +
+    `<small>${done.length} von ${list.length} · ${tierCount('p') ? `<span style="color:${ACH_TIERS.p.color}">Platin</span> · ` : ''}<span style="color:${ACH_TIERS.g.color}">${tierCount('g')}</span> Gold · <span style="color:${ACH_TIERS.s.color}">${tierCount('s')}</span> Silber · <span style="color:${ACH_TIERS.b.color}">${tierCount('b')}</span> Bronze</small>` +
     (next ? `<small>Als Nächstes: ${esc(next.title)} (${fmtAch(next.cur, next)} / ${fmtAch(next.goal, next)})</small>` : '') +
     `</span><span class="clkarr">›</span>`;
   fresh.forEach((a, k) => setTimeout(() => achToast(a), 600 + k * 2600));
@@ -187,10 +190,10 @@ function openAch() {
     return `<div class="achrow${a.done ? ' done' : ''}"><span class="achic">${achIcon(a.done ? ACH_TIERS[a.t].color : '#55524d', 30)}</span><span class="achtx"><b>${esc(a.title)}</b>` +
       `<small>${esc(a.d)}</small>` +
       (a.done ? `<small class="achok">Erreicht${a.at ? ' am ' + date(a.at) : ''}</small>`
-        : a.goal > 1 ? `<span class="achbar"><i style="width:${pct}%"></i></span><small>${fmtAch(a.cur, a)}${a.unit || ''} von ${a.goal}${a.unit || ''}</small>` : '') +
+        : a.goal > 1 ? `<span class="achbar"><i style="width:${pct}%"></i></span><small>${fmtAch(a.cur, a)} von ${a.goal}${a.unit || ''}</small>` : '') +
       `</span></div>`;
   };
-  $('achAll').innerHTML = ['b', 's', 'g'].map(t => {
+  $('achAll').innerHTML = ['b', 's', 'g', 'p'].map(t => {
     const l = list.filter(a => a.t === t);
     return `<div class="trgrp" style="color:${ACH_TIERS[t].color}">${ACH_TIERS[t].name} · ${l.filter(a => a.done).length} von ${l.length}</div>` + l.map(row).join('');
   }).join('');
