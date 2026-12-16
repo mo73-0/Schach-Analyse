@@ -76,7 +76,8 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Für alle anderen Texte will der Nutzer erst eine Liste sehen und selbst entscheiden – **nichts ohne seine Freigabe kürzen/löschen**.
   Zweite Runde 17.12.2026 nach Freigabe des Nutzers (Liste mit 24 Punkten): Analyse-Stärke mit Sekunden in der Auswahl + „Tiefere Analyse braucht
   mehr Rechenzeit“; eigene Töne hinter Zeile „Eigene Töne ›“ (`sndOpen`); Startkarte Training ohne „N gelöst insgesamt“ (nur „Heute N gelöst“);
-  Stilvergleich jetzt „mit bekannten Schachspielern“ – `PLAYERS` um Judit Polgár, Hikaru Nakamura, Fabiano Caruana, Levy Rozman (GothamChess) ergänzt.
+  Stilvergleich jetzt „mit bekannten Schachspielern“ – `PLAYERS` (19 Spieler) um Judit Polgár, Hikaru Nakamura, Fabiano Caruana, Levy Rozman (GothamChess), Anand, Kramnik, Ding Liren,
+  Gukesh (Weltmeister 2024–2026; seit 10.12.2026 ist Javokhir Sindarov Weltmeister), Paul Morphy, Alireza Firouzja, Anna Cramling, Eric Rosen ergänzt.
   Vom Nutzer ausdrücklich behalten: Erklärsätze der Startkarte Training, „Zug- und Schlaggeräusche“, „Figuren gleiten …“, Text „Alle Übungen“, Schachuhr-Unterzeile.
 - Optik an chess.com angelehnt (grünes Brett, dunkles UI), aber keine chess.com-Assets.
 - Keine Emojis in der Oberfläche (wirkt „nach KI“); Symbole höchstens schlicht (✓ ✗ ‹ ›) oder eigene einfarbige SVG-Icons.
