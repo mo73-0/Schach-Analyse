@@ -296,8 +296,11 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Konfiguration `FB_CFG` ist öffentlich; Schutz über Firestore-Regeln: `match /users/{uid}/{document=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }`.
   **Einstellungen ganz oben „Konto“** (Umbau 16.12.2026, Wunsch: klassisch): nicht angemeldet = Zeile „Anmelden ›“ (`#syncOpen`) → öffnet
   das Anmeldefenster (`openLogin`, dort dann „Abbrechen“ statt „Ohne Konto weiter“; nach Anmelden/Abbrechen zurück in die Einstellungen,
-  `Sync.fromSettings`); angemeldet = Name + „Zuletzt abgeglichen …“, „Jetzt abgleichen“, „Passwort ändern“ (aktuelles + neues, `reauth` +
-  `updatePassword`), „Abmelden“, „Konto löschen“ (Passwort, löscht `users/{uid}/games` + `kv` und das Firebase-Konto; Gerätedaten bleiben).
+  `Sync.fromSettings`); angemeldet = Zeile mit Namen › (öffnet Fenster „Kontoeinstellungen“ `#mAccount`/`#accBox`, liegt über den Einstellungen,
+  Schließen schließt nur dieses Fenster – `closeAccount`, Capture-Listener) + „Abmelden“. Kontoeinstellungen (Wunsch 16.12.2026): „Jetzt abgleichen“ (darunter
+  „Zuletzt abgeglichen …“), „Passwort ändern“ (aktuelles + neues, `reauth` + `updatePassword`), „Konto löschen“ (Passwort, löscht `users/{uid}/games` + `kv`
+  und das Firebase-Konto; Gerätedaten bleiben). Angezeigter Name = `displayName` (so geschrieben wie bei Anmeldung/Erstellung eingegeben, z. B. „Mo“;
+  Firebase speichert E-Mails klein; `updateProfile` beim Anmelden, `syncName`).
   Die chess.com/Lichess-Namen stehen darunter unter „chess.com & Lichess“ (vorher „Deine Konten“). Anmeldeformular (`Sync.formHtml`) nur im
   Anmeldefenster `#loginBox`: Felder „Benutzername oder E-Mail“ + Passwort untereinander (`.synfields`; im Anmeldefenster ohne Einleitungstext, Wunsch 16.12.2026), „Anmelden“/„Konto erstellen“. **Benutzername
   ohne E-Mail** (Wunsch 16.12.2026): Eingabe ohne @ wird intern zu `name@nutzer.zugzwang` (`syncLogin`, Anzeige ohne Zusatz `syncShown`) –

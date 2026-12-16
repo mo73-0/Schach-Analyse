@@ -144,7 +144,7 @@ function renderSettings() {
   };
   const img = LS.get('sa_board_img', null);
   $('setList').innerHTML =
-    `<h4 class="seth" style="margin-top:0">Konto</h4><div id="syncBox">${Sync.html(false)}</div>` +
+    `<h4 class="seth" style="margin-top:0">Konto</h4><div id="syncBox">${Sync.html('settings')}</div>` +
     `<h4 class="seth">chess.com &amp; Lichess</h4><div class="acc"><input id="setCc" placeholder="chess.com-Name" value="${esc(S.ccUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="setLi" placeholder="Lichess-Name" value="${esc(S.liUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` +
     `<button class="iconbtn" id="setAccSave" style="width:100%;margin:6px 0 4px">Speichern &amp; Partien laden</button>` +
     `<h4 class="seth">Analyse</h4>` +

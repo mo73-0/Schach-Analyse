@@ -530,6 +530,8 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
 .synfields{display:flex;flex-direction:column;gap:8px}.synfields{margin-bottom:8px}.synfields input{width:100%;background:#1e1d1b;color:#fff;border:1px solid #444;border-radius:8px;padding:11px 10px;font-size:16px}
 .synopen{display:flex;align-items:center;gap:12px;width:100%;background:var(--panel2);border:0;border-radius:12px;padding:12px 14px;color:#fff;text-align:left}.synopen>span:first-child{flex:1}.synopen b{display:block;font-size:16px}.synopen small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.synopen .clkarr{font-size:26px;color:var(--muted)}
 #syncBox .synfields{margin-top:8px}
+.synbtn{display:block;width:100%;text-align:left;background:var(--panel2);border:0;border-radius:12px;padding:13px 14px;color:#fff;margin-bottom:8px}.synbtn b{display:block;font-size:16px}.synbtn small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.synbtn.danger b{color:#e07a5f}.synbtn:disabled{opacity:.5}
+.synout{width:100%;margin-top:8px}
 .synrow{flex-wrap:nowrap}.synrow .iconbtn{flex:1 1 0}
 .synor{text-align:center;color:var(--muted);font-size:12px;margin:10px 0 6px}
 .synlink{background:none;border:0;color:var(--muted);font-size:13px;padding:8px 0 0;text-decoration:underline;text-underline-offset:3px}
@@ -758,6 +760,10 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
     <div class="hint" id="verInfo" style="color:#777"></div>
   </div>
 </div></div>
+<div class="modal" id="mAccount"><div class="sheet">
+  <h2>Kontoeinstellungen <button class="iconbtn" id="accClose">✕</button></h2>
+  <div id="accBox"></div>
+</div></div>
 
 <div class="modal" id="mAch"><div class="sheet"><h2>Erfolge <button class="iconbtn" data-close>✕</button></h2><div class="hint" style="margin-top:0">Trophäen für sauberes Spielen, Training und Fortschritt – auch rückwirkend aus deinen bisherigen Partien.</div><div id="achAll"></div></div></div>
 <div class="modal" id="mDrills"><div class="sheet">
@@ -770,7 +776,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="f82587d0";window.SA_BUILT="16.12.2026 23:39";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="1c520156";window.SA_BUILT="16.12.2026 23:48";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -4613,7 +4619,7 @@ function renderSettings() {
   };
   const img = LS.get('sa_board_img', null);
   $('setList').innerHTML =
-    `<h4 class="seth" style="margin-top:0">Konto</h4><div id="syncBox">${Sync.html(false)}</div>` +
+    `<h4 class="seth" style="margin-top:0">Konto</h4><div id="syncBox">${Sync.html('settings')}</div>` +
     `<h4 class="seth">chess.com &amp; Lichess</h4><div class="acc"><input id="setCc" placeholder="chess.com-Name" value="${esc(S.ccUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="setLi" placeholder="Lichess-Name" value="${esc(S.liUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` +
     `<button class="iconbtn" id="setAccSave" style="width:100%;margin:6px 0 4px">Speichern &amp; Partien laden</button>` +
     `<h4 class="seth">Analyse</h4>` +
@@ -4780,6 +4786,8 @@ const syncId = id => encodeURIComponent(id).replace(/\./g, '%2E');
 const SYNC_NAME_DOMAIN = '@nutzer.zugzwang';
 const syncLogin = v => { v = (v || '').trim(); return v.includes('@') ? v : v ? v.toLowerCase().replace(/[^a-z0-9._-]/g, '') + SYNC_NAME_DOMAIN : ''; };
 const syncShown = e => (e || '').endsWith(SYNC_NAME_DOMAIN) ? e.slice(0, -SYNC_NAME_DOMAIN.length) : e;
+// shown name: the name as typed at sign-up/sign-in (displayName, e.g. „Mo“) – Firebase stores e-mail addresses in lower case
+const syncName = (u, st) => (u && u.displayName) || (st && st.name) || syncShown((u && u.email) || (st && st.email) || '') || 'Angemeldet';
 
 // union merges for keys that only grow (never lose progress made on another device)
 const SYNC_MERGE = {
@@ -4826,7 +4834,7 @@ const Sync = {
     const prev = LS.get('sa_sync', null);
     this.user = u || null;
     if (u) {
-      try { localStorage.setItem('sa_sync', JSON.stringify({ uid: u.uid, email: u.email || '' })); } catch (e) { /* ignore */ }
+      try { localStorage.setItem('sa_sync', JSON.stringify({ uid: u.uid, email: u.email || '', name: u.displayName || '' })); } catch (e) { /* ignore */ }
       const m = syncMeta();
       const fresh = !prev || prev.uid !== u.uid || !m.full;
       this.run(fresh || Date.now() - m.full > 86400000);
@@ -4844,8 +4852,9 @@ const Sync = {
       else {
         const login = syncLogin(email);
         if (!login) throw { code: 'auth/missing-email' };
-        if (kind === 'new') await f.createUserWithEmailAndPassword(this.auth, login, pw);
-        else await f.signInWithEmailAndPassword(this.auth, login, pw);
+        const cred = kind === 'new' ? await f.createUserWithEmailAndPassword(this.auth, login, pw) : await f.signInWithEmailAndPassword(this.auth, login, pw);
+        const shown = email.includes('@') ? '' : email.trim();
+        if (shown && cred && cred.user && cred.user.displayName !== shown) { try { await f.updateProfile(cred.user, { displayName: shown }); } catch (e) { /* only cosmetic */ } this.onUser(cred.user); }
       }
       this.msg = '';
     } catch (e) { this.msg = ''; this.err = syncErrText(e); }
@@ -4985,29 +4994,36 @@ const Sync = {
   },
   // settings → „Konto“ (wish of the user 16.12.2026): not signed in = one row „Anmelden“ that opens the login window;
   // signed in = the usual account settings (who, last sync, sync now, change password, sign out, delete account)
-  html(login) {
+  html(where) {
+    const login = where === 'login';
     const st = LS.get('sa_sync', null), ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'gerade eben' : s < 3600 ? `vor ${Math.round(s / 60)} Min.` : s < 86400 ? `vor ${Math.round(s / 3600)} Std.` : `vor ${Math.round(s / 86400)} Tagen`; };
     const note = `${this.err ? `<div class="hint synerr">${esc(this.err)}</div>` : ''}${this.msg ? `<div class="hint">${esc(this.msg)}</div>` : ''}`;
     if (login) return this.formHtml(note);
     if (!this.user && !st) return `<button class="synopen" id="syncOpen"><span><b>Anmelden</b></span><span class="clkarr">›</span></button>${note}`;
-    const m = syncMeta(), email = syncShown((this.user && this.user.email) || (st && st.email) || '');
-    const state = this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Zuletzt abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen';
+    const m = syncMeta(), name = esc(syncName(this.user, st));
     const off = !this.user ? ' disabled' : '';
-    const extra = this.mode === 'pw' ? `<div class="synfields"><input id="syncOldPw" type="password" placeholder="Aktuelles Passwort" autocomplete="current-password"><input id="syncNewPw" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"></div>
-        <div class="row synrow"><button class="iconbtn" id="syncPwSave">Passwort speichern</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>`
-      : this.mode === 'del' ? `<div class="hint" style="margin:8px 0">Löscht dein Konto und alle Daten darin. Die Daten auf diesem Gerät bleiben. Zur Sicherheit bitte das Passwort eingeben.</div>
+    // settings: name row (opens „Kontoeinstellungen“) + sign out (wish of the user 16.12.2026)
+    if (where !== 'account') return `<button class="synopen" id="syncAcc"><span><b>${name}</b></span><span class="clkarr">›</span></button>
+      <button class="iconbtn synout" id="syncOut">Abmelden</button>${$('mAccount').classList.contains('open') ? '' : note}`;
+    const state = this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Zuletzt abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen';
+    if (this.mode === 'pw') return `<div class="synfields"><input id="syncOldPw" type="password" placeholder="Aktuelles Passwort" autocomplete="current-password"><input id="syncNewPw" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"></div>
+        <div class="row synrow"><button class="iconbtn" id="syncPwSave">Speichern</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
+    if (this.mode === 'del') return `<div class="hint" style="margin:0 0 8px">Konto und alle Daten darin werden gelöscht. Die Daten auf diesem Gerät bleiben.</div>
         <div class="synfields"><input id="syncDelPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
-        <div class="row synrow"><button class="iconbtn danger" id="syncDelGo">Endgültig löschen</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>`
-      : `<div class="row synrow"><button class="iconbtn" id="syncNow"${this.busy ? ' disabled' : off}>Jetzt abgleichen</button><button class="iconbtn" id="syncPwOpen"${off}>Passwort ändern</button></div>
-        <div class="row synrow"><button class="iconbtn" id="syncOut">Abmelden</button><button class="iconbtn danger" id="syncDelOpen"${off}>Konto löschen</button></div>`;
-    return `<div class="syncon"><div><b>${email ? esc(email) : 'Angemeldet'}</b><small>${state}</small></div></div>${note}${extra}`;
+        <div class="row synrow"><button class="iconbtn danger" id="syncDelGo">Endgültig löschen</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
+    return `<button class="synbtn" id="syncNow"${this.busy ? ' disabled' : off}><b>Jetzt abgleichen</b><small>${state}</small></button>
+      <button class="synbtn" id="syncPwOpen"${off}><b>Passwort ändern</b></button>
+      <button class="synbtn danger" id="syncDelOpen"${off}><b>Konto löschen</b></button>${note}`;
   },
   render() {
-    // the login form lives only in the login window (#loginBox), the settings show the account panel (#syncBox)
+    // login form only in the login window, name + sign out in the settings, the rest in „Kontoeinstellungen“ (#accBox)
     const login = $('mLogin').classList.contains('open');
     const mail = $('syncMail') ? $('syncMail').value : ''; // keep what was typed when the box is redrawn (e.g. after a wrong password)
-    if (login) { $('loginBox').innerHTML = this.html(true); if (mail && $('syncMail')) $('syncMail').value = mail; }
-    if ($('syncBox')) $('syncBox').innerHTML = this.html(false);
+    if (login) { $('loginBox').innerHTML = this.html('login'); if (mail && $('syncMail')) $('syncMail').value = mail; }
+    if ($('syncBox')) $('syncBox').innerHTML = this.html('settings');
+    if ($('mAccount').classList.contains('open')) {
+      if (!this.user && !LS.get('sa_sync', null)) { $('mAccount').classList.remove('open'); this.mode = null; } else $('accBox').innerHTML = this.html('account');
+    }
   },
   // re-check the password (Firebase wants a recent sign-in for these changes)
   async reauth(pw) {
@@ -5029,7 +5045,7 @@ const Sync = {
       for (let i = 0; i < refs.length; i += 400) { const b = f.writeBatch(this.db); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
       await f.deleteUser(this.user);
       localStorage.removeItem('sa_sync'); localStorage.removeItem('sa_syncmeta');
-      this.user = null; this.mode = null; this.msg = 'Konto gelöscht. Die Daten auf diesem Gerät sind noch da.';
+      this.user = null; this.mode = null; this.msg = 'Konto gelöscht.';
     } catch (e) { this.err = syncErrText(e); }
     this.render();
   },
@@ -5062,9 +5078,10 @@ function syncApply() {
 function syncTouch(k) { Sync.touchKey(k); }
 function syncBoot() { if (LS.get('sa_sync', null)) Sync.load().catch(() => {}); else syncLoginPrompt(); }
 function syncClick(e) {
-  const b = e.target.closest('button'); if (!b || !b.closest('#syncBox, #loginBox')) return;
+  const b = e.target.closest('button'); if (!b || !b.closest('#syncBox, #loginBox, #accBox')) return;
   const mail = () => ($('syncMail') ? $('syncMail').value.trim() : ''), pw = () => ($('syncPw') ? $('syncPw').value : '');
   if (b.id === 'syncOpen') { openLogin(); return; }
+  if (b.id === 'syncAcc') { Sync.mode = null; Sync.err = ''; Sync.msg = ''; $('mAccount').classList.add('open'); Sync.render(); return; }
   if (b.id === 'syncPwOpen' || b.id === 'syncDelOpen') { Sync.mode = b.id === 'syncPwOpen' ? 'pw' : 'del'; Sync.err = ''; Sync.msg = ''; Sync.render(); return; }
   if (b.id === 'syncCancel') { Sync.mode = null; Sync.err = ''; Sync.render(); return; }
   if (b.id === 'syncPwSave') { Sync.changePw($('syncOldPw').value, $('syncNewPw').value); return; }
@@ -5078,6 +5095,10 @@ function syncClick(e) {
 }
 $('setList').addEventListener('click', syncClick);
 $('loginBox').addEventListener('click', syncClick);
+$('accBox').addEventListener('click', syncClick);
+// „Kontoeinstellungen“ lies on top of the settings: closing it must not close the settings too
+function closeAccount() { $('mAccount').classList.remove('open'); Sync.mode = null; Sync.err = ''; Sync.msg = ''; Sync.render(); }
+$('mAccount').addEventListener('click', e => { if (e.target === $('mAccount') || e.target.closest('#accClose')) { e.stopImmediatePropagation(); closeAccount(); } }, true);
 // Start-up login window (wish of the user 16.12.2026): shown while not signed in, until „Ohne Konto weiter“ (or closing it) was chosen
 // once on this device (sa_nologin). Signing in later is always possible in the settings.
 function syncLoginPrompt() {
