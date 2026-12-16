@@ -5,6 +5,7 @@ function renderHomeExtras() { renderTiles(); renderInsightCard(); renderTrainHom
 // ---------- views: start screen <-> board ----------
 let view = 'home';
 function showView(v) {
+  const prevView = view;
   view = v;
   document.body.dataset.view = v;
   $('viewHome').style.display = v === 'home' ? '' : 'none';
@@ -28,6 +29,7 @@ function showView(v) {
     if (Date.now() - lastRatings > 10 * 60000) fetchRatings();
     setTimeout(enrichStored, 400);
     if (Date.now() - lastFetch > 60000) loadAccountGames(false); else bgKick();
+    if (drillOrigin === 'all' && prevView !== 'home') { drillOrigin = null; setTimeout(() => { const t = $('trainHome'); if (t) t.scrollIntoView({ block: 'center' }); openAllDrills(); }, 30); }
   }
   window.scrollTo(0, 0);
 }

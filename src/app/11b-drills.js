@@ -101,14 +101,31 @@ const DRILLS = {
   },
   ab: {
     title: 'A oder B?', group: 'Einschätzen und entscheiden', sub: 'Zwei Züge, einer davon deiner aus der Partie: Welcher ist besser?',
+    // Two kinds of positions (16.12.2026, so „not my move“ is no shortcut): your weak move vs. the best one, and your good
+    // move (= engine's top move) vs. a clearly worse alternative (2nd engine line from the raw analysis, ≥ 0,8 pawns worse).
     build(gs) {
-      const out = [];
+      const out = [], recs = new Map(storedGames().map(r => [r.id, r]));
       for (const { gm: g } of gs) for (const i of ownIdx(g)) {
-        if (!['inaccuracy', 'mistake', 'blunder'].includes(g.pf.c[i]) || !g.pf.b[i] || g.pf.b[i] === g.moves[i].uci) continue;
-        out.push({ gid: g.id, fen: g.pos[i], me: g.me, last: g.moves[i - 1], best: g.pf.b[i], playedU: g.moves[i].uci, played: g.moves[i].san,
-          bestSan: sanOf(g.pos[i], g.pf.b[i]), loss: (g.pf.x[i] || 0) / 1000, type: g.pf.c[i], flip: Math.random() < 0.5 });
+        const c = g.pf.c[i];
+        if (['inaccuracy', 'mistake', 'blunder'].includes(c) && g.pf.b[i] && g.pf.b[i] !== g.moves[i].uci) {
+          out.push({ gid: g.id, fen: g.pos[i], me: g.me, last: g.moves[i - 1], best: g.pf.b[i], other: g.moves[i].uci, playedU: g.moves[i].uci, played: g.moves[i].san,
+            bestSan: sanOf(g.pos[i], g.pf.b[i]), loss: (g.pf.x[i] || 0) / 1000, type: c, flip: Math.random() < 0.5 });
+          continue;
+        }
+        // good own move: the engine's top move, the alternative clearly worse, not opening theory, no mate already on the board
+        if (!['brilliant', 'great', 'best', 'excellent'].includes(c) || g.pf.b[i] !== g.moves[i].uci || (g.pf.g[i] || 0) < 80 || g.pf.m[i] != null) continue;
+        const rec = recs.get(g.id), ev = rec && rec.ev && rec.ev[i], l2 = ev && ev.l && ev.l[1];
+        const alt = l2 && l2.p && l2.p[0];
+        if (!alt || alt === g.moves[i].uci) continue;
+        out.push({ gid: g.id, fen: g.pos[i], me: g.me, last: g.moves[i - 1], best: g.moves[i].uci, other: alt, playedU: g.moves[i].uci, played: g.moves[i].san,
+          bestSan: g.moves[i].san, otherSan: sanOf(g.pos[i], alt), gap: g.pf.g[i], good: true, type: c, flip: Math.random() < 0.5 });
       }
       return out;
+    },
+    pick(items, n) { // about half each, so your own move is the right answer about as often as not
+      const good = items.filter(x => x.good), bad = items.filter(x => !x.good);
+      const g = pickSpread(good, Math.min(good.length, Math.ceil(n / 2)));
+      return shuffleArr(g.concat(pickSpread(bad, n - g.length)).slice(0, n));
     },
   },
   cand: {
@@ -236,7 +253,9 @@ function drillAllHtml() {
   return h;
 }
 function openAllDrills() { $('drillAll').innerHTML = drillAllHtml(); openModal('mDrills'); }
-$('drillAll').addEventListener('click', e => { const dr = e.target.closest('[data-drill]'); if (dr) { closeModals(); startDrill(dr.dataset.drill); } });
+// started from „Alle Übungen“ → going back to the start screen reopens that window (drillOrigin, used in showView)
+let drillOrigin = null;
+$('drillAll').addEventListener('click', e => { const dr = e.target.closest('[data-drill]'); if (dr) { closeModals(); startDrill(dr.dataset.drill); drillOrigin = 'all'; } });
 function drillSave(k, ok, n) {
   const l = drillLog(); (l[k] = l[k] || []).push({ t: Date.now(), ok, n }); l[k] = l[k].slice(-50); LS.set('sa_drills', l);
   if (k === 'crit') { const c = LS.get('sa_crit', []); c.push({ t: Date.now(), n, ok }); LS.set('sa_crit', c.slice(-100)); }
@@ -366,13 +385,16 @@ function renderDrill() {
       break;
     }
     case 'ab': {
-      const [a, b] = x.flip ? [x.best, x.playedU] : [x.playedU, x.best];
+      const [a, b] = x.flip ? [x.best, x.other] : [x.other, x.best];
       const lab = u => sanOf(x.fen, u);
       q = `${who}, du bist am Zug. Welcher der beiden Züge ist besser?`;
       bo.arrows.push({ u: a, color: BLUE }, { u: b, color: ORANGE });
       if (!st.done) ui = `<div class="drleg"><span><i style="background:${BLUE}"></i>${esc(lab(a))}</span><span><i style="background:${ORANGE}"></i>${esc(lab(b))}</span></div>` +
         (st.msg ? `<div class="hint" style="margin:4px 0 0">${esc(st.msg)}</div>` : '');
-      else {
+      else if (x.good) {
+        bo.arrows = [{ u: x.best, color: GREEN }, { u: x.other, color: RED }];
+        fb = fbox(st.right, `<b>${esc(x.bestSan)}</b> ist besser – und genau das hast du in der Partie gespielt. ${esc(x.otherSan)} wäre etwa ${(x.gap / 100).toFixed(1).replace('.', ',')} Bauern schlechter gewesen.`) + nextBtn;
+      } else {
         bo.arrows = [{ u: x.best, color: GREEN }, { u: x.playedU, color: RED }];
         const lbl = A.CLASSES[x.type] ? A.CLASSES[x.type].label : '';
         fb = fbox(st.right, `<b>${esc(x.bestSan)}</b> ist besser. ${esc(x.played)} war in deiner Partie ${lbl ? `ein${x.type === 'inaccuracy' ? 'e' : ''} ${esc(lbl)}` : 'schwächer'}.`) + nextBtn;
@@ -473,7 +495,7 @@ function drillSquare(s) {
     const u = drillMoveInput(s); if (!u) return;
     if (drill.k === 'cand') { if (!st.moves.includes(u) && st.moves.length < 3) st.moves.push(u); renderDrill(); return; }
     if (drill.k === 'ab') {
-      if (u !== x.best && u !== x.playedU) { st.msg = 'Spiel einen der beiden Züge mit Pfeil.'; renderDrill(); return; }
+      if (u !== x.best && u !== x.other) { st.msg = 'Spiel einen der beiden Züge mit Pfeil.'; renderDrill(); return; }
       st.moves = [u]; drillAnswer(u === x.best); return;
     }
     st.moves = [u];

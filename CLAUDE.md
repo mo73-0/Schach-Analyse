@@ -101,12 +101,14 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   „Training“ → Abschnitt „Aus Fehlern lernen“ (Erklärsatz, Schwerpunkt-Chips, offene Aufgaben + grüner „Starten“) → „Übungen für dich“
   (Erklärsatz + 2–3 Übungen aus `drillRecHtml`: Empfehlung, sonst aufgefüllt mit lange nicht gemachten) → Zeile „Alle Übungen“ mit grauem Pfeil › wie bei der Schachuhr (ohne Anzahl, Wunsch 14.12.2026)
   öffnet das Fenster `#mDrills` (`openAllDrills`/`drillAllHtml`, alle Übungen nach Gruppen). Begriff im UI: „Übungen“.
+  Übung aus „Alle Übungen“ gestartet → beim Zurück auf den Startbildschirm öffnet sich das Fenster wieder (`drillOrigin` = 'all', in `showView`);
+  aus der Empfehlung auf der Startkarte gestartet → normaler Startbildschirm (Wunsch 16.12.2026).
   **Weitere Übungen** (seit 13.12.2026, `app/11b-drills.js`, Wunsch des Nutzers): (frühere Startkarte „Aus Fehlern lernen“ = oben Hauptblock
   `.trmain` (Aufgaben; bewusst schlicht, keine Farbflächen – Wunsch des Nutzers 14.12.2026), darunter „Empfohlen für dich“ (`drillRecommend`, letzte 40 Partien `DRILL_GAMES`: Anteil verlorener
   Punkte je Ursache/Phase/Zeitnot → passende Übung, max. 2, Tipp startet sie), dann Gruppen mit Überschrift – seit 14.12.2026 nur noch im Fenster „Alle Übungen“) (Einschätzen und entscheiden zuerst, mit „Kritische Momente erkennen“ als erster Übung), alle Zeilen gleich (`.trdrill`):
   Gefahren sehen (`threat` Was droht? – Figur antippen, Stellungen aus `threatBefore`; `hang` Hängende Figuren – alle ungedeckten
   angegriffenen Figuren beider Seiten markieren, `hangingSquares`; `predict` Gegnerzug vorhersagen – nach eigenem Fehler/Patzer,
-  Gegner fand den besten Zug), Einschätzen (`eval` Wer steht besser? ±1,5 / ±0,6; `ab` A oder B – Partiezug vs. bester Zug, beide als Pfeil (blau/orange + Legende `.drleg`), Antwort = Zug selbst auf dem Brett spielen (Wunsch 14.12.2026; anderer Zug → Hinweis);
+  Gegner fand den besten Zug), Einschätzen (`eval` Wer steht besser? ±1,5 / ±0,6; `ab` A oder B – seit 16.12.2026 zur Hälfte eigener schwacher Zug vs. bester Zug und zur Hälfte eigener guter Zug (= Top-Zug, Abstand ≥ 0,8 Bauern) vs. zweitbester Engine-Zug aus `ev` (`x.good`, `x.other`, `pick` je zur Hälfte – Wunsch: „nicht mein Zug“ darf kein Trick sein), beide als Pfeil (blau/orange + Legende `.drleg`), Antwort = Zug selbst auf dem Brett spielen (Wunsch 14.12.2026; anderer Zug → Hinweis);
   `cand` Kandidatenzüge – 3 Züge eingeben, Engine MultiPV 3 / 0,9 s), Ausspielen auf dem Hauptbrett gegen die Engine
   (`convert` ab +3 nicht gewonnen, `defend` −2 … −5, `endgame` Phase Endspiel; `game.play`, 5 Stellungen, 12/15 eigene Züge,
   Engine 0,65 s/Zug; Erfolg/Fehlschlag in `playCheck`; währenddessen keine Pfeile/Live-Engine, `body.playing`; Bewertungsleiste bleibt

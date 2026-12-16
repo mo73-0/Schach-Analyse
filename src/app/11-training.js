@@ -53,7 +53,7 @@ $('trainHome').onclick = e => {
   if (e.target.closest('#bTrain')) startTraining(trainFocus === 'all' ? null : t => taskCause(t) === trainFocus);
   if (e.target.closest('#bCrit')) startCrit();
   if (e.target.closest('#bAllDrills')) { openAllDrills(); return; }
-  const dr = e.target.closest('[data-drill]'); if (dr) startDrill(dr.dataset.drill);
+  const dr = e.target.closest('[data-drill]'); if (dr) { drillOrigin = null; startDrill(dr.dataset.drill); }
 };
 // ---------- training „Kritische Momente erkennen“ ----------
 function critPool() {
