@@ -245,7 +245,7 @@ textarea{width:100%;min-height:140px;background:#1e1d1b;color:#fff;border:1px so
 .anaov .tt{font-weight:800;font-size:17px}
 .anaov .st{color:var(--muted);font-size:13px;margin:6px 0 12px;font-variant-numeric:tabular-nums}
 .anaov .progress{height:10px;border-radius:5px}
-.adv{margin-top:0;padding-top:0}
+.adv{margin-top:0;padding-top:0}#mSettings .sheet{padding-bottom:max(6px,calc(env(safe-area-inset-bottom) - 20px))}
 .bkrow>.iconbtn{flex:1 1 0;text-align:center;justify-content:center}
 .adv>.seth+.hint{border-top:1px solid #3a3733;padding-top:10px;margin-top:4px}
 .adv summary{color:var(--muted);font-size:13px;cursor:pointer}
@@ -755,7 +755,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
     <div class="hint" id="advMsg"></div>
     <div class="hint" id="archInfo"></div>
     <button class="iconbtn danger" id="bWipe" style="width:100%">Archiv endgültig löschen</button>
-    <div class="hint" id="verInfo" style="color:#777;text-align:center;font-size:12px;margin-top:12px;padding-top:8px;border-top:1px solid #3a3733"></div>
+    <div class="hint" id="verInfo" style="color:#777;text-align:center;font-size:12px;margin:12px 0 0;padding-top:8px;border-top:1px solid #3a3733"></div>
   </div>
 </div></div>
 <div class="modal" id="mAccount"><div class="sheet">
@@ -774,7 +774,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="d18ffdb9";window.SA_BUILT="17.12.2026 00:54";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="1e892e2a";window.SA_BUILT="17.12.2026 00:55";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
