@@ -501,6 +501,18 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
 .drdots{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
 .drdots i{width:22px;height:22px;border-radius:5px;background:#3a3733;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700}
 .drdots i.ok{background:#81b64c;color:#fff}.drdots i.bad{background:#c44a3a;color:#fff}.drdots i.cur{box-shadow:inset 0 0 0 2px #81b64c}
+
+/* Erfolge (16.12.2026) */
+#achCard small+small{margin-top:1px}
+.achrow{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid #3a3733}
+.achrow .achic{line-height:0;flex:none;margin-top:2px}.achrow:not(.done) .achtx b{color:#bbb}
+.achtx{flex:1;min-width:0}.achtx b{display:block;font-size:15px}.achtx small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.achtx .achok{color:#81b64c}
+.achbar{display:block;height:5px;border-radius:3px;background:#3a3733;margin:6px 0 2px;overflow:hidden}.achbar i{display:block;height:100%;background:#81b64c;border-radius:3px}
+#achAll .trgrp{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px}
+#achAll .trgrp:first-child{margin-top:4px}
+.achtoast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,-30px);opacity:0;transition:.35s;z-index:200;display:flex;gap:10px;align-items:center;background:#262421;border:1px solid #4a4743;border-radius:14px;padding:10px 16px;box-shadow:0 8px 30px rgba(0,0,0,.5);pointer-events:none;max-width:90vw}
+.achtoast.on{opacity:1;transform:translate(-50%,0)}.achtoast b{display:block;font-size:15px}.achtoast small{display:block;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -532,6 +544,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
    <div class="homecol homeside">
     <div class="card homecard" id="insCard" style="display:none"></div>
     <div class="card homecard" id="trainHome" style="display:none"></div>
+    <button class="clkcard" id="achCard"></button>
     <button class="clkcard" id="bHomeClock"><span class="clkico"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="14" r="8"/><path d="M12 14V10M10 2h4M12 2v4M19 7l1.5-1.5"/></svg></span><span><b>Schachuhr</b><small>Für Partien am Brett – klassisch oder mit Spracheingabe</small></span><span class="clkarr">›</span></button>
     <div class="row homeact"><button class="iconbtn" id="bHomePgn">PGN einfügen</button><button class="iconbtn" id="bHomeSaved">Gespeicherte Analysen</button><button class="iconbtn" id="bHomeFree">Analysebrett</button></div>
    </div>
@@ -643,6 +656,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   </div>
 </div></div>
 
+<div class="modal" id="mAch"><div class="sheet"><h2>Erfolge <button class="iconbtn" data-close>✕</button></h2><div class="hint" style="margin-top:0">Trophäen für sauberes Spielen, Training und Fortschritt – auch rückwirkend aus deinen bisherigen Partien.</div><div id="achAll"></div></div></div>
 <div class="modal" id="mDrills"><div class="sheet">
   <h2>Alle Übungen <button class="iconbtn" data-close>✕</button></h2>
   <div class="hint" style="margin-top:0">Kurze Übungen aus deinen eigenen Partien – jede trainiert eine andere Fähigkeit.</div>

@@ -19,7 +19,7 @@ Hauptnutzer: iPhone, als Homescreen-App (PWA). Alle Texte in der App sind Deutsc
     Laden), 03-board (Analyse, Darstellung, Varianten-Feedback), 04-interaction (Brett-Bedienung, Fenster), 05-import, 06-clock (Uhr +
     abgeschaltete Spracheingabe), 07-settings (Sicherung, Update-Hinweis, Einstellungen), 08-review (Übersicht), 09-home (Startbildschirm,
     Wertungen + Verlaufsdiagramm, `enrichStored`), 10-insights („Dein Spiel“), 11-training (Aus Fehlern lernen, Kritische Momente),
-    12-opponent (Gegner-Profil), 13-main (Ansichten, Start); 11b-drills (Weitere Übungen) läuft nach 11-training; 09b-bganalysis (automatische Hintergrundanalyse). Neue Teile: Nummer so wählen, dass Top-Level-Code nach seinen Abhängigkeiten läuft.
+    12-opponent (Gegner-Profil), 13-main (Ansichten, Start); 11b-drills (Weitere Übungen) läuft nach 11-training; 09b-bganalysis (automatische Hintergrundanalyse); 11c-achievements (Erfolge). Neue Teile: Nummer so wählen, dass Top-Level-Code nach seinen Abhängigkeiten läuft.
   - `build.py` – baut `index.html`, schreibt `version.json` (App-Version = Hash der Quellen, für den Update-Hinweis) und setzt die Cache-Version in `sw.js`
   - `test_chess.js` – Perft-/PGN-Tests für `chess.js`
   - `test_layout.py` – Layout-Test in 11 Bildschirmgrößen (iPhone SE … iPad hochkant + 3× Querformat, Referenz = Gerät des Nutzers 393×775):
@@ -156,6 +156,17 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Reiterwechsel springt nicht: Scrollposition bleibt (höchstens bis zur Reiterleiste), Inhalt `.instab` hat Mindesthöhe
   (Bildschirmhöhe), damit kürzere Reiter die Seite nicht schrumpfen lassen; Tipp auf eine Aussage in „Das Wichtigste“ scrollt zur Reiterleiste.
   Noch offen: Zeitmanagement vs. Komplexität, Elo-Einfluss/Rangliste.
+- **Erfolge** (seit 16.12.2026, Idee des Nutzers, `app/11c-achievements.js`; Nutzer schaut noch, was optimiert wird): 36 Trophäen in drei Stufen
+  (`ACH`, `ACH_TIERS`): Bronze 15 (leicht), Silber 14 (mittel), Gold 7 (Grind) ≈ 40/40/20 %. Alles wird aus vorhandenen Daten berechnet
+  (`achData`: Archiv-Datensätze mit `st`/`pf` je Partie über `achGame` – Patzer/Fehler/Brillant/Großartig/Theorie-Länge/Ergebnis/Matt/
+  tiefster Stand/Genauigkeit/Wertung; `sa_train` gelöste Aufgaben, `sa_drills`/`sa_crit` Runden; Trainingsserie = längste Folge von Tagen mit
+  gelöster Aufgabe oder Übungsrunde) → auch rückwirkend. Schwere Ziele messen den eigenen Fortschritt (Genauigkeit letzte 50 vs. erste 50,
+  Patzer letzte 20 vs. erste 20, Wertung gegenüber der ersten analysierten Partie je Plattform + Bedenkzeit), nicht feste Zahlen.
+  Freischaltzeit in `sa_ach` (in der Sicherung enthalten); neue Erfolge einmal als Einblendung oben (`achToast`); beim ersten Auswerten und
+  2 Minuten danach still (`_init`), ausgewertet erst nach `Store.init` (`archiveReady`). Startkarte `#achCard` zwischen Training und
+  Schachuhr (Stil wie Uhr-Karte: Pokal, „7 von 36 · 0 Gold · 2 Silber · 5 Bronze“, „Als Nächstes: …“ = offenes Ziel mit dem größten Anteil),
+  Tipp → Fenster `#mAch` (`openAch`): je Stufe Liste mit Pokal (grau wenn offen), Beschreibung, Fortschrittsbalken bzw. „Erreicht am …“.
+  Pokal-Symbol eigenes SVG (`achIcon`).
 - **Automatische Hintergrundanalyse** (seit 15.12.2026, Wunsch des Nutzers, `app/09b-bganalysis.js`): die neuesten nicht analysierten
   Partien der Konten (`accGames`, höchstens `BG_MAX` = 20 neueste; „analysiert“ = Datensatz mit `st` oder `ev`, auch gelöschte `hid`
   zählen als erledigt) werden nacheinander mit der normalen Analyse-Stärke auf einer **eigenen** Stockfish-Instanz (`Bg.eng`, 1 Kern)

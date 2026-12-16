@@ -1,6 +1,6 @@
 // Views (start screen / board / review), boot. Closes the app closure.
 // Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
-function renderHomeExtras() { renderTiles(); renderInsightCard(); renderTrainHome(); balanceHomeSoon(); }
+function renderHomeExtras() { renderTiles(); renderInsightCard(); renderTrainHome(); renderAchCard(); balanceHomeSoon(); }
 
 // ---------- views: start screen <-> board ----------
 let view = 'home';
@@ -53,11 +53,13 @@ function syncLand() {
 if (LAND_MQ.addEventListener) LAND_MQ.addEventListener('change', syncLand); else LAND_MQ.addListener(syncLand);
 document.body.classList.toggle('land', LAND_MQ.matches);
 
+let archiveReady = false; // trophies are only evaluated once the archive is loaded (else everything would look „new“)
 // ---------- boot ----------
 async function boot() {
   renderAccInfo();
   showView('home');
   await Store.init();
+  archiveReady = true;
   renderHomeExtras(); renderAccList(); renderArchiveInfo();
   setTimeout(enrichStored, 400);
 }
