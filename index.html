@@ -205,6 +205,7 @@ textarea{width:100%;min-height:140px;background:#1e1d1b;color:#fff;border:1px so
 .anaov .st{color:var(--muted);font-size:13px;margin:6px 0 12px;font-variant-numeric:tabular-nums}
 .anaov .progress{height:10px;border-radius:5px}
 .adv{margin-top:0;padding-top:0}
+.bkrow>.iconbtn{flex:1 1 0;text-align:center;justify-content:center}
 .adv>.seth+.hint{border-top:1px solid #3a3733;padding-top:10px;margin-top:4px}
 .adv summary{color:var(--muted);font-size:13px;cursor:pointer}
 .updbar{position:fixed;left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));z-index:70;background:#3d3a35;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 20px rgba(0,0,0,.5);font-weight:700}
@@ -652,7 +653,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="setList"></div>
   <div class="adv"><h4 class="seth">Daten</h4>
     <div class="hint">Sichert Einstellungen, das Partie-Archiv mit Analysen und Trainingsaufgaben, Benutzernamen und Töne in einer Datei. Beim Wiederherstellen werden die aktuellen Daten durch die der Sicherung ersetzt.</div>
-    <div class="row" style="justify-content:center"><button class="iconbtn" id="bBackup">Daten sichern</button><label class="iconbtn">Wiederherstellen<input type="file" id="restoreIn" accept=".json,application/json" hidden></label></div>
+    <div class="row bkrow"><button class="iconbtn" id="bBackup">Daten sichern</button><label class="iconbtn">Wiederherstellen<input type="file" id="restoreIn" accept=".json,application/json" hidden></label></div>
     <div class="hint" id="advMsg"></div>
     <div class="hint" id="archInfo"></div>
     <button class="iconbtn danger" id="bWipe" style="width:100%">Archiv endgültig löschen</button>
@@ -671,7 +672,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="5368881f";window.SA_BUILT="16.12.2026 03:56";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="39b61a07";window.SA_BUILT="16.12.2026 03:58";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
