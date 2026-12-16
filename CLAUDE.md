@@ -56,6 +56,12 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   schickt nur „.“ (oder geplante Aufgabe, z. B. täglich). Besprochen: Notizdateien im Repo als Gedächtnis (Regeln, Ideenliste, Änderungsprotokoll),
   je Runde eine Verbesserung + regelmäßige Aufräumrunden, Selbsttest in iPhone-Größe, Lizenzregeln wörtlich übernehmen.
   Der Nutzer sammelt Inhalte für den Startprompt und meldet sich, dann **den Prompt gemeinsam ausarbeiten**.
+- **„Tricky“-Zug** (chess.com, neu Dez. 2026, Symbol „!?“): offiziell = „Gut“ oder „Ungenauigkeit“, die den Gegner in eine schwierige Lage
+  bringt – Opfer oder taktische Drohung (Gabel, Mattdrohung), die die meisten Spieler dieser Wertung nicht spielen würden; der beste Zug ist
+  eine andere Art Drohung; keine Rückzüge/kein Zurückschlagen. Geplante Annäherung: Opfer-/Motiv-Erkennung + Gegner hat danach nur einen
+  haltbaren Zug (`pf.g` des Folgezugs), als Zusatz-Auszeichnung ohne Einfluss auf Genauigkeit, eigener Name („Trickreich“/„Knifflig“) und
+  eigenes „!?“-Abzeichen (kein chess.com-Icon). Nutzer will am 16.12.2026 **noch warten**; zum Kalibrieren 3–5 Partien mit chess.com-
+  Tricky-Zügen + Zugnummern vom Nutzer anfordern.
 - Live-Spielen auf Lichess (Board-API: nur Schnell/Klassisch, Blitz nur bei Herausforderungen; keine Engine-Hilfe) / chess.com (nicht möglich,
   API nur lesend) – vom Nutzer am 12.12.2026 verworfen, nur als Info.
 
