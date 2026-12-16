@@ -3,8 +3,8 @@
 
 Klickt sich wie ein Nutzer durch: Startbildschirm, gespeicherte Analyse öffnen und durchblättern, „Aus Fehlern lernen“
 (Lösung zeigen, nächste Aufgabe), Übungen aus „Alle Übungen“ (Antwort + Zurück öffnet das
-Fenster wieder), Kritische Momente, alle Reiter von „Dein Spiel“, Erfolge, Einstellungen (Scroll-Sperre), Drehen ins
-Querformat. Meldet JS-Fehler und fehlgeschlagene Prüfungen.
+Fenster wieder), Kritische Momente, alle Reiter von „Dein Spiel“, Erfolge, Einstellungen (Scroll-Sperre), Schachuhr mit
+Profilen, Drehen ins Querformat. Meldet JS-Fehler und fehlgeschlagene Prüfungen.
 
 Braucht: playwright (python), einen laufenden Server im Repo-Root (python3 -m http.server 8765) und einen Archiv-Seed mit
 analysierten Partien (JSON-Liste wie localStorage `sa_games`). Der Seed enthält fremde Spielernamen und liegt daher
@@ -108,6 +108,16 @@ def main():
         check('Einstellungen öffnen', pg.evaluate("document.getElementById('mSettings').classList.contains('open')"))
         pg.click('#mSettings [data-close]'); pg.wait_for_timeout(300)
         check('Sperre nach Schließen aufgehoben', pg.evaluate("getComputedStyle(document.body).position") != 'fixed')
+
+        # chess clock with profiles: create two, draw colours, enter a result
+        home()
+        pg.click('#bHomeClock'); pg.click('#clkStart'); pg.wait_for_timeout(200)
+        for nm in ('Test A', 'Test B'):
+            pg.click('#otbNew'); pg.fill('#otbName', nm); pg.fill('#otbCc', ''); pg.fill('#otbLi', ''); pg.click('#otbSave'); pg.wait_for_timeout(200)
+        pg.click('#otbGo'); pg.click('#otbStart'); pg.wait_for_timeout(200)
+        pg.click('#clkRes [data-otbr="d"]'); pg.click('[data-oc="ok"]'); pg.wait_for_timeout(200)
+        check('Schachuhr: Profile, Auslosen, Ergebnis eintragen', 'Remis' in pg.inner_text('#otbDlgBox') and len(pg.evaluate("JSON.parse(localStorage.sa_otb).g")) == 1)
+        pg.click('[data-oc="done"]'); pg.wait_for_timeout(200)
 
         # rotate to landscape and back
         pg.set_viewport_size({'width': 852, 'height': 372}); pg.wait_for_timeout(500)

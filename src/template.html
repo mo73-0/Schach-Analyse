@@ -163,6 +163,47 @@ textarea{width:100%;min-height:140px;background:#1e1d1b;color:#fff;border:1px so
 .clkcustom{display:flex;gap:12px;margin:6px 0 14px}.clkcustom label{flex:1;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
 .clkcustom input{background:var(--panel2);border:0;border-radius:8px;color:#fff;font-size:18px;padding:10px;width:100%}
 #clkStart{width:100%;padding:14px;font-size:17px;margin-bottom:10px}
+/* over-the-board profiles (app/06b-otb.js) */
+#clkWho h2,#clkNew h2,#clkDraw h2,#clkProf h2{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px;gap:8px}#clkWho h2 span,#clkNew h2 span,#clkDraw h2 span,#clkProf h2 span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.otbrow{display:flex;align-items:center;gap:12px;background:var(--panel2);border:2px solid transparent;border-radius:12px;padding:10px 4px 10px 12px;margin-bottom:8px;cursor:pointer}
+.otbrow.on{border-color:var(--accent)}
+.otbchk{width:24px;height:24px;flex:none;border-radius:50%;border:2px solid #5a5650;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+.otbrow.on .otbchk{background:var(--accent);border-color:var(--accent);color:#fff}
+.otbn{flex:1;min-width:0}.otbn b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.otbn small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.otbelo{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.otbinfo{background:none;border:0;color:var(--muted);font-size:28px;line-height:20px;padding:6px 10px}
+.otbnew{width:100%;background:none;border:2px dashed #4a4640;border-radius:12px;color:#ddd;padding:13px;font-size:15px;font-weight:600;margin:0 0 14px}
+#otbGo,#otbStart,#otbSave{width:100%;padding:14px;font-size:17px;margin-bottom:8px}
+.otbskip{width:100%;background:none;border:0;color:var(--muted);font-size:15px;padding:10px;text-decoration:underline;text-underline-offset:3px}
+.otbf{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);margin:0 0 10px}
+.otbf input{background:var(--panel2);border:0;border-radius:8px;color:#fff;font-size:16px;padding:10px;width:100%}
+.otbsec{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 8px}
+.otblv{grid-template-columns:repeat(2,1fr);margin:0 0 10px}.otblv .clkpre{font-size:15px}
+#otbEst.off{opacity:.45}
+.otberr{color:#e07a5f}
+.otbside{display:flex;align-items:center;gap:14px;background:var(--panel2);border-radius:14px;padding:14px;margin-bottom:10px}
+.otbside img{width:52px;height:52px}.otbside small{display:block;color:var(--muted);font-size:13px}.otbside b{display:block;font-size:22px;margin:2px 0}.otbside span{color:var(--muted);font-size:14px}
+.otbodds{color:var(--muted);font-size:14px;margin:4px 0 16px}
+.clkmid{display:flex;flex-direction:column;gap:8px}
+.clkres{display:flex;gap:8px}.clkres .iconbtn{flex:1;min-width:0;font-size:13px;padding:9px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.otbchg{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums;padding:4px 0}.otbchg span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.otbchg span:last-child{width:42px;text-align:right;font-weight:700}
+.otbchg .up,.otbgame .up{color:#81b64c}.otbchg .dn,.otbgame .dn{color:#e07a5f}
+.otbh2h{background:var(--panel2);border-radius:10px;padding:10px;margin:6px 0 4px;font-size:14px}.otbh2h small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}
+.otbbig{display:flex;align-items:baseline;gap:12px;margin:0 0 4px}.otbbig b{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}.otbbig span{color:var(--muted);font-size:13px}
+.otbsub{color:var(--muted);font-size:13px;margin-bottom:2px}
+.otbstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.otbstats div{background:var(--panel2);border-radius:10px;padding:8px 4px;text-align:center}
+.otbstats b{display:block;font-size:20px}.otbstats small{color:var(--muted);font-size:11px}
+.otbchart{display:flex;gap:6px;background:var(--panel2);border-radius:10px;padding:10px}.otbchart svg{flex:1;height:90px}
+.otbchart>div{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.otbvs{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #3a3733;font-size:14px}.otbvs span:last-child{color:var(--muted)}
+.otbgame{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #3a3733;font-size:14px}
+.otbcol{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid #777}.otbcol.w{background:#eee}.otbcol.b{background:#222}
+.otbgn{flex:1;min-width:0}.otbgn small{display:block;color:var(--muted);font-size:12px}
+.otbgame>span:nth-child(3){font-weight:700;font-variant-numeric:tabular-nums}
+.otbdel{background:none;border:0;color:var(--muted);font-size:14px;padding:6px}
+.otbbtns{margin-top:16px}.otbbtns .iconbtn{flex:1}
+
 #clkPlay{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 6px) 8px calc(env(safe-area-inset-bottom) + 8px);gap:8px;background:var(--bg)}
 .clkside{flex:1;border:0;border-radius:18px;background:#3a3733;color:#ddd;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:background .15s}
 .clkside.top{transform:rotate(180deg)}
@@ -475,6 +516,7 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
   #clkPlay{flex-direction:row;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
   .clkside.top{transform:none}
   .clkbar{flex-direction:column;justify-content:center}
+  .clkmid{flex-direction:row}.clkres{flex-direction:column;justify-content:center}.clkres .iconbtn{flex:none;width:96px;white-space:normal;padding:10px 6px}
   .clkbar .iconbtn{flex:none;width:84px;padding:12px 8px}
   .clkside .clkt{font-size:clamp(48px,11vw,110px)}
 }
@@ -617,13 +659,45 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
     <div class="clkpresets" id="clkPresets"></div>
     <div class="clkcustom"><label>Minuten <input type="number" id="clkMin" min="0" max="180" step="1" inputmode="numeric"></label><label>+ Sekunden pro Zug <input type="number" id="clkInc" min="0" max="60" step="1" inputmode="numeric"></label></div>
     <div class="clknames" id="clkNames"><label>Weiß (unten) <input id="clkWName" autocomplete="off"></label><label>Schwarz (oben) <input id="clkBName" autocomplete="off"></label></div>
-    <button class="primary" id="clkStart">Uhr starten</button>
+    <button class="primary" id="clkStart">Weiter</button>
     <div class="hint" id="clkHint"></div>
     <div class="voicetest" id="vTestBox"><button class="iconbtn" id="vTest">Spracheingabe testen</button><div class="hint" id="vOut"></div></div>
   </div>
+  <div id="clkWho" class="clkpage" style="display:none">
+    <h2><button class="iconbtn" data-clkback="clkSetup">‹</button><span>Wer spielt?</span><button class="iconbtn" data-clkclose>✕</button></h2>
+    <div class="hint" style="margin:0 0 10px">Wählt eure beiden Profile – die Farben lost die App aus. Nach der Partie tragt ihr das Ergebnis auf der Uhr ein.</div>
+    <div class="otblist" id="otbList"></div>
+    <button class="otbnew" id="otbNew">+ Neues Profil erstellen</button>
+    <button class="primary" id="otbGo" disabled>Farben auslosen</button>
+    <button class="otbskip" id="otbSkip">Ohne Profile weiter</button>
+  </div>
+  <div id="clkNew" class="clkpage" style="display:none">
+    <h2><button class="iconbtn" data-clkback="clkProfBack">‹</button><span id="otbEditTitle">Neues Profil</span><button class="iconbtn" data-clkclose>✕</button></h2>
+    <label class="otbf">Name <input id="otbName" maxlength="24" autocomplete="off"></label>
+    <div class="otbsec">Startwertung</div>
+    <div class="hint" style="margin:0 0 8px">Mit Online-Konto beginnt die Wertung bei der aktuellen Online-Wertung (am liebsten Schnellschach). Ohne Konto die Spielstärke schätzen – die Wertung pendelt sich in den ersten 10 Partien ein.</div>
+    <div class="clknames"><label>chess.com-Name <input id="otbCc" autocomplete="off" autocapitalize="off"></label><label>Lichess-Name <input id="otbLi" autocomplete="off" autocapitalize="off"></label></div>
+    <div class="hint" id="otbLook" style="margin:0"></div>
+    <div id="otbEst"><div class="otbsec">Oder Spielstärke schätzen</div>
+      <div class="clkpresets otblv" id="otbLv"></div>
+      <label class="otbf">Eigene Zahl <input type="number" id="otbOwn" min="100" max="3000" inputmode="numeric"></label></div>
+    <button class="primary" id="otbSave">Profil speichern</button>
+    <div class="hint otberr" id="otbErr"></div>
+  </div>
+  <div id="clkDraw" class="clkpage" style="display:none">
+    <h2><button class="iconbtn" data-clkback="clkWho">‹</button><span>Farben ausgelost</span><button class="iconbtn" data-clkclose>✕</button></h2>
+    <div id="otbDraw"></div>
+    <button class="primary" id="otbStart">Uhr starten</button>
+    <button class="otbskip" id="otbSwap">Farben tauschen</button>
+    <div class="hint">Schwarz tippt zuerst auf seine Hälfte, dann läuft die Uhr von Weiß.</div>
+  </div>
+  <div id="clkProf" class="clkpage" style="display:none">
+    <h2><button class="iconbtn" data-clkback="clkWho">‹</button><span id="otbProfTitle"></span><button class="iconbtn" data-clkclose>✕</button></h2>
+    <div id="otbProf"></div>
+  </div>
   <div id="clkPlay" style="display:none">
     <button class="clkside top" id="clkB"><span class="clkt"></span><span class="clkm"></span></button>
-    <div class="clkbar"><button class="iconbtn" id="clkPause">Pause</button><button class="iconbtn" id="clkReset">Neu</button><button class="iconbtn" id="clkSound">Ton</button><button class="iconbtn" id="clkExit">✕</button></div>
+    <div class="clkmid"><div class="clkbar"><button class="iconbtn" id="clkPause">Pause</button><button class="iconbtn" id="clkReset">Neu</button><button class="iconbtn" id="clkSound">Ton</button><button class="iconbtn" id="clkExit">✕</button></div><div class="clkres" id="clkRes" style="display:none"></div></div>
     <button class="clkside bottom" id="clkW"><span class="clkt"></span><span class="clkm"></span></button>
   </div>
   <div id="clkVoice" style="display:none">
@@ -636,6 +710,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
     </div>
     <div class="vclk bottom" id="vW"><span class="clkt"></span><span class="clkm"></span></div>
   </div>
+  <div class="dres" id="otbDlg" style="display:none"><div class="dresbox" id="otbDlgBox"></div></div>
   <div class="dres" id="dRes" style="display:none"><div class="dresbox"><h3>Wie ist die Partie ausgegangen?</h3>
     <button class="iconbtn" data-res="1-0">Weiß gewinnt</button><button class="iconbtn" data-res="1/2-1/2">Remis</button><button class="iconbtn" data-res="0-1">Schwarz gewinnt</button>
     <button class="iconbtn" data-res="cancel">Weiterspielen</button></div></div>

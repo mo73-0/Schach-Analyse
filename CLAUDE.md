@@ -19,7 +19,7 @@ Hauptnutzer: iPhone, als Homescreen-App (PWA). Alle Texte in der App sind Deutsc
     Laden), 03-board (Analyse, Darstellung, Varianten-Feedback), 04-interaction (Brett-Bedienung, Fenster), 05-import, 06-clock (Uhr +
     abgeschaltete Spracheingabe), 07-settings (Sicherung, Update-Hinweis, Einstellungen), 08-review (Übersicht), 09-home (Startbildschirm,
     Wertungen + Verlaufsdiagramm, `enrichStored`), 10-insights („Dein Spiel“), 11-training (Aus Fehlern lernen, Kritische Momente),
-    12-opponent (Gegner-Profil), 13-main (Ansichten, Start); 11b-drills (Weitere Übungen) läuft nach 11-training; 09b-bganalysis (automatische Hintergrundanalyse); 11c-achievements (Erfolge). Neue Teile: Nummer so wählen, dass Top-Level-Code nach seinen Abhängigkeiten läuft.
+    12-opponent (Gegner-Profil), 13-main (Ansichten, Start); 06b-otb (Profile + Wertung für die Schachuhr); 11b-drills (Weitere Übungen) läuft nach 11-training; 09b-bganalysis (automatische Hintergrundanalyse); 11c-achievements (Erfolge). Neue Teile: Nummer so wählen, dass Top-Level-Code nach seinen Abhängigkeiten läuft.
   - `build.py` – baut `index.html`, schreibt `version.json` (App-Version = Hash der Quellen, für den Update-Hinweis) und setzt die Cache-Version in `sw.js`
   - `test_chess.js` – Perft-/PGN-Tests für `chess.js`
   - `test_layout.py` – Layout-Test in 11 Bildschirmgrößen (iPhone SE … iPad hochkant + 3× Querformat, Referenz = Gerät des Nutzers 393×775):
@@ -28,7 +28,7 @@ Hauptnutzer: iPhone, als Homescreen-App (PWA). Alle Texte in der App sind Deutsc
     Gegnernamen) liegt **außerhalb** des Repos (hier `/tmp/ins/seed2.json`, aus Kalibrierungs-Export gebaut)
   - `test_flows.py` – Ablauf-Test (16.12.2026): klickt die Hauptwege durch (Startbildschirm, Analyse öffnen/blättern, Aufgabe + Lösung +
     nächste, Übung aus „Alle Übungen“ + Zurück öffnet Fenster, Kritische Momente, alle Reiter
-    „Dein Spiel“, Erfolge, Einstellungen/Scroll-Sperre, Drehen) und meldet JS-Fehler. `python3 src/test_flows.py SEED.json` bei laufendem
+    „Dein Spiel“, Erfolge, Einstellungen/Scroll-Sperre, Schachuhr mit Profilen, Drehen) und meldet JS-Fehler. `python3 src/test_flows.py SEED.json` bei laufendem
     Server (gleicher Seed wie `test_layout.py`). **Nach größeren Änderungen laufen lassen.**
 - `index.html` – **generiert**, nie von Hand bearbeiten
 - `sw.js` – Service Worker (Offline): `index.html` network-first, `version.json` nie gecacht, alles andere cache-first
@@ -354,6 +354,20 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   `Clock` in `app/06-clock.js` (Zeit über `performance.now()`, Wake Lock iOS 16.4+, `Clock.moved(side)` = Zug + Inkrement + Wechsel).
   Klassisch (`#clkPlay`): zwei große Hälften (obere 180° gedreht), Tippen auf die eigene Hälfte (`pointerdown`), Schwarz
   tippt zuerst; Pause, Neu, Ton, Zugzähler, unter 20 s orange, unter 10 s Zehntel, Zeitablauf rot + Ton.
+- **Schachuhr-Profile mit eigener Wertung** (seit 16.12.2026, Idee des Nutzers, `app/06b-otb.js`; Nutzer schaut noch, was angepasst wird):
+  Ablauf Uhr → Bedenkzeit („Weiter“) → „Wer spielt?“ (`#clkWho`: Profile nach Wertung sortiert, zwei antippen = Nummer 1/2, › öffnet das
+  Profil; darunter „+ Neues Profil erstellen“, „Farben auslosen“, „Ohne Profile weiter“ = alte Uhr) → `#clkDraw` Farben zufällig
+  (Weiß = untere Hälfte, „Farben tauschen“, Erwartung laut Wertung) → Uhr mit Namen + drei Knöpfen „[Weiß] gewinnt / Remis / [Schwarz]
+  gewinnt“ (`#clkRes` in `.clkmid`; nach Zeitablauf ist der Knopf des Gegners hervorgehoben, muss aber getippt werden) → Rückfrage mit
+  Wertungsänderung (`#otbDlg`) → Ergebnis + Bilanz der beiden, „Revanche – Farben getauscht“ / „Fertig“. Profilseite `#clkProf`: Wertung,
+  Start, aktuelle Online-Wertung zum Vergleich, Partien/Siege/Remis/Niederlagen, Verlaufslinie, Bilanz je Gegner, Partien (einzeln löschbar),
+  Bearbeiten/Löschen. Neues Profil `#clkNew`: Name, chess.com-/Lichess-Name (erstes Profil mit eigenem Konto vorausgefüllt) oder
+  geschätzte Stärke (Anfänger 400/Gelegentlich 700/Regelmäßig 1000/Verein 1400/eigene Zahl). Speicher `sa_otb` {p: Profile, g: Partien},
+  Auswahl `sa_otbsel` (beides in der Sicherung). **Wertungen werden nie gespeichert**, `otbCompute` rechnet sie aus allen Partien neu
+  (Löschen/Ändern exakt). Modell (gegen Aufblähen, wenn Freunde selten spielen): Start = chess.com Schnellschach (sonst Blitz/Bullet/Täglich),
+  Lichess − 400, sonst Schätzung (dann „vorläufig“ für 10 Partien); normale Elo-Erwartung ohne 400er-Deckel (800 schlägt 150 → ≈ +0,5);
+  K 40 vorläufig, sonst 20; Bullet ×0,5, Blitz ×0,75 (geschätzte Dauer Basis + 40 × Inkrement); K eines verlässlichen Spielers ×
+  Verlässlichkeit des Gegners (vorläufig: max(0,25; n/10)) – falsch geschätzte Freunde bewegen ihre eigene Wertung, nicht deine.
 - **Spracheingabe ist seit 09.12.2026 ausgeschaltet** (Wunsch des Nutzers: Idee gut, Umsetzung noch nicht; vielleicht später wieder).
   Schalter `VOICE_CLOCK = False` in `src/build.py`: `voice.js` wird nicht eingebaut, `window.SA_VOICE_CLOCK=false`, die Uhr öffnet
   direkt die klassische Uhr (keine Modusauswahl, kein Testknopf). Der Code (`src/voice.js`, `Dict` in `app/06-clock.js`, HTML/CSS `#clkVoice`)

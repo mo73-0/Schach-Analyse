@@ -10,7 +10,7 @@ const clkPages = ['clkMode', 'clkSetup', 'clkPlay', 'clkVoice'];
 const VOICE_CLOCK = !!window.SA_VOICE_CLOCK && typeof Voice !== 'undefined';
 function clkPage(id) { clkPages.forEach(p => { $(p).style.display = p === id ? '' : 'none'; }); }
 const Clock = {
-  mode: 'classic', tc: null, left: { w: 0, b: 0 }, moves: { w: 0, b: 0 }, turn: null, running: false, last: 0, timer: null, flag: null, lock: null, sound: true,
+  mode: 'classic', otb: null, tc: null, left: { w: 0, b: 0 }, moves: { w: 0, b: 0 }, turn: null, running: false, last: 0, timer: null, flag: null, lock: null, sound: true,
   open() {
     Dict.stop(); this.stop(); this.turn = null; this.flag = null;
     $('dRes').style.display = 'none';
@@ -53,6 +53,7 @@ const Clock = {
     else { this.sound = true; clkPage('clkPlay'); }
     this.requestLock();
     this.render();
+    Otb.renderRes();
   },
   // classic: tap on a half = that player finished his move
   press(side) {
@@ -102,15 +103,17 @@ const Clock = {
     const nm = S.clockNames || ['', ''];
     for (const side of ['w', 'b']) {
       const el = voice ? $(side === 'w' ? 'vW' : 'vB') : $(side === 'w' ? 'clkW' : 'clkB'), ms = this.left[side];
-      const who = voice ? ((side === 'w' ? nm[0] : nm[1]) || (side === 'w' ? 'Weiß' : 'Schwarz')) : (side === 'w' ? 'Weiß' : 'Schwarz');
+      const col = side === 'w' ? 'Weiß' : 'Schwarz', pn = !voice && this.otb ? Otb.name(this.otb[side]) : '';
+      const who = voice ? ((side === 'w' ? nm[0] : nm[1]) || col) : pn ? `${pn} · ${col}` : col;
       el.querySelector('.clkt').textContent = this.fmt(ms);
       el.querySelector('.clkm').textContent = this.flag === side ? 'Zeit abgelaufen'
-        : !this.turn ? (voice ? who : side === 'b' ? 'Schwarz – tippen zum Start' : 'Weiß')
+        : !this.turn ? (voice ? who : side === 'b' ? `${who} – tippen zum Start` : who)
           : `${who} · ${this.moves[side]} ${this.moves[side] === 1 ? 'Zug' : 'Züge'}${this.turn === side && !this.running && !this.flag ? ' · Pause' : ''}`;
       const base = voice ? 'vclk ' : 'clkside ';
       el.className = base + (side === 'b' ? 'top' : 'bottom') + (this.flag === side ? ' flag' : this.turn === side && this.running ? ' run' : ' wait') + (ms < 20000 ? ' low' : '');
     }
     $('clkSound').textContent = this.sound ? 'Ton an' : 'Ton aus';
+    if (!voice && this.otb) Otb.syncRes();
   },
   // keep the screen on while the clock is in use (iOS 16.4+)
   async requestLock() { try { if ('wakeLock' in navigator) this.lock = await navigator.wakeLock.request('screen'); } catch (e) { /* ignore */ } },
@@ -320,7 +323,15 @@ if (!VOICE_CLOCK) $('bHomeClock').querySelector('small').textContent = 'Für Par
 document.querySelectorAll('[data-clkclose]').forEach(b => { b.onclick = () => Clock.close(); });
 $('clkMode').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) Clock.setup(b.dataset.mode); });
 $('clkBack').onclick = () => clkPage('clkMode');
-$('clkStart').onclick = () => { Sound.unlock(); Clock.start(); };
+// classic clock: after the time comes „Wer spielt?“ (profiles, app/06b-otb.js); the voice mode starts directly
+$('clkStart').onclick = () => {
+  Sound.unlock();
+  if (Clock.mode === 'voice') { Clock.otb = null; Clock.start(); return; }
+  const m = +$('clkMin').value || 0, i = +$('clkInc').value || 0;
+  if (!m && !i) return;
+  S.clockTC = [Math.max(0, Math.min(180, m)), Math.max(0, Math.min(60, i))]; saveSettings();
+  Otb.openWho();
+};
 $('clkPresets').addEventListener('click', e => { const b = e.target.closest('[data-tc]'); if (!b) return; const [m, i] = b.dataset.tc.split(','); $('clkMin').value = m; $('clkInc').value = i; Clock.renderPresets(); });
 ['clkMin', 'clkInc'].forEach(id => $(id).addEventListener('input', () => Clock.renderPresets()));
 // classic
