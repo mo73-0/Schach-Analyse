@@ -74,6 +74,7 @@ const Sync = {
       const fresh = !prev || prev.uid !== u.uid || !m.full;
       this.run(fresh || Date.now() - m.full > 86400000);
     } else { localStorage.removeItem('sa_sync'); }
+    if (u && $('mLogin').classList.contains('open')) { $('mLogin').classList.remove('open'); $('loginBox').innerHTML = ''; }
     this.render();
   },
   // ---------- sign in / out ----------
@@ -233,7 +234,10 @@ const Sync = {
       <button class="synlink" id="syncReset">Passwort vergessen? (nur mit E-Mail)</button>${note}`;
   },
   render() {
-    const el = $('syncBox'); if (!el) return;
+    // the form lives either in the start-up login window (#loginBox) or in the settings (#syncBox) – never in both (same ids)
+    const login = $('mLogin').classList.contains('open'), el = login ? $('loginBox') : $('syncBox');
+    if (login && $('syncBox')) $('syncBox').innerHTML = '';
+    if (!el) return;
     const mail = $('syncMail') ? $('syncMail').value : ''; // keep what was typed when the box is redrawn (e.g. after a wrong password)
     el.innerHTML = this.html();
     if (mail && $('syncMail')) $('syncMail').value = mail;
@@ -265,9 +269,9 @@ function syncApply() {
   if ($('mSettings').classList.contains('open')) renderSettings();
 }
 function syncTouch(k) { Sync.touchKey(k); }
-function syncBoot() { if (LS.get('sa_sync', null)) Sync.load().catch(() => {}); }
-$('setList').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || !b.closest('#syncBox')) return;
+function syncBoot() { if (LS.get('sa_sync', null)) Sync.load().catch(() => {}); else syncLoginPrompt(); }
+function syncClick(e) {
+  const b = e.target.closest('button'); if (!b || !b.closest('#syncBox, #loginBox')) return;
   const mail = () => ($('syncMail') ? $('syncMail').value.trim() : ''), pw = () => ($('syncPw') ? $('syncPw').value : '');
   if (b.id === 'syncGoogle') Sync.signIn('google');
   else if (b.id === 'syncIn') Sync.signIn('mail', mail(), pw());
@@ -275,7 +279,18 @@ $('setList').addEventListener('click', e => {
   else if (b.id === 'syncReset') Sync.resetPw(mail());
   else if (b.id === 'syncNow') Sync.run(true);
   else if (b.id === 'syncOut') Sync.signOut();
-});
+}
+$('setList').addEventListener('click', syncClick);
+$('loginBox').addEventListener('click', syncClick);
+// Start-up login window (wish of the user 16.12.2026): shown while not signed in, until „Ohne Konto weiter“ (or closing it) was chosen
+// once on this device (sa_nologin). Signing in later is always possible in the settings.
+function syncLoginPrompt() {
+  if (LS.get('sa_sync', null) || localStorage.getItem('sa_nologin')) return;
+  openModal('mLogin'); Sync.render();
+}
+const skipLogin = () => { try { localStorage.setItem('sa_nologin', '1'); } catch (e) { /* ignore */ } $('loginBox').innerHTML = ''; };
+$('loginSkip').onclick = () => { skipLogin(); closeModals(); };
+$('mLogin').addEventListener('click', e => { if (e.target === $('mLogin')) skipLogin(); });
 document.addEventListener('visibilitychange', () => {
   if (!Sync.user) return;
   if (document.visibilityState === 'hidden') { clearTimeout(Sync.timer); Sync.flush().catch(() => {}); }

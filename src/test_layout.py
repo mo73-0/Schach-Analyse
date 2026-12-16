@@ -71,7 +71,7 @@ def main():
             pg.route('https://api.chess.com/**', lambda r: r.fulfill(status=404, body=''))
             pg.route('https://lichess.org/**', lambda r: r.fulfill(status=404, body=''))
             pg.goto(URL); pg.wait_for_timeout(300)
-            pg.evaluate("a => { localStorage.clear(); localStorage.setItem('sa_settings', JSON.stringify({ccUser:a.me,liUser:a.me})); localStorage.setItem('sa_games', a.s); }", {'s': seed, 'me': me})
+            pg.evaluate("a => { localStorage.clear(); localStorage.setItem('sa_nologin', '1'); localStorage.setItem('sa_settings', JSON.stringify({ccUser:a.me,liUser:a.me})); localStorage.setItem('sa_games', a.s); }", {'s': seed, 'me': me})
 
             def home():
                 pg.goto(URL); pg.wait_for_selector('#bAllDrills', timeout=60000); pg.wait_for_timeout(400)

@@ -39,7 +39,7 @@ def main():
         pg.route('https://api.chess.com/**', lambda r: r.fulfill(status=404, body=''))
         pg.route('https://lichess.org/**', lambda r: r.fulfill(status=404, body=''))
         pg.goto(URL); pg.wait_for_timeout(300)
-        pg.evaluate("a => { localStorage.clear(); localStorage.setItem('sa_settings', JSON.stringify({ccUser:a.me,liUser:a.me,autoAna:false})); localStorage.setItem('sa_games', a.s); }", {'s': seed, 'me': me})
+        pg.evaluate("a => { localStorage.clear(); localStorage.setItem('sa_nologin', '1'); localStorage.setItem('sa_settings', JSON.stringify({ccUser:a.me,liUser:a.me,autoAna:false})); localStorage.setItem('sa_games', a.s); }", {'s': seed, 'me': me})
 
         def home():
             pg.goto(URL); pg.wait_for_selector('#bAllDrills', timeout=60000); pg.wait_for_timeout(500)
@@ -118,6 +118,13 @@ def main():
         pg.click('#clkRes [data-otbr="d"]'); pg.click('[data-oc="ok"]'); pg.wait_for_timeout(200)
         check('Schachuhr: Profile, Auslosen, Ergebnis eintragen', 'Remis' in pg.inner_text('#otbDlgBox') and len(pg.evaluate("JSON.parse(localStorage.sa_otb).g")) == 1)
         pg.click('[data-oc="done"]'); pg.wait_for_timeout(200)
+
+        # start-up login window: shown on a fresh device, „Ohne Konto weiter“ hides it for good
+        pg.evaluate("localStorage.removeItem('sa_nologin')"); pg.goto(URL); pg.wait_for_timeout(1500)
+        check('Anmeldefenster beim Start', pg.evaluate("document.getElementById('mLogin').classList.contains('open')") and pg.query_selector('#loginBox #syncIn') is not None)
+        pg.click('#loginSkip'); pg.wait_for_timeout(300)
+        pg.goto(URL); pg.wait_for_timeout(1500)
+        check('Ohne Konto weiter → kommt nicht wieder', not pg.evaluate("document.getElementById('mLogin').classList.contains('open')"))
 
         # rotate to landscape and back
         pg.set_viewport_size({'width': 852, 'height': 372}); pg.wait_for_timeout(500)

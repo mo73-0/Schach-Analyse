@@ -294,6 +294,9 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   ohne E-Mail** (Wunsch 16.12.2026): Eingabe ohne @ wird intern zu `name@nutzer.zugzwang` (`syncLogin`, Anzeige ohne Zusatz `syncShown`) –
   kein Passwort-Zurücksetzen möglich (nur bei echter E-Mail). In Firebase ist nur „E-Mail-Adresse/Passwort“ aktiviert; Google-Anmeldung
   ist im Code noch vorhanden (`signIn('google')`), der Knopf aber entfernt (Nutzer hat Google nicht aktiviert). Angemeldet: „Jetzt abgleichen“, „Abmelden“.
+  **Anmeldefenster beim Start** (`#mLogin`, `syncLoginPrompt`, Wunsch 16.12.2026): solange nicht angemeldet, mit „Ohne Konto weiter“ (oder Schließen) →
+  `sa_nologin`, danach nie wieder (Anmelden weiter in den Einstellungen). Formular steht dann in `#loginBox` statt `#syncBox` (`Sync.render`).
+  Tests setzen `sa_nologin`, sonst verdeckt das Fenster den Startbildschirm.
   Daten: `users/{uid}/games/{id}` = Archiv-Datensatz **ohne `ev`** als JSON-String `r` + `mt` (Änderungszeit, `Sync.touchGame` in `saveRecord`/`hideGame`)
   + `su` (Serverzeit, für „nur Neues holen“); `users/{uid}/kv/{key}` für `SYNC_KEYS` (Einstellungen außer `soundSet`, sa_train, sa_drills, sa_crit,
   sa_ach, sa_otb, sa_otbsel, sa_goals, sa_self, sa_trainfocus, sa_board_img). Nie: Töne (Lizenz), eigene Figurenbilder (zu groß), Caches.
