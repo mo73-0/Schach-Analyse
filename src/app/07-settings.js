@@ -132,6 +132,7 @@ $('glist').onclick = e => {
 };
 
 // ---------- settings UI ----------
+let sndOpen = false;
 function renderSettings() {
   const tog = (k, label, sub) => `<div class="set"><label>${label}${sub ? `<small>${sub}</small>` : ''}</label><button class="toggle ${S[k] ? 'on' : ''}" data-tog="${k}"></button></div>`;
   const rng = (k, label, min, max, sub) => `<div class="set"><label>${label}: <span id="v_${k}">${S[k]}</span>${sub ? `<small>${sub}</small>` : ''}</label><input type="range" min="${min}" max="${max}" value="${S[k]}" data-rng="${k}"></div>`;
@@ -148,26 +149,27 @@ function renderSettings() {
     `<h4 class="seth">chess.com &amp; Lichess</h4><div class="acc"><input id="setCc" placeholder="chess.com-Name" value="${esc(S.ccUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="setLi" placeholder="Lichess-Name" value="${esc(S.liUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` +
     `<button class="iconbtn" id="setAccSave" style="width:100%;margin:6px 0 4px">Speichern &amp; Partien laden</button>` +
     `<h4 class="seth">Analyse</h4>` +
-    `<div class="set"><label>Analyse-Stärke<small>Schnell ≈ 0,25 s, Standard ≈ 0,6 s, Gründlich ≈ 1,5 s pro Stellung</small></label><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>` +
-    tog('autoAna', 'Neue Partien automatisch analysieren', 'Deine 20 neuesten Partien werden im Hintergrund analysiert, solange der Startbildschirm offen ist. Braucht etwas Akku.') +
-    rng('liveDepth', 'Tiefe für eigene Varianten', 10, 24, 'Nur wenn du selbst Züge auf dem Brett ausprobierst') +
+    `<div class="set"><label>Analyse-Stärke<small>Tiefere Analyse braucht mehr Rechenzeit</small></label><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label} (${String(v.ms / 1000).replace('.', ',')} s)</option>`).join('')}</select></div>` +
+    tog('autoAna', 'Neue Partien automatisch analysieren', 'Deine 20 neuesten Partien werden im Hintergrund analysiert, solange der Startbildschirm offen ist.') +
+    rng('liveDepth', 'Tiefe für eigene Varianten', 10, 24) +
     rng('lines', 'Engine-Linien', 1, 3) +
-    tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung markierst du selbst, wo du Fehler vermutest – die App misst, wie gut du sie erkennst') +
+    tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung markierst du selbst, wo du Fehler vermutest') +
     `<h4 class="seth">Aussehen</h4>` +
     `<div class="setblk"><label>Brett</label><div class="swgrid">${Object.entries(THEMES).map(([k, v]) => sw(k, v[0], v[1], v[2])).join('')}` +
       sw('custom', S.boardLight, S.boardDark, 'Eigene Farben') +
       `<button class="sw${S.theme === 'image' ? ' on' : ''}" data-theme="image"><span class="swb img"${img ? ` style="background-image:url('${img}')"` : ''}>${img ? '' : '<b>+</b>'}</span><span>Eigenes Bild</span></button></div>` +
       (S.theme === 'custom' ? `<div class="setrow"><label>Hell <input type="color" data-col="boardLight" value="${S.boardLight}"></label><label>Dunkel <input type="color" data-col="boardDark" value="${S.boardDark}"></label></div>` : '') +
-      (S.theme === 'image' ? `<div class="setrow"><label class="iconbtn">${img ? 'Anderes Bild wählen' : 'Bild wählen'}<input type="file" accept="image/*" data-boardimg hidden></label><small>Ein Foto oder Bild eines Bretts (wird quadratisch zugeschnitten)</small></div>` : '') +
+      (S.theme === 'image' ? `<div class="setrow"><label class="iconbtn">${img ? 'Anderes Bild wählen' : 'Bild wählen'}<input type="file" accept="image/*" data-boardimg hidden></label></div>` : '') +
     `<div class="hint" id="setHint"></div></div>` +
     (S.theme === 'image' ? '' : `<div class="set"><label>Muster</label><select data-sel="pattern">${Object.entries(PATTERNS).map(([k, v]) => `<option value="${k}" ${S.pattern === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`) +
     `<div class="setblk"><label>Figuren</label><div class="psgrid">${Object.keys(PIECE_SETS).map(setTile).join('')}</div>` +
-      (S.pieces === 'custom' ? `<div class="setrow"><label class="iconbtn">Bilder wählen<input type="file" accept="image/*,.svg" multiple data-piecefiles hidden></label><small>${nCustom}/12 geladen. Dateinamen wie wK, wQ … bP (oder „white-king“, „black-pawn“), SVG oder PNG.</small></div><div class="hint" id="pcHint"></div>` : '') +
+      (S.pieces === 'custom' ? `<div class="setrow"><label class="iconbtn">Bilder wählen<input type="file" accept="image/*,.svg" multiple data-piecefiles hidden></label><small>${nCustom} von 12 · Dateinamen wie wK, bP</small></div><div class="hint" id="pcHint"></div>` : '') +
     `</div>` +
     `<h4 class="seth">Ton</h4>` +
     tog('sound', 'Ton', 'Zug- und Schlaggeräusche') +
-    `<div class="set"><label>Klang<small>Eingebaute Klänge sind selbst erzeugt</small></label><select data-sel="soundSet">${Object.entries(SOUND_SETS).map(([k, v]) => `<option value="${k}" ${S.soundSet === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` +
-    (S.soundSet === 'custom' ? ['move', 'capture'].map(k => `<div class="set"><label>${k === 'move' ? 'Zug-Ton' : 'Schlag-Ton'}<small>${LS.get('sa_snd_' + k, null) ? '✓ geladen' : 'noch keine Datei'}</small></label><label class="iconbtn">Datei wählen<input type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a" data-sndfile="${k}" hidden></label></div>`).join('') : '') +
+    `<div class="set"><label>Klang</label><select data-sel="soundSet">${Object.entries(SOUND_SETS).map(([k, v]) => `<option value="${k}" ${S.soundSet === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` +
+    (S.soundSet === 'custom' ? `<button class="set setbtn" id="sndToggle"><label>Eigene Töne</label><span class="setarr"${sndOpen ? ' style="transform:rotate(90deg)"' : ''}>›</span></button>` : '') +
+    (S.soundSet === 'custom' && sndOpen ? ['move', 'capture'].map(k => `<div class="set"><label>${k === 'move' ? 'Zug-Ton' : 'Schlag-Ton'}<small>${LS.get('sa_snd_' + k, null) ? '✓ geladen' : 'noch keine Datei'}</small></label><label class="iconbtn">Datei wählen<input type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a" data-sndfile="${k}" hidden></label></div>`).join('') : '') +
     `<div class="hint" id="sndHint"></div>` +
     `<h4 class="seth">Brett & Anzeige</h4>` +
     tog('anim', 'Animationen', 'Figuren gleiten beim Durchklicken') +
@@ -177,6 +179,7 @@ function renderSettings() {
     tog('coords', 'Koordinaten');
 }
 $('setList').addEventListener('click', e => {
+  if (e.target.closest('#sndToggle')) { sndOpen = !sndOpen; renderSettings(); return; }
   if (e.target.closest('#setAccSave')) {
     $('ccUser').value = $('setCc').value; $('liUser').value = $('setLi').value;
     accGames = []; closeModals(); loadAccountGames(false, true); return;

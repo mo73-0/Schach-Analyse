@@ -41,7 +41,7 @@ function renderTrainHome() {
   const n = trainFocus === 'all' ? tasks.length : groups[trainFocus];
   el.innerHTML = `<div class="cardhead"><h3>Training</h3></div><div class="trmain"><div class="trsec">Aus Fehlern lernen</div>
     <div class="trexp">Spiele Stellungen aus deinen Partien nach, in denen du danebengegriffen hast – und finde diesmal den besten Zug.</div>` + (tasks.length
-    ? chips + `<div class="trrow"><div><b>${trainFocus === 'all' && openAll > n ? `${n} von ${openAll} offenen Aufgaben` : `${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`}</b>${trainFocus === 'all' ? ' aus deinen Fehlern' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}<div class="sub">${today ? `Heute ${today} gelöst · ` : ''}${solved} gelöst insgesamt</div></div><button class="primary" id="bTrain">Starten</button></div>`
+    ? chips + `<div class="trrow"><div><b>${trainFocus === 'all' && openAll > n ? `${n} von ${openAll} offenen Aufgaben` : `${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`}</b>${trainFocus === 'all' ? ' aus deinen Fehlern' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}${today ? `<div class="sub">Heute ${today} gelöst</div>` : ''}</div><button class="primary" id="bTrain">Starten</button></div>`
     : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Neue kommen mit deinen nächsten analysierten Partien.</div>`) +
     `</div><div class="trsec trsec2">Übungen für dich</div><div class="trexp">Kurze Übungen zu dem, was dich in deinen letzten Partien am meisten Punkte kostet.</div>` +
     drillRecHtml() + `<button class="trall" id="bAllDrills"><span>Alle Übungen</span><span class="clkarr">›</span></button>`;

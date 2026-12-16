@@ -46,5 +46,5 @@ function oppHtml(name, games) {
     ${tips.length ? `<div class="istyle">${tips.join('<br>')}</div>` : ''}
     <h4 class="seth">Seine Eröffnungen mit Weiß</h4>${openTable(true)}
     <h4 class="seth">Seine Eröffnungen mit Schwarz</h4>${openTable(false)}
-    <div class="hint">Prozent = seine erzielten Punkte. Daten öffentlich von ${games[0].src}.</div>`;
+    <div class="hint">Quelle: ${games[0].src}</div>`;
 }

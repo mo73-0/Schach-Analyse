@@ -196,7 +196,7 @@ function renderInsights() {
   const all = insGames(INS_BEH_GAMES);
   let h = `<h2 class="institle">Dein Spiel</h2>`;
   if (all.length < INS_MIN_GAMES) {
-    el.innerHTML = h + `<div class="card"><div class="hint" style="margin:0">Noch ${INS_MIN_GAMES - all.length} analysierte ${INS_MIN_GAMES - all.length === 1 ? 'Partie' : 'Partien'} bis zur ersten Auswertung. Analysiere Partien aus „Zuletzt gespielt“.</div></div>`;
+    el.innerHTML = h + `<div class="card"><div class="hint" style="margin:0">Noch ${INS_MIN_GAMES - all.length} analysierte ${INS_MIN_GAMES - all.length === 1 ? 'Partie' : 'Partien'} bis zur ersten Auswertung.</div></div>`;
     return;
   }
   const d = insData(all);
@@ -399,15 +399,14 @@ function insPatterns(d) {
 function insStyle(d) {
   const sg = d.all.slice(0, INS_STYLE_GAMES);
   const st = Insights.styleStats(sg.map(r => r.gm), 15);
-  if (!st.enough) return card('Dein Spielstil', '', `<div class="hint" style="margin:0">Ab ${st.need} analysierten Partien vergleicht die App deinen Stil mit deinen Gegnern und mit Schachweltmeistern – noch ${st.need - st.games} Partien.</div>`);
+  if (!st.enough) return card('Dein Spielstil', '', `<div class="hint" style="margin:0">Noch ${st.need - st.games} analysierte Partien bis zum Stilvergleich mit bekannten Schachspielern.</div>`);
   const D = [['attack', 'Angriffslust'], ['sac', 'Opferbereitschaft'], ['simplify', 'Vereinfachen'], ['safety', 'Sicherheit']];
   const word = v => (v >= 1.2 ? 'deutlich mehr' : v >= 0.4 ? 'etwas mehr' : v <= -1.2 ? 'deutlich weniger' : v <= -0.4 ? 'etwas weniger' : 'wie deine Gegner');
   let h = `<div class="card shero"><div class="sub">Dein Stil erinnert an</div><div class="sname">${esc(st.player.name)}</div><div class="sub">${esc(st.player.era)}</div>
     <p>${esc(st.player.known.charAt(0).toUpperCase() + st.player.known.slice(1))}.</p>
     <div class="knext"><b>Davon kannst du lernen</b><div>${esc(st.player.tip)}</div></div>
     ${st.second ? `<div class="sub" style="margin-top:10px">Auch ähnlich: ${esc(st.second.name)}</div>` : ''}</div>`;
-  h += card('Was deinen Stil ausmacht', `${st.games} Partien`, D.map(([k, l]) => `<div class="irow"><span class="il">${l}</span><span class="isc"><i style="left:${50 + st.dim[k] * 18}%"></i></span><span class="ip2">${word(st.dim[k])}</span></div>`).join('') +
-    note('Im Vergleich mit deinen Gegnern aus denselben Partien. Grobe Einordnung, keine Aussage über Spielstärke.'));
+  h += card('Was deinen Stil ausmacht', `${st.games} Partien`, D.map(([k, l]) => `<div class="irow"><span class="il">${l}</span><span class="isc"><i style="left:${50 + st.dim[k] * 18}%"></i></span><span class="ip2">${word(st.dim[k])}</span></div>`).join(''));
   return h;
 }
 const recById = id => storedGames().find(g => g.id === id);

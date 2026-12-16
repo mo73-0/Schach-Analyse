@@ -73,7 +73,7 @@ const Otb = {
       return `<div class="otbrow${i >= 0 ? ' on' : ''}" data-op="${p.id}"><span class="otbchk">${i >= 0 ? i + 1 : ''}</span>` +
         `<span class="otbn"><b>${esc(p.name)}</b><small>${x.n ? `${x.n} ${x.n === 1 ? 'Partie' : 'Partien'} · ${x.w}–${x.d}–${x.l}` : 'noch keine Partie'}${x.prov ? ' · vorläufig' : ''}</small></span>` +
         `<span class="otbelo">${otbR(x.r)}</span><button class="otbinfo" data-oinfo="${p.id}" aria-label="Profil">›</button></div>`;
-    }).join('') : '<div class="hint" style="margin:0 0 4px">Noch keine Profile. Leg für jeden Spieler einmal ein Profil an – danach reicht Antippen.</div>';
+    }).join('') : '<div class="hint" style="margin:0 0 4px">Noch keine Profile.</div>';
     const n = this.sel.length;
     $('otbGo').disabled = n < 2;
     $('otbGo').textContent = n < 2 ? (list.length < 2 ? 'Mindestens zwei Profile nötig' : `Noch ${2 - n} ${2 - n === 1 ? 'Spieler' : 'Spieler'} auswählen`) : 'Farben auslosen';
