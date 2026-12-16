@@ -531,7 +531,7 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
 .synopen{display:flex;align-items:center;gap:12px;width:100%;background:var(--panel2);border:0;border-radius:12px;padding:12px 14px;color:#fff;text-align:left}.synopen>span:first-child{flex:1}.synopen b{display:block;font-size:16px}.synopen small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.synopen .clkarr{font-size:26px;color:var(--muted)}
 #syncBox .synfields{margin-top:8px}
 .synbtn{display:block;width:100%;text-align:left;background:var(--panel2);border:0;border-radius:12px;padding:13px 14px;color:#fff;margin-bottom:8px}.synbtn b{display:block;font-size:16px}.synbtn small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.synbtn.danger b{color:#e07a5f}.synbtn:disabled{opacity:.5}
-.synout{width:100%;margin-top:8px}.synname{font-size:18px;font-weight:700;margin:2px 2px 10px}
+.synout{width:100%;margin-top:8px}.setbtn{width:100%;background:none;border:0;border-top:1px solid #3a3733;color:#fff;font:inherit;text-align:left;cursor:pointer}.setbtn label{cursor:pointer}.setarr{font-size:24px;line-height:1;color:var(--muted)}.setred{color:#e06c5a}
 .synrow{flex-wrap:nowrap}.synrow .iconbtn{flex:1 1 0}
 .synor{text-align:center;color:var(--muted);font-size:12px;margin:10px 0 6px}
 .synlink{background:none;border:0;color:var(--muted);font-size:13px;padding:8px 0 0;text-decoration:underline;text-underline-offset:3px}
@@ -776,7 +776,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="d4efcdab";window.SA_BUILT="16.12.2026 23:53";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="ad9832b3";window.SA_BUILT="16.12.2026 23:57";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -4999,12 +4999,12 @@ const Sync = {
     const st = LS.get('sa_sync', null), ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'gerade eben' : s < 3600 ? `vor ${Math.round(s / 60)} Min.` : s < 86400 ? `vor ${Math.round(s / 3600)} Std.` : `vor ${Math.round(s / 86400)} Tagen`; };
     const note = `${this.err ? `<div class="hint synerr">${esc(this.err)}</div>` : ''}${this.msg ? `<div class="hint">${esc(this.msg)}</div>` : ''}`;
     if (login) return this.formHtml(note);
-    if (!this.user && !st) return `<button class="synopen" id="syncOpen"><span><b>Anmelden</b></span><span class="clkarr">›</span></button>${note}`;
+    if (!this.user && !st) return `<button class="set setbtn" id="syncOpen"><label>Anmelden</label><span class="setarr">›</span></button>${note}`;
     const m = syncMeta(), name = esc(syncName(this.user, st));
     const off = !this.user ? ' disabled' : '';
     // settings: name row (opens „Kontoeinstellungen“) + sign out (wish of the user 16.12.2026)
-    if (where !== 'account') return `<div class="synname">${name}</div><button class="synopen" id="syncAcc"><span><b>Kontoeinstellungen</b></span><span class="clkarr">›</span></button>
-      <button class="iconbtn synout" id="syncOut">Abmelden</button>${$('mAccount').classList.contains('open') ? '' : note}`;
+    if (where !== 'account') return `<div class="set"><label>${name}</label></div><button class="set setbtn" id="syncAcc"><label>Kontoeinstellungen</label><span class="setarr">›</span></button>
+      <button class="set setbtn" id="syncOut"><label class="setred">Abmelden</label></button>${$('mAccount').classList.contains('open') ? '' : note}`;
     const state = this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Zuletzt abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen';
     if (this.mode === 'pw') return `<div class="synfields"><input id="syncOldPw" type="password" placeholder="Aktuelles Passwort" autocomplete="current-password"><input id="syncNewPw" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"></div>
         <div class="row synrow"><button class="iconbtn" id="syncPwSave">Speichern</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;

@@ -236,12 +236,12 @@ const Sync = {
     const st = LS.get('sa_sync', null), ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'gerade eben' : s < 3600 ? `vor ${Math.round(s / 60)} Min.` : s < 86400 ? `vor ${Math.round(s / 3600)} Std.` : `vor ${Math.round(s / 86400)} Tagen`; };
     const note = `${this.err ? `<div class="hint synerr">${esc(this.err)}</div>` : ''}${this.msg ? `<div class="hint">${esc(this.msg)}</div>` : ''}`;
     if (login) return this.formHtml(note);
-    if (!this.user && !st) return `<button class="synopen" id="syncOpen"><span><b>Anmelden</b></span><span class="clkarr">›</span></button>${note}`;
+    if (!this.user && !st) return `<button class="set setbtn" id="syncOpen"><label>Anmelden</label><span class="setarr">›</span></button>${note}`;
     const m = syncMeta(), name = esc(syncName(this.user, st));
     const off = !this.user ? ' disabled' : '';
     // settings: name row (opens „Kontoeinstellungen“) + sign out (wish of the user 16.12.2026)
-    if (where !== 'account') return `<div class="synname">${name}</div><button class="synopen" id="syncAcc"><span><b>Kontoeinstellungen</b></span><span class="clkarr">›</span></button>
-      <button class="iconbtn synout" id="syncOut">Abmelden</button>${$('mAccount').classList.contains('open') ? '' : note}`;
+    if (where !== 'account') return `<div class="set"><label>${name}</label></div><button class="set setbtn" id="syncAcc"><label>Kontoeinstellungen</label><span class="setarr">›</span></button>
+      <button class="set setbtn" id="syncOut"><label class="setred">Abmelden</label></button>${$('mAccount').classList.contains('open') ? '' : note}`;
     const state = this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Zuletzt abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen';
     if (this.mode === 'pw') return `<div class="synfields"><input id="syncOldPw" type="password" placeholder="Aktuelles Passwort" autocomplete="current-password"><input id="syncNewPw" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"></div>
         <div class="row synrow"><button class="iconbtn" id="syncPwSave">Speichern</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
