@@ -18,6 +18,11 @@ const SYNC_LOCAL_SETTINGS = ['soundSet']; // the custom sound files never leave 
 const syncMeta = () => { try { return Object.assign({ kv: {}, su: 0, q: [], kq: [], full: 0, last: 0 }, JSON.parse(localStorage.getItem('sa_syncmeta') || '{}')); } catch (e) { return { kv: {}, su: 0, q: [], kq: [], full: 0, last: 0 }; } };
 const syncMetaSave = m => { try { localStorage.setItem('sa_syncmeta', JSON.stringify(m)); } catch (e) { /* ignore */ } };
 const syncId = id => encodeURIComponent(id).replace(/\./g, '%2E');
+// Sign-in with a plain user name (wish of the user 16.12.2026): Firebase only knows e-mail accounts, so a name without @ becomes
+// the never-used address name@nutzer.zugzwang (no password reset possible for these). Input with @ = real e-mail.
+const SYNC_NAME_DOMAIN = '@nutzer.zugzwang';
+const syncLogin = v => { v = (v || '').trim(); return v.includes('@') ? v : v ? v.toLowerCase().replace(/[^a-z0-9._-]/g, '') + SYNC_NAME_DOMAIN : ''; };
+const syncShown = e => (e || '').endsWith(SYNC_NAME_DOMAIN) ? e.slice(0, -SYNC_NAME_DOMAIN.length) : e;
 
 // union merges for keys that only grow (never lose progress made on another device)
 const SYNC_MERGE = {
@@ -78,8 +83,12 @@ const Sync = {
       await this.load();
       const f = this.fb;
       if (kind === 'google') await f.signInWithPopup(this.auth, new f.GoogleAuthProvider());
-      else if (kind === 'new') await f.createUserWithEmailAndPassword(this.auth, email, pw);
-      else await f.signInWithEmailAndPassword(this.auth, email, pw);
+      else {
+        const login = syncLogin(email);
+        if (!login) throw { code: 'auth/missing-email' };
+        if (kind === 'new') await f.createUserWithEmailAndPassword(this.auth, login, pw);
+        else await f.signInWithEmailAndPassword(this.auth, login, pw);
+      }
       this.msg = '';
     } catch (e) { this.msg = ''; this.err = syncErrText(e); }
     this.render();
@@ -87,6 +96,7 @@ const Sync = {
   async resetPw(email) {
     this.err = ''; this.msg = '';
     if (!email) { this.err = 'Gib zuerst deine E-Mail-Adresse ein.'; this.render(); return; }
+    if (!email.includes('@')) { this.err = 'Bei einem Benutzernamen lässt sich das Passwort leider nicht zurücksetzen (keine E-Mail hinterlegt).'; this.render(); return; }
     try { await this.load(); await this.fb.sendPasswordResetEmail(this.auth, email); this.msg = 'E-Mail zum Zurücksetzen ist unterwegs.'; }
     catch (e) { this.err = syncErrText(e); }
     this.render();
@@ -211,17 +221,16 @@ const Sync = {
     const st = LS.get('sa_sync', null), ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'gerade eben' : s < 3600 ? `vor ${Math.round(s / 60)} Min.` : s < 86400 ? `vor ${Math.round(s / 3600)} Std.` : `vor ${Math.round(s / 86400)} Tagen`; };
     const note = `${this.err ? `<div class="hint synerr">${esc(this.err)}</div>` : ''}${this.msg ? `<div class="hint">${esc(this.msg)}</div>` : ''}`;
     if (this.user || st) {
-      const m = syncMeta(), email = (this.user && this.user.email) || (st && st.email) || '';
+      const m = syncMeta(), email = syncShown((this.user && this.user.email) || (st && st.email) || '');
       const state = this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Zuletzt abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen';
       return `<div class="syncon"><div><b>Angemeldet${email ? ` als ${esc(email)}` : ''}</b><small>${state}</small></div></div>${note}
         <div class="row synrow"><button class="iconbtn" id="syncNow"${this.busy || !this.user ? ' disabled' : ''}>Jetzt abgleichen</button><button class="iconbtn" id="syncOut">Abmelden</button></div>`;
     }
     return `<div class="hint" style="margin:0 0 8px">Mit einem Konto sind deine Partien, dein Training, Erfolge, Uhr-Profile und Einstellungen auf Handy und PC gleich. Die Daten liegen dann zusätzlich in deinem Konto bei Google Firebase.</div>
-      <button class="iconbtn" id="syncGoogle" style="width:100%">Mit Google anmelden</button>
-      <div class="synor">oder mit E-Mail</div>
-      <div class="acc"><input id="syncMail" type="email" placeholder="E-Mail" autocomplete="username" autocapitalize="off" spellcheck="false"><input id="syncPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
+      <div class="acc"><input id="syncMail" type="text" placeholder="Name oder E-Mail" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="syncPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
       <div class="row synrow"><button class="iconbtn" id="syncIn">Anmelden</button><button class="iconbtn" id="syncNew">Konto erstellen</button></div>
-      <button class="synlink" id="syncReset">Passwort vergessen?</button>${note}`;
+      <div class="hint" style="margin:6px 0 0">Neu hier: Namen und Passwort (mind. 6 Zeichen) ausdenken und „Konto erstellen“. Mit Benutzername gibt es kein Zurücksetzen – Passwort gut merken.</div>
+      <button class="synlink" id="syncReset">Passwort vergessen? (nur mit E-Mail)</button>${note}`;
   },
   render() {
     const el = $('syncBox'); if (!el) return;
@@ -233,9 +242,9 @@ const Sync = {
 function syncErrText(e) {
   const c = (e && e.code) || '';
   const T = {
-    'auth/invalid-credential': 'E-Mail oder Passwort stimmt nicht.', 'auth/wrong-password': 'E-Mail oder Passwort stimmt nicht.', 'auth/user-not-found': 'Zu dieser E-Mail gibt es noch kein Konto.',
-    'auth/invalid-email': 'Das ist keine gültige E-Mail-Adresse.', 'auth/missing-password': 'Bitte ein Passwort eingeben.', 'auth/weak-password': 'Das Passwort braucht mindestens 6 Zeichen.',
-    'auth/email-already-in-use': 'Zu dieser E-Mail gibt es schon ein Konto – bitte anmelden.', 'auth/too-many-requests': 'Zu viele Versuche – bitte kurz warten.',
+    'auth/invalid-credential': 'Name/E-Mail oder Passwort stimmt nicht – neu hier? Dann „Konto erstellen“.', 'auth/wrong-password': 'Name/E-Mail oder Passwort stimmt nicht.', 'auth/user-not-found': 'Dazu gibt es noch kein Konto.',
+    'auth/invalid-email': 'Ungültiger Benutzername bzw. E-Mail-Adresse (Name: nur Buchstaben, Zahlen, . _ -).', 'auth/missing-email': 'Bitte Benutzername oder E-Mail eingeben.', 'auth/missing-password': 'Bitte ein Passwort eingeben.', 'auth/weak-password': 'Das Passwort braucht mindestens 6 Zeichen.',
+    'auth/email-already-in-use': 'Diesen Namen bzw. diese E-Mail gibt es schon – bitte anmelden oder einen anderen wählen.', 'auth/too-many-requests': 'Zu viele Versuche – bitte kurz warten.',
     'auth/popup-closed-by-user': 'Anmeldung abgebrochen.', 'auth/cancelled-popup-request': 'Anmeldung abgebrochen.', 'auth/popup-blocked': 'Das Anmeldefenster wurde blockiert. Versuch es nochmal oder nimm E-Mail und Passwort.',
     'auth/network-request-failed': 'Keine Verbindung – bitte später nochmal.', 'auth/unauthorized-domain': 'Diese Adresse ist in Firebase noch nicht freigegeben (Authentication → Settings → Authorized domains).',
     'auth/operation-not-allowed': 'Diese Anmeldeart ist in Firebase noch nicht eingeschaltet (Authentication → Sign-in method).',

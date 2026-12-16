@@ -290,8 +290,10 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   ohne Zahlungsdaten → bei Überschreitung pausiert nur der Dienst, keine Kosten), Projekt `zugzwang-22abd` des Nutzers (Firestore-Standort EU).
   SDK 13.2.0 (Apache 2.0) wird **nur bei Anmeldung** per `import()` von `www.gstatic.com/firebasejs/` geladen, nicht im Repo (THIRD_PARTY.md).
   Konfiguration `FB_CFG` ist öffentlich; Schutz über Firestore-Regeln: `match /users/{uid}/{document=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }`.
-  Einstellungen → „Konto & Abgleich“ (`#syncBox`, `Sync.html`): Google (`signInWithPopup` – auf iPhone-Homescreen-Apps evtl. unzuverlässig,
-  noch auf echtem Gerät zu prüfen) oder E-Mail/Passwort (anmelden, Konto erstellen, Passwort vergessen); angemeldet: „Jetzt abgleichen“, „Abmelden“.
+  Einstellungen → „Konto & Abgleich“ (`#syncBox`, `Sync.html`): Feld „Name oder E-Mail“ + Passwort, „Anmelden“/„Konto erstellen“. **Benutzername
+  ohne E-Mail** (Wunsch 16.12.2026): Eingabe ohne @ wird intern zu `name@nutzer.zugzwang` (`syncLogin`, Anzeige ohne Zusatz `syncShown`) –
+  kein Passwort-Zurücksetzen möglich (nur bei echter E-Mail). In Firebase ist nur „E-Mail-Adresse/Passwort“ aktiviert; Google-Anmeldung
+  ist im Code noch vorhanden (`signIn('google')`), der Knopf aber entfernt (Nutzer hat Google nicht aktiviert). Angemeldet: „Jetzt abgleichen“, „Abmelden“.
   Daten: `users/{uid}/games/{id}` = Archiv-Datensatz **ohne `ev`** als JSON-String `r` + `mt` (Änderungszeit, `Sync.touchGame` in `saveRecord`/`hideGame`)
   + `su` (Serverzeit, für „nur Neues holen“); `users/{uid}/kv/{key}` für `SYNC_KEYS` (Einstellungen außer `soundSet`, sa_train, sa_drills, sa_crit,
   sa_ach, sa_otb, sa_otbsel, sa_goals, sa_self, sa_trainfocus, sa_board_img). Nie: Töne (Lizenz), eigene Figurenbilder (zu groß), Caches.
