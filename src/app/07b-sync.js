@@ -1,0 +1,274 @@
+// Account + sync between devices (16.12.2026, wish of the user) with Google Firebase (Auth + Cloud Firestore, no-cost Spark plan).
+// Part of the app closure: all files in src/app/ are concatenated in name order by build.py (runs after 07-settings.js).
+// The Firebase JS SDK (Apache-2.0, see THIRD_PARTY.md) is loaded at runtime from Google's CDN, only when sync is used – nothing in
+// the repo. The config below is public by design; access is protected by the Firestore rules (each user only reads/writes
+// users/{uid}/…, rules text in CLAUDE.md).
+// Data: users/{uid}/games/{encodeURIComponent(id)} = { r: JSON of the archive record WITHOUT raw engine data ev, mt, su }
+//       users/{uid}/kv/{key}                     = { v: localStorage string, mt, su }
+// mt = client time of the last real change (last writer wins), su = server time (used to fetch only what changed).
+// Some keys are merged instead of overwritten (union): sa_train, sa_ach, sa_drills, sa_crit, sa_otb (with tombstones x).
+// Never synced: sounds (licence!), caches, custom piece images (too big), device state. Local data always stays on the device.
+// Local bookkeeping: sa_sync {uid, email} (signed in), sa_syncmeta {kv: {key: mt}, su: last server time pulled, q: [game ids],
+// kq: [keys], full: time of last full sync, last: time of last successful sync} – both excluded from backups and from sync.
+const FB_VER = '13.2.0';
+const FB_CFG = { apiKey: 'AIzaSyAPgetjtBuZLA0Wj-GVR3dmWIS1G7sf82Y', authDomain: 'zugzwang-22abd.firebaseapp.com', projectId: 'zugzwang-22abd',
+  storageBucket: 'zugzwang-22abd.firebasestorage.app', messagingSenderId: '793987363452', appId: '1:793987363452:web:be12f4af587d29ccac0ff9' };
+const SYNC_KEYS = ['sa_settings', 'sa_train', 'sa_drills', 'sa_crit', 'sa_ach', 'sa_otb', 'sa_otbsel', 'sa_goals', 'sa_self', 'sa_trainfocus', 'sa_board_img'];
+const SYNC_LOCAL_SETTINGS = ['soundSet']; // the custom sound files never leave the device, so the choice stays per device
+const syncMeta = () => { try { return Object.assign({ kv: {}, su: 0, q: [], kq: [], full: 0, last: 0 }, JSON.parse(localStorage.getItem('sa_syncmeta') || '{}')); } catch (e) { return { kv: {}, su: 0, q: [], kq: [], full: 0, last: 0 }; } };
+const syncMetaSave = m => { try { localStorage.setItem('sa_syncmeta', JSON.stringify(m)); } catch (e) { /* ignore */ } };
+const syncId = id => encodeURIComponent(id).replace(/\./g, '%2E');
+
+// union merges for keys that only grow (never lose progress made on another device)
+const SYNC_MERGE = {
+  sa_train(a, b) { const o = Object.assign({}, b, a); for (const k in b) { const x = a[k], y = b[k]; if (x && y) o[k] = (x.ok && !y.ok) ? x : (y.ok && !x.ok) ? y : ((x.at || 0) <= (y.at || 0) ? x : y); } return o; },
+  sa_ach(a, b) { const o = Object.assign({}, b, a); for (const k in b) if (a[k] && b[k]) o[k] = Math.min(a[k], b[k]); return o; },
+  sa_drills(a, b) {
+    const o = {};
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      const m = new Map();
+      for (const r of [...(a[k] || []), ...(b[k] || [])]) m.set(r.t + ':' + r.n + ':' + r.ok, r);
+      o[k] = [...m.values()].sort((x, y) => x.t - y.t).slice(-50);
+    }
+    return o;
+  },
+  sa_crit(a, b) { const m = new Map(); for (const r of [...b, ...a]) m.set(r.t + ':' + r.n + ':' + r.ok, r); return [...m.values()].sort((x, y) => x.t - y.t).slice(-100); },
+  sa_otb(a, b) {
+    const x = [...new Set([...(a.x || []), ...(b.x || [])])], dead = new Set(x);
+    const pm = new Map();
+    for (const p of [...(b.p || []), ...(a.p || [])]) { const o = pm.get(p.id); if (!o || (p.u || 0) >= (o.u || 0)) pm.set(p.id, p); }
+    const gm = new Map(); for (const g of [...(b.g || []), ...(a.g || [])]) gm.set(g.id, g);
+    return { p: [...pm.values()].filter(p => !dead.has(p.id)), g: [...gm.values()].filter(g => !dead.has(g.id) && !dead.has(g.w) && !dead.has(g.b)), x };
+  },
+};
+
+const Sync = {
+  fb: null, auth: null, db: null, user: null, loading: null, busy: false, msg: '', err: '', timer: null, lastPull: 0, applying: false,
+  // ---------- SDK ----------
+  load() {
+    if (this.loading) return this.loading;
+    this.loading = (async () => {
+      const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
+      const [app, auth, fs] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(base + f)));
+      this.fb = { ...app, ...auth, ...fs };
+      const a = app.initializeApp(FB_CFG);
+      this.auth = auth.getAuth(a); this.db = fs.getFirestore(a);
+      await new Promise(res => {
+        let first = true;
+        auth.onAuthStateChanged(this.auth, u => { this.onUser(u); if (first) { first = false; res(); } });
+      });
+    })().catch(e => { this.loading = null; this.err = 'Verbindung zum Konto-Dienst fehlgeschlagen' + (navigator.onLine === false ? ' (offline)' : '') + '.'; this.render(); throw e; });
+    return this.loading;
+  },
+  onUser(u) {
+    const prev = LS.get('sa_sync', null);
+    this.user = u || null;
+    if (u) {
+      try { localStorage.setItem('sa_sync', JSON.stringify({ uid: u.uid, email: u.email || '' })); } catch (e) { /* ignore */ }
+      const m = syncMeta();
+      const fresh = !prev || prev.uid !== u.uid || !m.full;
+      this.run(fresh || Date.now() - m.full > 86400000);
+    } else { localStorage.removeItem('sa_sync'); }
+    this.render();
+  },
+  // ---------- sign in / out ----------
+  async signIn(kind, email, pw) {
+    this.err = ''; this.msg = 'Anmeldung …'; this.render();
+    try {
+      await this.load();
+      const f = this.fb;
+      if (kind === 'google') await f.signInWithPopup(this.auth, new f.GoogleAuthProvider());
+      else if (kind === 'new') await f.createUserWithEmailAndPassword(this.auth, email, pw);
+      else await f.signInWithEmailAndPassword(this.auth, email, pw);
+      this.msg = '';
+    } catch (e) { this.msg = ''; this.err = syncErrText(e); }
+    this.render();
+  },
+  async resetPw(email) {
+    this.err = ''; this.msg = '';
+    if (!email) { this.err = 'Gib zuerst deine E-Mail-Adresse ein.'; this.render(); return; }
+    try { await this.load(); await this.fb.sendPasswordResetEmail(this.auth, email); this.msg = 'E-Mail zum Zurücksetzen ist unterwegs.'; }
+    catch (e) { this.err = syncErrText(e); }
+    this.render();
+  },
+  async signOut() {
+    if (!window.confirm('Abmelden? Deine Daten bleiben auf diesem Gerät und in deinem Konto, werden aber nicht mehr abgeglichen.')) return;
+    try { await this.flush(); } catch (e) { /* ignore */ }
+    try { await this.fb.signOut(this.auth); } catch (e) { /* ignore */ }
+    localStorage.removeItem('sa_sync'); localStorage.removeItem('sa_syncmeta');
+    this.user = null; this.msg = ''; this.err = ''; this.render();
+  },
+  // ---------- local changes ----------
+  touchKey(k) {
+    if (this.applying || !SYNC_KEYS.includes(k) || !LS.get('sa_sync', null)) return;
+    const m = syncMeta(); m.kv[k] = Date.now(); if (!m.kq.includes(k)) m.kq.push(k); syncMetaSave(m);
+    this.soon();
+  },
+  touchGame(rec) {
+    rec.mt = Date.now();
+    if (this.applying || !LS.get('sa_sync', null)) return;
+    const m = syncMeta(); if (!m.q.includes(rec.id)) m.q.push(rec.id); syncMetaSave(m);
+    this.soon();
+  },
+  soon(ms = 4000) { clearTimeout(this.timer); this.timer = setTimeout(() => { this.flush().catch(e => { this.err = syncErrText(e); this.render(); }); }, ms); },
+  // ---------- upload pending changes ----------
+  async flush() {
+    if (!this.user || !this.db) return;
+    const m = syncMeta(); if (!m.q.length && !m.kq.length) return;
+    const f = this.fb, uid = this.user.uid, ops = [];
+    for (const id of m.q) {
+      const r = gamesCache.find(g => g.id === id);
+      if (!r) continue;
+      const rec = Object.assign({}, r); delete rec.ev;
+      ops.push([f.doc(this.db, 'users', uid, 'games', syncId(id)), { r: JSON.stringify(rec), mt: r.mt || r.date || Date.now(), su: f.serverTimestamp() }]);
+    }
+    for (const k of m.kq) {
+      const v = localStorage.getItem(k);
+      if (v == null || v.length > 900000) continue; // Firestore document limit 1 MiB
+      ops.push([f.doc(this.db, 'users', uid, 'kv', k), { v, mt: m.kv[k] || Date.now(), su: f.serverTimestamp() }]);
+    }
+    for (let i = 0; i < ops.length; i += 400) {
+      const b = f.writeBatch(this.db);
+      for (const [ref, data] of ops.slice(i, i + 400)) b.set(ref, data);
+      await b.commit();
+    }
+    const m2 = syncMeta(); // changes made meanwhile stay queued
+    m2.q = m2.q.filter(id => !m.q.includes(id)); m2.kq = m2.kq.filter(k => !m.kq.includes(k)); m2.last = Date.now(); syncMetaSave(m2);
+    this.err = ''; this.render();
+  },
+  // ---------- download + merge ----------
+  async pull(full) {
+    const f = this.fb, uid = this.user.uid, m = syncMeta();
+    let changed = false, maxSu = m.su || 0;
+    const suOf = d => (d.su && d.su.toMillis) ? d.su.toMillis() : 0;
+    // games
+    const col = f.collection(this.db, 'users', uid, 'games');
+    const snap = await f.getDocs(full || !m.su ? col : f.query(col, f.where('su', '>', f.Timestamp.fromMillis(m.su))));
+    const cloud = new Map();
+    snap.forEach(d => { const x = d.data(); cloud.set(d.id, x.mt || 0); maxSu = Math.max(maxSu, suOf(x));
+      let rec; try { rec = JSON.parse(x.r); } catch (e) { return; }
+      if (!rec || !rec.id) return;
+      const i = gamesCache.findIndex(g => g.id === rec.id), local = i >= 0 ? gamesCache[i] : null;
+      if (local && (local.mt || local.date || 0) >= (x.mt || 0)) return;
+      rec.mt = x.mt; rec.ev = local && local.pgn === rec.pgn ? local.ev || null : null;
+      if (i >= 0) gamesCache[i] = rec; else gamesCache.push(rec);
+      Store.put(rec); changed = true;
+    });
+    if (full) { // upload what the cloud doesn't have yet (or has older)
+      for (const g of gamesCache) {
+        if (!g.st && !g.hid) continue;
+        const cm = cloud.get(syncId(g.id));
+        if (cm == null || (g.mt || g.date || 0) > cm) { if (!g.mt) g.mt = g.date || Date.now(); if (!m.q.includes(g.id)) m.q.push(g.id); }
+      }
+    }
+    // small key/value data: always all documents (few)
+    const kv = await f.getDocs(f.collection(this.db, 'users', uid, 'kv')), seen = new Set();
+    this.applying = true;
+    try {
+      kv.forEach(d => {
+        const k = d.id, x = d.data(); seen.add(k);
+        if (!SYNC_KEYS.includes(k)) return;
+        const local = localStorage.getItem(k), lm = m.kv[k] || 0;
+        if (local === x.v) { m.kv[k] = Math.max(lm, x.mt || 0); return; }
+        let next = null, push = false;
+        if (SYNC_MERGE[k] && local != null) {
+          try { next = JSON.stringify(SYNC_MERGE[k](JSON.parse(local), JSON.parse(x.v))); } catch (e) { next = (x.mt || 0) > lm ? x.v : null; }
+          push = next !== x.v;
+        } else if ((x.mt || 0) > lm || local == null) next = x.v;
+        else push = true;
+        if (k === 'sa_settings' && next != null) { // keep device-only settings
+          try { const o = JSON.parse(next); for (const s of SYNC_LOCAL_SETTINGS) if (S[s] !== undefined) o[s] = S[s]; next = JSON.stringify(o); } catch (e) { /* ignore */ }
+        }
+        if (next != null && next !== local) { localStorage.setItem(k, next); changed = true; }
+        m.kv[k] = push ? Date.now() : Math.max(lm, x.mt || 0);
+        if (push && !m.kq.includes(k)) m.kq.push(k);
+      });
+      if (full) for (const k of SYNC_KEYS) if (!seen.has(k) && localStorage.getItem(k) != null && !m.kq.includes(k)) { m.kv[k] = m.kv[k] || Date.now(); m.kq.push(k); }
+    } finally { this.applying = false; }
+    m.su = maxSu; if (full) m.full = Date.now(); m.last = Date.now();
+    syncMetaSave(m);
+    if (changed) syncApply();
+  },
+  async run(full) {
+    if (!this.user || this.busy) return;
+    this.busy = true; this.err = ''; this.render();
+    try { await this.pull(full); await this.flush(); this.lastPull = Date.now(); }
+    catch (e) { this.err = syncErrText(e); console.warn('sync', e); }
+    this.busy = false; this.render();
+  },
+  // „Archiv endgültig löschen“ while signed in: also remove the games + training progress from the account
+  async wipe() {
+    if (!this.user || !this.db) return;
+    const f = this.fb, uid = this.user.uid;
+    const snap = await f.getDocs(f.collection(this.db, 'users', uid, 'games')), refs = [];
+    snap.forEach(d => refs.push(d.ref));
+    refs.push(f.doc(this.db, 'users', uid, 'kv', 'sa_train'));
+    for (let i = 0; i < refs.length; i += 400) { const b = f.writeBatch(this.db); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
+    const m = syncMeta(); m.q = []; m.kq = m.kq.filter(k => k !== 'sa_train'); delete m.kv.sa_train; syncMetaSave(m);
+  },
+  // ---------- settings UI (inside #setList, see renderSettings) ----------
+  html() {
+    const st = LS.get('sa_sync', null), ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'gerade eben' : s < 3600 ? `vor ${Math.round(s / 60)} Min.` : s < 86400 ? `vor ${Math.round(s / 3600)} Std.` : `vor ${Math.round(s / 86400)} Tagen`; };
+    const note = `${this.err ? `<div class="hint synerr">${esc(this.err)}</div>` : ''}${this.msg ? `<div class="hint">${esc(this.msg)}</div>` : ''}`;
+    if (this.user || st) {
+      const m = syncMeta(), email = (this.user && this.user.email) || (st && st.email) || '';
+      const state = this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Zuletzt abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen';
+      return `<div class="syncon"><div><b>Angemeldet${email ? ` als ${esc(email)}` : ''}</b><small>${state}</small></div></div>${note}
+        <div class="row synrow"><button class="iconbtn" id="syncNow"${this.busy || !this.user ? ' disabled' : ''}>Jetzt abgleichen</button><button class="iconbtn" id="syncOut">Abmelden</button></div>`;
+    }
+    return `<div class="hint" style="margin:0 0 8px">Mit einem Konto sind deine Partien, dein Training, Erfolge, Uhr-Profile und Einstellungen auf Handy und PC gleich. Die Daten liegen dann zusätzlich in deinem Konto bei Google Firebase.</div>
+      <button class="iconbtn" id="syncGoogle" style="width:100%">Mit Google anmelden</button>
+      <div class="synor">oder mit E-Mail</div>
+      <div class="acc"><input id="syncMail" type="email" placeholder="E-Mail" autocomplete="username" autocapitalize="off" spellcheck="false"><input id="syncPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
+      <div class="row synrow"><button class="iconbtn" id="syncIn">Anmelden</button><button class="iconbtn" id="syncNew">Konto erstellen</button></div>
+      <button class="synlink" id="syncReset">Passwort vergessen?</button>${note}`;
+  },
+  render() {
+    const el = $('syncBox'); if (!el) return;
+    const mail = $('syncMail') ? $('syncMail').value : ''; // keep what was typed when the box is redrawn (e.g. after a wrong password)
+    el.innerHTML = this.html();
+    if (mail && $('syncMail')) $('syncMail').value = mail;
+  },
+};
+function syncErrText(e) {
+  const c = (e && e.code) || '';
+  const T = {
+    'auth/invalid-credential': 'E-Mail oder Passwort stimmt nicht.', 'auth/wrong-password': 'E-Mail oder Passwort stimmt nicht.', 'auth/user-not-found': 'Zu dieser E-Mail gibt es noch kein Konto.',
+    'auth/invalid-email': 'Das ist keine gültige E-Mail-Adresse.', 'auth/missing-password': 'Bitte ein Passwort eingeben.', 'auth/weak-password': 'Das Passwort braucht mindestens 6 Zeichen.',
+    'auth/email-already-in-use': 'Zu dieser E-Mail gibt es schon ein Konto – bitte anmelden.', 'auth/too-many-requests': 'Zu viele Versuche – bitte kurz warten.',
+    'auth/popup-closed-by-user': 'Anmeldung abgebrochen.', 'auth/cancelled-popup-request': 'Anmeldung abgebrochen.', 'auth/popup-blocked': 'Das Anmeldefenster wurde blockiert. Versuch es nochmal oder nimm E-Mail und Passwort.',
+    'auth/network-request-failed': 'Keine Verbindung – bitte später nochmal.', 'auth/unauthorized-domain': 'Diese Adresse ist in Firebase noch nicht freigegeben (Authentication → Settings → Authorized domains).',
+    'auth/operation-not-allowed': 'Diese Anmeldeart ist in Firebase noch nicht eingeschaltet (Authentication → Sign-in method).',
+    'auth/web-storage-unsupported': 'Die Google-Anmeldung klappt hier nicht – bitte E-Mail und Passwort nehmen.',
+    'permission-denied': 'Kein Zugriff auf die Datenbank – sind die Firestore-Regeln veröffentlicht?', 'unavailable': 'Keine Verbindung – der Abgleich wird später nachgeholt.',
+  };
+  return T[c] || (c.startsWith('auth/') ? 'Anmeldung fehlgeschlagen (' + c.slice(5) + ').' : 'Abgleich fehlgeschlagen' + (e && e.message ? ': ' + e.message : '.'));
+}
+// after data from the account arrived: reload what lives in memory and redraw
+function syncApply() {
+  const s = LS.get('sa_settings', {});
+  for (const k of Object.keys(s)) if (!SYNC_LOCAL_SETTINGS.includes(k)) S[k] = s[k];
+  sortGames();
+  if (typeof trainFocus !== 'undefined') { try { trainFocus = LS.get('sa_trainfocus', trainFocus); } catch (e) { /* ignore */ } }
+  preloadPieces();
+  if (view === 'home') { renderAccList(); renderHomeExtras(); }
+  if (game) renderAll();
+  if ($('mSettings').classList.contains('open')) renderSettings();
+}
+function syncTouch(k) { Sync.touchKey(k); }
+function syncBoot() { if (LS.get('sa_sync', null)) Sync.load().catch(() => {}); }
+$('setList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !b.closest('#syncBox')) return;
+  const mail = () => ($('syncMail') ? $('syncMail').value.trim() : ''), pw = () => ($('syncPw') ? $('syncPw').value : '');
+  if (b.id === 'syncGoogle') Sync.signIn('google');
+  else if (b.id === 'syncIn') Sync.signIn('mail', mail(), pw());
+  else if (b.id === 'syncNew') Sync.signIn('new', mail(), pw());
+  else if (b.id === 'syncReset') Sync.resetPw(mail());
+  else if (b.id === 'syncNow') Sync.run(true);
+  else if (b.id === 'syncOut') Sync.signOut();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!Sync.user) return;
+  if (document.visibilityState === 'hidden') { clearTimeout(Sync.timer); Sync.flush().catch(() => {}); }
+  else if (Date.now() - Sync.lastPull > 30000) Sync.run(false);
+});

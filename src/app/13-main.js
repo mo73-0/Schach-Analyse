@@ -65,6 +65,7 @@ async function boot() {
   showView('home');
   await Store.init();
   archiveReady = true;
+  syncBoot(); // signed in → load Firebase and sync in the background (app/07b-sync.js)
   renderHomeExtras(); renderAccList(); renderArchiveInfo();
   setTimeout(enrichStored, 400);
 }

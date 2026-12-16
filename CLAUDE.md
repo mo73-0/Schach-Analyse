@@ -19,7 +19,7 @@ Hauptnutzer: iPhone, als Homescreen-App (PWA). Alle Texte in der App sind Deutsc
     Laden), 03-board (Analyse, Darstellung, Varianten-Feedback), 04-interaction (Brett-Bedienung, Fenster), 05-import, 06-clock (Uhr +
     abgeschaltete Spracheingabe), 07-settings (Sicherung, Update-Hinweis, Einstellungen), 08-review (Übersicht), 09-home (Startbildschirm,
     Wertungen + Verlaufsdiagramm, `enrichStored`), 10-insights („Dein Spiel“), 11-training (Aus Fehlern lernen, Kritische Momente),
-    12-opponent (Gegner-Profil), 13-main (Ansichten, Start); 06b-otb (Profile + Wertung für die Schachuhr); 11b-drills (Weitere Übungen) läuft nach 11-training; 09b-bganalysis (automatische Hintergrundanalyse); 11c-achievements (Erfolge). Neue Teile: Nummer so wählen, dass Top-Level-Code nach seinen Abhängigkeiten läuft.
+    12-opponent (Gegner-Profil), 13-main (Ansichten, Start); 07b-sync (Konto + Abgleich über Firebase); 06b-otb (Profile + Wertung für die Schachuhr); 11b-drills (Weitere Übungen) läuft nach 11-training; 09b-bganalysis (automatische Hintergrundanalyse); 11c-achievements (Erfolge). Neue Teile: Nummer so wählen, dass Top-Level-Code nach seinen Abhängigkeiten läuft.
   - `build.py` – baut `index.html`, schreibt `version.json` (App-Version = Hash der Quellen, für den Update-Hinweis) und setzt die Cache-Version in `sw.js`
   - `test_chess.js` – Perft-/PGN-Tests für `chess.js`
   - `test_layout.py` – Layout-Test in 11 Bildschirmgrößen (iPhone SE … iPad hochkant + 3× Querformat, Referenz = Gerät des Nutzers 393×775):
@@ -286,6 +286,20 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   `.app` max. 1600 px, Brett min(100dvh − 70 px, min(100vw, 1600 px) − 470 px), rechte Spalte min. 380 px; Startbildschirm max. 1120 px,
   Übersicht/„Dein Spiel“ max. 820 px; Uhr-Einstellung/Profile mittig max. 640 px; Uhr-Knöpfe 140×44. Geprüft 1000×700 … 2560×1440.
   Hinweis: Daten liegen je Browser getrennt (Übertragen per Sicherung).
+- **Konto & Abgleich zwischen Geräten** (seit 16.12.2026, Wunsch des Nutzers, `app/07b-sync.js`): Google Firebase (kostenloser Spark-Plan,
+  ohne Zahlungsdaten → bei Überschreitung pausiert nur der Dienst, keine Kosten), Projekt `zugzwang-22abd` des Nutzers (Firestore-Standort EU).
+  SDK 13.2.0 (Apache 2.0) wird **nur bei Anmeldung** per `import()` von `www.gstatic.com/firebasejs/` geladen, nicht im Repo (THIRD_PARTY.md).
+  Konfiguration `FB_CFG` ist öffentlich; Schutz über Firestore-Regeln: `match /users/{uid}/{document=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }`.
+  Einstellungen → „Konto & Abgleich“ (`#syncBox`, `Sync.html`): Google (`signInWithPopup` – auf iPhone-Homescreen-Apps evtl. unzuverlässig,
+  noch auf echtem Gerät zu prüfen) oder E-Mail/Passwort (anmelden, Konto erstellen, Passwort vergessen); angemeldet: „Jetzt abgleichen“, „Abmelden“.
+  Daten: `users/{uid}/games/{id}` = Archiv-Datensatz **ohne `ev`** als JSON-String `r` + `mt` (Änderungszeit, `Sync.touchGame` in `saveRecord`/`hideGame`)
+  + `su` (Serverzeit, für „nur Neues holen“); `users/{uid}/kv/{key}` für `SYNC_KEYS` (Einstellungen außer `soundSet`, sa_train, sa_drills, sa_crit,
+  sa_ach, sa_otb, sa_otbsel, sa_goals, sa_self, sa_trainfocus, sa_board_img). Nie: Töne (Lizenz), eigene Figurenbilder (zu groß), Caches.
+  Änderungen über `LS.set` → `syncTouch` → nach 4 s hochladen (beim Verlassen sofort). Zusammenführen: Partien und Einstellungen = neuester gewinnt;
+  sa_train/sa_ach/sa_drills/sa_crit/sa_otb = Vereinigung (`SYNC_MERGE`; Uhr-Profile mit Löschmarken `x` und Änderungszeit `u`). Voller Abgleich
+  beim Anmelden, täglich und per Knopf; sonst beim Start/Zurückkehren nur Neues. Buchhaltung `sa_sync`/`sa_syncmeta` (nicht in Sicherung, beim
+  Wiederherstellen behalten). „Archiv endgültig löschen“ löscht angemeldet auch Partien + Trainingsfortschritt im Konto. Getestet mit nachgebautem
+  Firebase (`/tmp/sync/*.js`, außerhalb des Repos): zwei Geräte, Zusammenführen, automatisches Hochladen.
 - **Grundregel Scrollen (Wunsch des Nutzers 14.12.2026, gilt für alle künftigen Änderungen):** Scrollen nur dort, wo es vorgesehen ist
   (Startbildschirm, Übersicht, „Dein Spiel“, Einstellungen, Analysebrett mit Zugliste). Übungs-/Aufgabenbildschirme passen genau auf den
   Bildschirm und sind gesperrt: Training (`body.trainfit`), Quiz-Übungen und Kritische Momente (`body.lockview`, `fitView` in

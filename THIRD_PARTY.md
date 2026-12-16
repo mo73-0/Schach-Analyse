@@ -13,6 +13,7 @@ Nur frei lizenzierte Inhalte, deren Lizenz mit GPLv3 vereinbar ist, dürfen ins 
 | Figuren „Kiwen-suwi“ | `pieces/kiwen-suwi/` (+ `LICENSE.txt`) | neverRare, [neverRare/kiwen-suwi](https://github.com/neverRare/kiwen-suwi); SVGs über lichess-org/lila | CC BY 4.0 für Grafiken (geprüft: README + `LICENSE-CC-BY-4.0` im Original-Repo) | Namensnennung + Lizenzhinweis – erfüllt |
 | Figuren „Formen“ (shapes) | `pieces/shapes/` (+ `LICENSE.html`) | flugsio, [flugsio/chess_shapes](https://github.com/flugsio/chess_shapes); SVGs über lichess-org/lila | CC BY-SA 4.0 (geprüft: `LICENSE.html` im Original-Repo); laut Creative Commons einseitig GPLv3-kompatibel | Namensnennung, Lizenzhinweis, Weitergabe unter gleichen Bedingungen – erfüllt |
 | Eröffnungsdatenbank (Theoriezüge, Eröffnungsnamen) | `src/openings.js` (erzeugt mit `src/gen_openings.js`) | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), Stand 3ba6b20 | CC0 1.0 (Public Domain), geprüft in README und `COPYING.txt` des Repos | keine (Quellenangabe freiwillig, steht in der Fußzeile) |
+| Firebase JavaScript SDK 13.2.0 (`firebase-app`, `firebase-auth`, `firebase-firestore`) | **nicht im Repo** – wird nur bei angemeldetem Konto zur Laufzeit von `www.gstatic.com/firebasejs/` geladen (`src/app/07b-sync.js`) | Google, [firebase/firebase-js-sdk](https://github.com/firebase/firebase-js-sdk) | Apache 2.0 (geprüft 16.12.2026: Lizenzkopf der Paketdateien, Open-Source-Ankündigung von Google; mit GPLv3 vereinbar) | keine im Repo (Code wird nicht weitergegeben); Hinweis in der App-Einstellung „Konto & Abgleich“ |
 | App-Code (`src/`) | `src/` | selbst geschrieben | GPLv3 | – |
 | Brettfarben, Brettmuster (CSS), eingebaute Klänge (im Code synthetisiert, `Synth` in `src/app.js`) | `src/` | selbst erstellt | GPLv3 | – |
 
@@ -26,4 +27,5 @@ Nur frei lizenzierte Inhalte, deren Lizenz mit GPLv3 vereinbar ist, dürfen ins 
 | Eigene Bretter, Figuren, Töne des Nutzers | liegen nur im Browser-Speicher (`sa_board_img`, `sa_pieces_custom`, `sa_snd_*`), nie im Repository |
 
 ## Genutzte Dienste
+- Google Firebase (Authentication + Cloud Firestore, kostenloser Spark-Plan) für Konto und Abgleich zwischen Geräten – nur wenn der Nutzer sich anmeldet; Projekt `zugzwang-22abd` gehört dem Nutzer. Die Web-Konfiguration im Code ist laut Firebase öffentlich, Zugriff schützen die Firestore-Regeln.
 - chess.com Published-Data API und Lichess API: offizielle, öffentliche Schnittstellen für genau diesen Zweck (nur Lesen öffentlicher Partiedaten, ohne Login).

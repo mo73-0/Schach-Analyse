@@ -25,14 +25,14 @@ function renderArchiveInfo() {
   $('bWipe').style.display = n ? '' : 'none';
 }
 $('bWipe').onclick = async () => {
-  if (!gamesCache.length || !window.confirm('Das komplette Partie-Archiv endgültig löschen?\n\nAlle Analysen, Statistiken, Trainingsaufgaben und der Trainingsfortschritt gehen verloren. Das lässt sich nicht rückgängig machen.')) return;
+  if (!gamesCache.length || !window.confirm('Das komplette Partie-Archiv endgültig löschen?\n\nAlle Analysen, Statistiken, Trainingsaufgaben und der Trainingsfortschritt gehen verloren' + (Sync.user ? ' – auch in deinem Konto und damit auf allen Geräten' : '') + '. Das lässt sich nicht rückgängig machen.')) return;
   await wipeArchive();
   renderArchiveInfo(); renderGameList(); renderAccList(); renderHomeExtras();
   showAdv('Archiv gelöscht.');
 };
 $('bBackup').onclick = async () => {
   const data = {};
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('sa_') && !k.startsWith('sa_cch_') && k !== 'sa_games') data[k] = localStorage.getItem(k); }
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('sa_') && !k.startsWith('sa_cch_') && !k.startsWith('sa_sync') && k !== 'sa_games') data[k] = localStorage.getItem(k); }
   const json = JSON.stringify({ app: 'schach-analyse', format: 2, created: new Date().toISOString(), data, archive: gamesCache });
   const name = `zugzwang-sicherung-${new Date().toISOString().slice(0, 10)}.json`;
   const r = await giveFile(name, json, 'Zugzwang Sicherung');
@@ -58,11 +58,13 @@ $('restoreIn').onchange = e => {
     let b;
     try { b = JSON.parse(r.result); } catch (err) { showAdv('Diese Datei ist keine gültige Sicherung.'); return; }
     if (!b || b.app !== 'schach-analyse' || !b.data || typeof b.data !== 'object') { showAdv('Diese Datei ist keine Sicherung von Zugzwang.'); return; }
-    const keys = Object.keys(b.data).filter(k => k.startsWith('sa_') && typeof b.data[k] === 'string');
+    const keys = Object.keys(b.data).filter(k => k.startsWith('sa_') && !k.startsWith('sa_sync') && typeof b.data[k] === 'string');
     const arch = Array.isArray(b.archive) ? b.archive.filter(g => g && g.id && g.pgn) : null;
     (async () => {
       try {
-        for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('sa_')) localStorage.removeItem(k); }
+        for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('sa_') && !k.startsWith('sa_sync')) localStorage.removeItem(k); }
+        // signed in: the restored data counts as new and is merged with the account on the next start
+        try { const m = JSON.parse(localStorage.getItem('sa_syncmeta') || 'null'); if (m) { m.full = 0; m.kv = {}; localStorage.setItem('sa_syncmeta', JSON.stringify(m)); } } catch (e) { /* ignore */ }
         // old backups (format 1) carry the games in sa_games – they are migrated into the archive on the next start
         keys.forEach(k => localStorage.setItem(k, b.data[k]));
         if (Store.mode === 'idb') { await Store.clear(); if (arch) for (const g of arch) await Store.put(g); }
@@ -144,6 +146,7 @@ function renderSettings() {
   $('setList').innerHTML =
     `<h4 class="seth" style="margin-top:0">Deine Konten</h4><div class="acc"><input id="setCc" placeholder="chess.com-Name" value="${esc(S.ccUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="setLi" placeholder="Lichess-Name" value="${esc(S.liUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` +
     `<button class="iconbtn" id="setAccSave" style="width:100%;margin:6px 0 4px">Speichern &amp; Partien laden</button>` +
+    `<h4 class="seth">Konto &amp; Abgleich</h4><div id="syncBox">${Sync.html()}</div>` +
     `<h4 class="seth">Analyse</h4>` +
     `<div class="set"><label>Analyse-Stärke<small>Schnell ≈ 0,25 s, Standard ≈ 0,6 s, Gründlich ≈ 1,5 s pro Stellung</small></label><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>` +
     tog('autoAna', 'Neue Partien automatisch analysieren', 'Deine 20 neuesten Partien werden im Hintergrund analysiert, solange der Startbildschirm offen ist. Braucht etwas Akku.') +

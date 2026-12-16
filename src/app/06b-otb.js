@@ -14,7 +14,8 @@
 //   so a friend's badly guessed start rating can't pump up or drag down a reliable rating; the friend's rating moves instead.
 const OTB_PROV = 10;
 const OTB_LEVELS = [[400, 'Anfänger', 'kennt die Regeln'], [700, 'Gelegentlich', 'spielt ab und zu'], [1000, 'Regelmäßig', 'spielt oft'], [1400, 'Verein', 'Vereinsspieler']];
-const otbData = () => { const d = LS.get('sa_otb', null) || {}; return { p: d.p || [], g: d.g || [] }; };
+// x = ids of deleted profiles/games (tombstones, so the account sync doesn't bring them back), p[].u = last edit
+const otbData = () => { const d = LS.get('sa_otb', null) || {}; return { p: d.p || [], g: d.g || [], x: d.x || [] }; };
 const otbSave = d => LS.set('sa_otb', d);
 const otbLinked = p => p.src === 'cc' || p.src === 'li';
 // estimated game length in minutes (base + 40 moves increment) → weight of the game
@@ -184,8 +185,8 @@ const Otb = {
       }
     }
     start = Math.max(100, Math.min(3000, Math.round(start)));
-    if (old) Object.assign(old, { name, cc, li, src, start });
-    else { const id = 'p' + Date.now().toString(36); d.p.push({ id, name, cc, li, src, start, t: Date.now() }); if (this.sel.length < 2) this.sel.push(id); LS.set('sa_otbsel', this.sel); }
+    if (old) Object.assign(old, { name, cc, li, src, start, u: Date.now() });
+    else { const id = 'p' + Date.now().toString(36); d.p.push({ id, name, cc, li, src, start, t: Date.now(), u: Date.now() }); if (this.sel.length < 2) this.sel.push(id); LS.set('sa_otbsel', this.sel); }
     otbSave(d);
     if (old && this.profId === old.id) this.openProf(old.id); else this.openWho();
   },
@@ -220,13 +221,13 @@ const Otb = {
   },
   delGame(gid) {
     if (!confirmClock('Diese Partie löschen? Die Wertungen werden ohne sie neu berechnet.')) return;
-    const d = otbData(); d.g = d.g.filter(g => g.id !== gid); otbSave(d);
+    const d = otbData(); d.g = d.g.filter(g => g.id !== gid); d.x.push(gid); otbSave(d);
     this.openProf(this.profId);
   },
   delProfile() {
     const d = otbData(), id = this.profId, n = d.g.filter(g => g.w === id || g.b === id).length;
     if (!confirmClock(`Profil „${this.name(id)}“${n ? ` und seine ${n} ${n === 1 ? 'Partie' : 'Partien'}` : ''} löschen? Die Wertungen der anderen werden ohne diese Partien neu berechnet.`)) return;
-    d.p = d.p.filter(p => p.id !== id); d.g = d.g.filter(g => g.w !== id && g.b !== id); otbSave(d);
+    d.p = d.p.filter(p => p.id !== id); d.g = d.g.filter(g => g.w !== id && g.b !== id); d.x.push(id); otbSave(d);
     this.sel = this.sel.filter(x => x !== id); LS.set('sa_otbsel', this.sel);
     this.openWho();
   },

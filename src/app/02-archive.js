@@ -273,6 +273,7 @@ function saveRecord(g, pos, ev, cl, depth, date) {
   gamesCache = gamesCache.filter(x => x.id !== g.id);
   gamesCache.unshift(entry);
   if (date) sortGames();
+  Sync.touchGame(entry); // account sync (app/07b-sync.js): marks the change time and queues the upload
   Store.put(entry);
   // keep raw engine data only for the newest games; older ones keep stats + profile
   let n = 0;
@@ -281,8 +282,8 @@ function saveRecord(g, pos, ev, cl, depth, date) {
   if (Store.mode === 'ls') Store.saveLs();
 }
 // Remove from „Gespeicherte Analysen“: raw engine data goes, statistics, tasks and profile stay.
-function hideGame(g) { g.hid = true; g.ev = null; return Store.put(g); }
-async function wipeArchive() { gamesCache = []; await Store.clear(); localStorage.removeItem('sa_train'); }
+function hideGame(g) { g.hid = true; g.ev = null; Sync.touchGame(g); return Store.put(g); }
+async function wipeArchive() { gamesCache = []; await Store.clear(); localStorage.removeItem('sa_train'); try { await Sync.wipe(); } catch (e) { console.warn('sync wipe', e); } }
 // Compact per-move profile of an analysed game, kept permanently (basis for deeper statistics later).
 // Arrays per position i (0 = start): e = eval (white POV, cp; mates as large values), m = mate in n (or null),
 // g = gap best vs 2nd best line (mover POV, cp; null = only one line), b = best move (uci), p = best line (≤ 6 plies).
