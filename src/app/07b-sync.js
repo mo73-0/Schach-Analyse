@@ -227,8 +227,9 @@ const Sync = {
       return `<div class="syncon"><div><b>Angemeldet${email ? ` als ${esc(email)}` : ''}</b><small>${state}</small></div></div>${note}
         <div class="row synrow"><button class="iconbtn" id="syncNow"${this.busy || !this.user ? ' disabled' : ''}>Jetzt abgleichen</button><button class="iconbtn" id="syncOut">Abmelden</button></div>`;
     }
-    return `<div class="hint" style="margin:0 0 8px">Mit einem Konto sind deine Partien, dein Training, Erfolge, Uhr-Profile und Einstellungen auf Handy und PC gleich. Die Daten liegen dann zusätzlich in deinem Konto bei Google Firebase.</div>
-      <div class="acc"><input id="syncMail" type="text" placeholder="Name oder E-Mail" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="syncPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
+    const intro = $('mLogin').classList.contains('open') ? '' : `<div class="hint" style="margin:0 0 8px">Mit einem Konto sind deine Partien, dein Training, Erfolge, Uhr-Profile und Einstellungen auf Handy und PC gleich. Die Daten liegen dann zusätzlich in deinem Konto bei Google Firebase.</div>`;
+    return `${intro}
+      <div class="synfields"><input id="syncMail" type="text" placeholder="Benutzername oder E-Mail" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="syncPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
       <div class="row synrow"><button class="iconbtn" id="syncIn">Anmelden</button><button class="iconbtn" id="syncNew">Konto erstellen</button></div>
       <div class="hint" style="margin:6px 0 0">Neu hier: Namen und Passwort (mind. 6 Zeichen) ausdenken und „Konto erstellen“. Mit Benutzername gibt es kein Zurücksetzen – Passwort gut merken.</div>
       <button class="synlink" id="syncReset">Passwort vergessen? (nur mit E-Mail)</button>${note}`;

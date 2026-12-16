@@ -527,6 +527,7 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
 
 /* account sync (app/07b-sync.js) */
 .syncon{display:flex;align-items:center;gap:10px;background:var(--panel2);border-radius:10px;padding:10px 12px}.syncon b{display:block;font-size:14px;word-break:break-all}.syncon small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.synfields{display:flex;flex-direction:column;gap:8px}.synfields{margin-bottom:8px}.synfields input{width:100%;background:#1e1d1b;color:#fff;border:1px solid #444;border-radius:8px;padding:11px 10px;font-size:16px}
 .synrow{flex-wrap:nowrap}.synrow .iconbtn{flex:1 1 0}
 .synor{text-align:center;color:var(--muted);font-size:12px;margin:10px 0 6px}
 .synlink{background:none;border:0;color:var(--muted);font-size:13px;padding:8px 0 0;text-decoration:underline;text-underline-offset:3px}
@@ -767,7 +768,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="6e359461";window.SA_BUILT="16.12.2026 22:59";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="7ae20f63";window.SA_BUILT="16.12.2026 23:11";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -4981,8 +4982,9 @@ const Sync = {
       return `<div class="syncon"><div><b>Angemeldet${email ? ` als ${esc(email)}` : ''}</b><small>${state}</small></div></div>${note}
         <div class="row synrow"><button class="iconbtn" id="syncNow"${this.busy || !this.user ? ' disabled' : ''}>Jetzt abgleichen</button><button class="iconbtn" id="syncOut">Abmelden</button></div>`;
     }
-    return `<div class="hint" style="margin:0 0 8px">Mit einem Konto sind deine Partien, dein Training, Erfolge, Uhr-Profile und Einstellungen auf Handy und PC gleich. Die Daten liegen dann zusätzlich in deinem Konto bei Google Firebase.</div>
-      <div class="acc"><input id="syncMail" type="text" placeholder="Name oder E-Mail" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="syncPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
+    const intro = $('mLogin').classList.contains('open') ? '' : `<div class="hint" style="margin:0 0 8px">Mit einem Konto sind deine Partien, dein Training, Erfolge, Uhr-Profile und Einstellungen auf Handy und PC gleich. Die Daten liegen dann zusätzlich in deinem Konto bei Google Firebase.</div>`;
+    return `${intro}
+      <div class="synfields"><input id="syncMail" type="text" placeholder="Benutzername oder E-Mail" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="syncPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
       <div class="row synrow"><button class="iconbtn" id="syncIn">Anmelden</button><button class="iconbtn" id="syncNew">Konto erstellen</button></div>
       <div class="hint" style="margin:6px 0 0">Neu hier: Namen und Passwort (mind. 6 Zeichen) ausdenken und „Konto erstellen“. Mit Benutzername gibt es kein Zurücksetzen – Passwort gut merken.</div>
       <button class="synlink" id="syncReset">Passwort vergessen? (nur mit E-Mail)</button>${note}`;
