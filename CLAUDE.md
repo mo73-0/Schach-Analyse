@@ -78,7 +78,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   mehr Zeit, genauere Analyse“; eigene Töne hinter Zeile „Eigene Töne ›“ (`sndOpen`); Startkarte Training ohne „N gelöst insgesamt“ (nur „Heute N gelöst“);
   Stilvergleich jetzt „mit bekannten Schachspielern“ – `PLAYERS` (19 Spieler) um Judit Polgár, Hikaru Nakamura, Fabiano Caruana, Levy Rozman (GothamChess), Anand, Kramnik, Ding Liren,
   Gukesh (Weltmeister 2024–2026; seit 10.12.2026 ist Javokhir Sindarov Weltmeister), Paul Morphy, Alireza Firouzja, Anna Cramling, Eric Rosen ergänzt.
-  Vom Nutzer ausdrücklich behalten: Erklärsätze der Startkarte Training, „Zug- und Schlaggeräusche“ (Text unter Animationen später doch entfernt), Text „Alle Übungen“, Schachuhr-Unterzeile.
+  Vom Nutzer ausdrücklich behalten: Erklärsätze der Startkarte Training, Schalter „Zug- und Schlaggeräusche“ unter „Ton“ (ohne Untertitel; Text unter Animationen später doch entfernt), Text „Alle Übungen“, Schachuhr-Unterzeile.
 - Optik an chess.com angelehnt (grünes Brett, dunkles UI), aber keine chess.com-Assets.
 - Keine Emojis in der Oberfläche (wirkt „nach KI“); Symbole höchstens schlicht (✓ ✗ ‹ ›) oder eigene einfarbige SVG-Icons.
 - Analyse wird beim Import komplett vorab berechnet (Ladeanzeige), danach beim Durchklicken keine Berechnung.

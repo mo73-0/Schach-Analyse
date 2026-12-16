@@ -774,7 +774,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="ea5c081d";window.SA_BUILT="17.12.2026 00:49";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="0c7da2f7";window.SA_BUILT="17.12.2026 00:51";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -4651,7 +4651,7 @@ function renderSettings() {
       (S.pieces === 'custom' ? `<div class="setrow"><label class="iconbtn">Bilder wählen<input type="file" accept="image/*,.svg" multiple data-piecefiles hidden></label><small>${nCustom} von 12 · Dateinamen wie wK, bP</small></div><div class="hint" id="pcHint"></div>` : '') +
     `</div>` +
     `<h4 class="seth">Ton</h4>` +
-    tog('sound', 'Ton', 'Zug- und Schlaggeräusche') +
+    tog('sound', 'Zug- und Schlaggeräusche') +
     `<div class="set"><label>Klang</label><select data-sel="soundSet">${Object.entries(SOUND_SETS).map(([k, v]) => `<option value="${k}" ${S.soundSet === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` +
     (S.soundSet === 'custom' ? `<button class="set setbtn" id="sndToggle"><label>Eigene Töne</label><span class="setarr"${sndOpen ? ' style="transform:rotate(90deg)"' : ''}>›</span></button>` : '') +
     (S.soundSet === 'custom' && sndOpen ? ['move', 'capture'].map(k => `<div class="set"><label>${k === 'move' ? 'Zug-Ton' : 'Schlag-Ton'}<small>${LS.get('sa_snd_' + k, null) ? '✓ geladen' : 'noch keine Datei'}</small></label><label class="iconbtn">Datei wählen<input type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a" data-sndfile="${k}" hidden></label></div>`).join('') : '') +
