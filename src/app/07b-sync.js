@@ -74,7 +74,7 @@ const Sync = {
       const fresh = !prev || prev.uid !== u.uid || !m.full;
       this.run(fresh || Date.now() - m.full > 86400000);
     } else { localStorage.removeItem('sa_sync'); }
-    if (u && $('mLogin').classList.contains('open')) { $('mLogin').classList.remove('open'); $('loginBox').innerHTML = ''; }
+    if (u && $('mLogin').classList.contains('open')) { $('mLogin').classList.remove('open'); $('loginBox').innerHTML = ''; if (Sync.fromSettings) { Sync.fromSettings = false; renderSettings(); openModal('mSettings'); } }
     this.render();
   },
   // ---------- sign in / out ----------
@@ -218,30 +218,63 @@ const Sync = {
     const m = syncMeta(); m.q = []; m.kq = m.kq.filter(k => k !== 'sa_train'); delete m.kv.sa_train; syncMetaSave(m);
   },
   // ---------- settings UI (inside #setList, see renderSettings) ----------
-  html() {
-    const st = LS.get('sa_sync', null), ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'gerade eben' : s < 3600 ? `vor ${Math.round(s / 60)} Min.` : s < 86400 ? `vor ${Math.round(s / 3600)} Std.` : `vor ${Math.round(s / 86400)} Tagen`; };
-    const note = `${this.err ? `<div class="hint synerr">${esc(this.err)}</div>` : ''}${this.msg ? `<div class="hint">${esc(this.msg)}</div>` : ''}`;
-    if (this.user || st) {
-      const m = syncMeta(), email = syncShown((this.user && this.user.email) || (st && st.email) || '');
-      const state = this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Zuletzt abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen';
-      return `<div class="syncon"><div><b>Angemeldet${email ? ` als ${esc(email)}` : ''}</b><small>${state}</small></div></div>${note}
-        <div class="row synrow"><button class="iconbtn" id="syncNow"${this.busy || !this.user ? ' disabled' : ''}>Jetzt abgleichen</button><button class="iconbtn" id="syncOut">Abmelden</button></div>`;
-    }
-    const intro = $('mLogin').classList.contains('open') ? '' : `<div class="hint" style="margin:0 0 8px">Mit einem Konto sind deine Partien, dein Training, Erfolge, Uhr-Profile und Einstellungen auf Handy und PC gleich. Die Daten liegen dann zusätzlich in deinem Konto bei Google Firebase.</div>`;
-    return `${intro}
-      <div class="synfields"><input id="syncMail" type="text" placeholder="Benutzername oder E-Mail" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="syncPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
+  mode: null, // settings: null | 'pw' (change password) | 'del' (delete account)
+  // login form – only in the login window (#loginBox)
+  formHtml(note) {
+    return `<div class="synfields"><input id="syncMail" type="text" placeholder="Benutzername oder E-Mail" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="syncPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
       <div class="row synrow"><button class="iconbtn" id="syncIn">Anmelden</button><button class="iconbtn" id="syncNew">Konto erstellen</button></div>
       <div class="hint" style="margin:6px 0 0">Neu hier: Namen und Passwort (mind. 6 Zeichen) ausdenken und „Konto erstellen“. Mit Benutzername gibt es kein Zurücksetzen – Passwort gut merken.</div>
       <button class="synlink" id="syncReset">Passwort vergessen? (nur mit E-Mail)</button>${note}`;
   },
+  // settings → „Konto“ (wish of the user 16.12.2026): not signed in = one row „Anmelden“ that opens the login window;
+  // signed in = the usual account settings (who, last sync, sync now, change password, sign out, delete account)
+  html(login) {
+    const st = LS.get('sa_sync', null), ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'gerade eben' : s < 3600 ? `vor ${Math.round(s / 60)} Min.` : s < 86400 ? `vor ${Math.round(s / 3600)} Std.` : `vor ${Math.round(s / 86400)} Tagen`; };
+    const note = `${this.err ? `<div class="hint synerr">${esc(this.err)}</div>` : ''}${this.msg ? `<div class="hint">${esc(this.msg)}</div>` : ''}`;
+    if (login) return this.formHtml(note);
+    if (!this.user && !st) return `<button class="synopen" id="syncOpen"><span><b>Anmelden</b><small>Partien, Training und Einstellungen auf Handy und PC abgleichen</small></span><span class="clkarr">›</span></button>${note}`;
+    const m = syncMeta(), email = syncShown((this.user && this.user.email) || (st && st.email) || '');
+    const state = this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Zuletzt abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen';
+    const off = !this.user ? ' disabled' : '';
+    const extra = this.mode === 'pw' ? `<div class="synfields"><input id="syncOldPw" type="password" placeholder="Aktuelles Passwort" autocomplete="current-password"><input id="syncNewPw" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"></div>
+        <div class="row synrow"><button class="iconbtn" id="syncPwSave">Passwort speichern</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>`
+      : this.mode === 'del' ? `<div class="hint" style="margin:8px 0">Löscht dein Konto und alle Daten darin. Die Daten auf diesem Gerät bleiben. Zur Sicherheit bitte das Passwort eingeben.</div>
+        <div class="synfields"><input id="syncDelPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
+        <div class="row synrow"><button class="iconbtn danger" id="syncDelGo">Endgültig löschen</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>`
+      : `<div class="row synrow"><button class="iconbtn" id="syncNow"${this.busy ? ' disabled' : off}>Jetzt abgleichen</button><button class="iconbtn" id="syncPwOpen"${off}>Passwort ändern</button></div>
+        <div class="row synrow"><button class="iconbtn" id="syncOut">Abmelden</button><button class="iconbtn danger" id="syncDelOpen"${off}>Konto löschen</button></div>`;
+    return `<div class="syncon"><div><b>${email ? esc(email) : 'Angemeldet'}</b><small>${state}</small></div></div>${note}${extra}`;
+  },
   render() {
-    // the form lives either in the start-up login window (#loginBox) or in the settings (#syncBox) – never in both (same ids)
-    const login = $('mLogin').classList.contains('open'), el = login ? $('loginBox') : $('syncBox');
-    if (login && $('syncBox')) $('syncBox').innerHTML = '';
-    if (!el) return;
+    // the login form lives only in the login window (#loginBox), the settings show the account panel (#syncBox)
+    const login = $('mLogin').classList.contains('open');
     const mail = $('syncMail') ? $('syncMail').value : ''; // keep what was typed when the box is redrawn (e.g. after a wrong password)
-    el.innerHTML = this.html();
-    if (mail && $('syncMail')) $('syncMail').value = mail;
+    if (login) { $('loginBox').innerHTML = this.html(true); if (mail && $('syncMail')) $('syncMail').value = mail; }
+    if ($('syncBox')) $('syncBox').innerHTML = this.html(false);
+  },
+  // re-check the password (Firebase wants a recent sign-in for these changes)
+  async reauth(pw) {
+    const f = this.fb;
+    await f.reauthenticateWithCredential(this.user, f.EmailAuthProvider.credential(this.user.email, pw));
+  },
+  async changePw(oldPw, newPw) {
+    this.err = ''; this.msg = '';
+    try { await this.reauth(oldPw); await this.fb.updatePassword(this.user, newPw); this.mode = null; this.msg = 'Passwort geändert.'; }
+    catch (e) { this.err = syncErrText(e); }
+    this.render();
+  },
+  async deleteAccount(pw) {
+    this.err = ''; this.msg = '';
+    try {
+      await this.reauth(pw);
+      const f = this.fb, uid = this.user.uid, refs = [];
+      for (const c of ['games', 'kv']) (await f.getDocs(f.collection(this.db, 'users', uid, c))).forEach(d => refs.push(d.ref));
+      for (let i = 0; i < refs.length; i += 400) { const b = f.writeBatch(this.db); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
+      await f.deleteUser(this.user);
+      localStorage.removeItem('sa_sync'); localStorage.removeItem('sa_syncmeta');
+      this.user = null; this.mode = null; this.msg = 'Konto gelöscht. Die Daten auf diesem Gerät sind noch da.';
+    } catch (e) { this.err = syncErrText(e); }
+    this.render();
   },
 };
 function syncErrText(e) {
@@ -274,6 +307,11 @@ function syncBoot() { if (LS.get('sa_sync', null)) Sync.load().catch(() => {}); 
 function syncClick(e) {
   const b = e.target.closest('button'); if (!b || !b.closest('#syncBox, #loginBox')) return;
   const mail = () => ($('syncMail') ? $('syncMail').value.trim() : ''), pw = () => ($('syncPw') ? $('syncPw').value : '');
+  if (b.id === 'syncOpen') { openLogin(); return; }
+  if (b.id === 'syncPwOpen' || b.id === 'syncDelOpen') { Sync.mode = b.id === 'syncPwOpen' ? 'pw' : 'del'; Sync.err = ''; Sync.msg = ''; Sync.render(); return; }
+  if (b.id === 'syncCancel') { Sync.mode = null; Sync.err = ''; Sync.render(); return; }
+  if (b.id === 'syncPwSave') { Sync.changePw($('syncOldPw').value, $('syncNewPw').value); return; }
+  if (b.id === 'syncDelGo') { if (window.confirm('Konto und alle Daten darin wirklich löschen?')) Sync.deleteAccount($('syncDelPw').value); return; }
   if (b.id === 'syncGoogle') Sync.signIn('google');
   else if (b.id === 'syncIn') Sync.signIn('mail', mail(), pw());
   else if (b.id === 'syncNew') Sync.signIn('new', mail(), pw());
@@ -287,10 +325,18 @@ $('loginBox').addEventListener('click', syncClick);
 // once on this device (sa_nologin). Signing in later is always possible in the settings.
 function syncLoginPrompt() {
   if (LS.get('sa_sync', null) || localStorage.getItem('sa_nologin')) return;
+  openLogin(true);
+}
+// first = automatic window at start-up („Ohne Konto weiter“), otherwise opened from the settings („Abbrechen“)
+function openLogin(first) {
+  closeModals(); Sync.err = ''; Sync.msg = '';
+  Sync.fromSettings = !first;
+  $('loginSkip').textContent = first ? 'Ohne Konto weiter' : 'Abbrechen';
+  $('loginNote').style.display = first ? '' : 'none';
   openModal('mLogin'); Sync.render();
 }
 const skipLogin = () => { try { localStorage.setItem('sa_nologin', '1'); } catch (e) { /* ignore */ } $('loginBox').innerHTML = ''; };
-$('loginSkip').onclick = () => { skipLogin(); closeModals(); };
+$('loginSkip').onclick = () => { skipLogin(); closeModals(); if (Sync.fromSettings) { Sync.fromSettings = false; renderSettings(); openModal('mSettings'); } };
 $('mLogin').addEventListener('click', e => { if (e.target === $('mLogin')) skipLogin(); });
 document.addEventListener('visibilitychange', () => {
   if (!Sync.user) return;
