@@ -70,6 +70,10 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   API nur lesend) – vom Nutzer am 12.12.2026 verworfen, nur als Info.
 
 ## Wichtige Entscheidungen / Wünsche des Nutzers
+- **Grundregel Texte in der App (Wunsch des Nutzers 16.12.2026, gilt für alle künftigen Änderungen):** so wenig Erklärtext wie möglich, die
+  App soll intuitiv sein. Nichts erklären, was offensichtlich ist, und keine Hintergründe aus unseren Gesprächen in die App schreiben
+  (z. B. kein „auf Handy und PC abgleichen“ unter „Anmelden“). Im Zweifel weglassen. Der Nutzer geht die bestehenden Texte noch selbst
+  durch und meldet, was raus soll.
 - Optik an chess.com angelehnt (grünes Brett, dunkles UI), aber keine chess.com-Assets.
 - Keine Emojis in der Oberfläche (wirkt „nach KI“); Symbole höchstens schlicht (✓ ✗ ‹ ›) oder eigene einfarbige SVG-Icons.
 - Analyse wird beim Import komplett vorab berechnet (Ladeanzeige), danach beim Durchklicken keine Berechnung.

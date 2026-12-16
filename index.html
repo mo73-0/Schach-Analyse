@@ -770,7 +770,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="906d3251";window.SA_BUILT="16.12.2026 23:26";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="f82587d0";window.SA_BUILT="16.12.2026 23:39";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -4989,7 +4989,7 @@ const Sync = {
     const st = LS.get('sa_sync', null), ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'gerade eben' : s < 3600 ? `vor ${Math.round(s / 60)} Min.` : s < 86400 ? `vor ${Math.round(s / 3600)} Std.` : `vor ${Math.round(s / 86400)} Tagen`; };
     const note = `${this.err ? `<div class="hint synerr">${esc(this.err)}</div>` : ''}${this.msg ? `<div class="hint">${esc(this.msg)}</div>` : ''}`;
     if (login) return this.formHtml(note);
-    if (!this.user && !st) return `<button class="synopen" id="syncOpen"><span><b>Anmelden</b><small>Partien, Training und Einstellungen auf Handy und PC abgleichen</small></span><span class="clkarr">›</span></button>${note}`;
+    if (!this.user && !st) return `<button class="synopen" id="syncOpen"><span><b>Anmelden</b></span><span class="clkarr">›</span></button>${note}`;
     const m = syncMeta(), email = syncShown((this.user && this.user.email) || (st && st.email) || '');
     const state = this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Zuletzt abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen';
     const off = !this.user ? ' disabled' : '';

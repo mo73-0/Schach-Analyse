@@ -232,7 +232,7 @@ const Sync = {
     const st = LS.get('sa_sync', null), ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'gerade eben' : s < 3600 ? `vor ${Math.round(s / 60)} Min.` : s < 86400 ? `vor ${Math.round(s / 3600)} Std.` : `vor ${Math.round(s / 86400)} Tagen`; };
     const note = `${this.err ? `<div class="hint synerr">${esc(this.err)}</div>` : ''}${this.msg ? `<div class="hint">${esc(this.msg)}</div>` : ''}`;
     if (login) return this.formHtml(note);
-    if (!this.user && !st) return `<button class="synopen" id="syncOpen"><span><b>Anmelden</b><small>Partien, Training und Einstellungen auf Handy und PC abgleichen</small></span><span class="clkarr">›</span></button>${note}`;
+    if (!this.user && !st) return `<button class="synopen" id="syncOpen"><span><b>Anmelden</b></span><span class="clkarr">›</span></button>${note}`;
     const m = syncMeta(), email = syncShown((this.user && this.user.email) || (st && st.email) || '');
     const state = this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Zuletzt abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen';
     const off = !this.user ? ' disabled' : '';
