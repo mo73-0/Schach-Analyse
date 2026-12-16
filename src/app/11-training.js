@@ -18,55 +18,6 @@ function buildTasks(includeSolved = false, noLimit = false) {
   return all.filter(t => recent.has(t.id.slice(0, t.id.lastIndexOf(':'))) && !(prog[t.id] && prog[t.id].ok))
     .sort((a, b) => b.gt - a.gt || a.ply - b.ply).slice(0, noLimit ? Infinity : TASK_OPEN);
 }
-// ---------- „Gelöste Aufgaben wiederholen“ (16.12.2026, wish of the user: separate from the open tasks) ----------
-// Solved tasks come back after 3, 10 and 30 days (spaced repetition). Own store sa_rev {id: {lvl, due}} – the normal progress
-// (sa_train) is never touched, so reviewed tasks never sneak back into the open tasks. First try → next level; solved after a
-// wrong try → same level again in 3 days; with the solution shown → back to the start, again tomorrow. After the 30-day
-// review the task counts as learned („sitzt“).
-const REV_DAYS = [3, 10, 30], REV_MAX = 20, DAYMS = 86400000;
-let trainReview = false;
-const revStore = () => LS.get('sa_rev', {});
-function reviewState() {
-  const pr = trainProg(), rv = revStore(), now = Date.now();
-  const solved = buildTasks(true).filter(t => pr[t.id] && pr[t.id].ok);
-  const due = [], learned = [];
-  let next = Infinity;
-  for (const t of solved) {
-    const r = rv[t.id] || { lvl: 0, due: (pr[t.id].at || now) + REV_DAYS[0] * DAYMS };
-    if (r.lvl >= REV_DAYS.length) { learned.push(t); continue; }
-    if (r.due <= now) due.push(Object.assign({ revDue: r.due }, t)); else next = Math.min(next, r.due);
-  }
-  due.sort((a, b) => a.revDue - b.revDue);
-  return { solved: solved.length, due, learned: learned.length, next: next === Infinity ? null : next };
-}
-function startReview() {
-  const st = reviewState();
-  if (!st.due.length) return;
-  trainReview = { ok: 0, n: Math.min(REV_MAX, st.due.length), done: new Set() };
-  trainTimed = false;
-  trainTasks = st.due.slice(0, REV_MAX);
-  openTask(0);
-}
-// result of one review: 'first' (solved at the first try) | 'later' (solved after a wrong try) | 'shown' (solution shown)
-function reviewResult(t, how) {
-  if (!trainReview || trainReview.done.has(t.id)) return;
-  trainReview.done.add(t.id);
-  const rv = revStore(), cur = rv[t.id] || { lvl: 0 }, now = Date.now();
-  if (how === 'first') { trainReview.ok++; const lvl = cur.lvl + 1; rv[t.id] = lvl >= REV_DAYS.length ? { lvl, due: null } : { lvl, due: now + REV_DAYS[lvl] * DAYMS }; }
-  else if (how === 'later') rv[t.id] = { lvl: cur.lvl, due: now + REV_DAYS[0] * DAYMS };
-  else rv[t.id] = { lvl: 0, due: now + DAYMS };
-  rv[t.id].at = now;
-  LS.set('sa_rev', rv);
-}
-function revRowHtml() {
-  const r = reviewState();
-  if (!r.solved) return '';
-  const inDays = r.next ? Math.max(1, Math.ceil((r.next - Date.now()) / DAYMS)) : null;
-  const sub = r.due.length ? `${r.learned ? `${r.learned} sitzen schon · ` : ''}kommen nach 3, 10 und 30 Tagen wieder`
-    : `Nichts fällig${inDays ? ` · nächste in ${inDays} ${inDays === 1 ? 'Tag' : 'Tagen'}` : ''}${r.learned ? ` · ${r.learned} sitzen schon` : ''}`;
-  return `<div class="trrow trrev"><div><b>${r.due.length ? `${r.due.length} ${r.due.length === 1 ? 'gelöste Aufgabe' : 'gelöste Aufgaben'} wiederholen` : 'Gelöste Aufgaben wiederholen'}</b><div class="sub">${sub}</div></div>` +
-    (r.due.length ? `<button class="iconbtn" id="bReview">Wiederholen</button>` : '') + `</div>`;
-}
 function renderTrainHome() {
   const el = $('trainHome');
   const tasks = buildTasks();
@@ -91,7 +42,7 @@ function renderTrainHome() {
   el.innerHTML = `<div class="cardhead"><h3>Training</h3></div><div class="trmain"><div class="trsec">Aus Fehlern lernen</div>
     <div class="trexp">Spiele Stellungen aus deinen Partien nach, in denen du danebengegriffen hast – und finde diesmal den besten Zug.</div>` + (tasks.length
     ? chips + `<div class="trrow"><div><b>${trainFocus === 'all' && openAll > n ? `${n} von ${openAll} offenen Aufgaben` : `${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`}</b>${trainFocus === 'all' ? ' aus deinen Fehlern' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}<div class="sub">${today ? `Heute ${today} gelöst · ` : ''}${solved} gelöst insgesamt</div></div><button class="primary" id="bTrain">Starten</button></div>`
-    : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Neue kommen mit deinen nächsten analysierten Partien.</div>`) + revRowHtml() +
+    : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Neue kommen mit deinen nächsten analysierten Partien.</div>`) +
     `</div><div class="trsec trsec2">Übungen für dich</div><div class="trexp">Kurze Übungen zu dem, was dich in deinen letzten Partien am meisten Punkte kostet.</div>` +
     drillRecHtml() + `<button class="trall" id="bAllDrills"><span>Alle Übungen</span><span class="clkarr">›</span></button>`;
 }
@@ -99,7 +50,6 @@ let trainFocus = LS.get('sa_trainfocus', 'all');
 $('trainHome').onclick = e => {
   const f = e.target.closest('[data-tf]');
   if (f) { trainFocus = f.dataset.tf; LS.set('sa_trainfocus', trainFocus); renderTrainHome(); return; }
-  if (e.target.closest('#bReview')) { startReview(); return; }
   if (e.target.closest('#bTrain')) startTraining(trainFocus === 'all' ? null : t => taskCause(t) === trainFocus);
   if (e.target.closest('#bCrit')) startCrit();
   if (e.target.closest('#bAllDrills')) { openAllDrills(); return; }
@@ -160,7 +110,7 @@ $('viewCrit').addEventListener('click', e => {
   if (e.target.closest('#critBack')) showView('home');
 });
 function startTraining(filter) {
-  trainTimed = false; trainReview = false;
+  trainTimed = false;
   trainTasks = buildTasks();
   if (filter) trainTasks = trainTasks.filter(filter);
   if (!trainTasks.length) return;
@@ -304,14 +254,13 @@ function renderTrainCard0() {
     // best move only when it was not the player's own solution (solution shown, or a different equally good move)
     const alt = ok && /genauso gut/.test(trainSt.msg);
     const best = `${taskLine(t).length > 1 ? 'Beste Fortsetzung' : 'Bester Zug'}: ${solutionHtml(t)}`;
-    const rvNote = () => { const r = revStore()[t.id]; if (!r) return ''; if (r.due == null) return ' · Sitzt jetzt – keine weitere Wiederholung.'; const d = Math.max(1, Math.round((r.due - Date.now()) / DAYMS)); return ` · Kommt in ${d} ${d === 1 ? 'Tag' : 'Tagen'} wieder.`; };
-    const sub = trainReview ? (!ok ? `${best}${rvNote()}` : `${esc(trainSt.msg.replace(/^Richtig!\s*/, '').replace(/^\S+ ist der beste Zug\.\s*/, '') || 'Gut gemacht.')}${rvNote()}`) : !ok ? `${best} · bleibt in deiner Liste` : alt ? `${esc(trainSt.msg.replace(/^Richtig!\s*/, ''))} ${best}` : esc(trainSt.msg.replace(/^Richtig!\s*/, '').replace(/^\S+ ist der beste Zug\.\s*/, '') || 'Gut gemacht.');
+    const sub = !ok ? `${best} · bleibt in deiner Liste` : alt ? `${esc(trainSt.msg.replace(/^Richtig!\s*/, ''))} ${best}` : esc(trainSt.msg.replace(/^Richtig!\s*/, '').replace(/^\S+ ist der beste Zug\.\s*/, '') || 'Gut gemacht.');
     el.innerHTML = `<div class="tsolved"><div class="tsico">${ok ? '✓' : '!'}</div><div><div class="tst">${ok ? 'Aufgabe gelöst!' : 'Mit Lösungshilfe geschafft'}</div><div class="tss">${sub}</div></div></div>
       ${t.why ? `<div class="fbwhy">${esc(t.why)}</div>` : ''}
       <div class="row"><button class="primary" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
     return;
   }
-  el.innerHTML = `<div class="meta"><span>${trainTimed ? 'Unter Zeitdruck · ' : trainReview ? 'Wiederholung · ' : ''}Aufgabe ${trainIdx + 1} von ${trainTasks.length}${trainTimed ? '' : ` · gegen ${esc(opp || '?')}`}</span>${trainTimed ? `<span id="trTimer" class="trtimer">${timedLeft()} s</span>` : `<span>${t.gt ? timeAgo(t.gt) : ''}</span>`}</div>
+  el.innerHTML = `<div class="meta"><span>${trainTimed ? 'Unter Zeitdruck · ' : ''}Aufgabe ${trainIdx + 1} von ${trainTasks.length}${trainTimed ? '' : ` · gegen ${esc(opp || '?')}`}</span>${trainTimed ? `<span id="trTimer" class="trtimer">${timedLeft()} s</span>` : `<span>${t.gt ? timeAgo(t.gt) : ''}</span>`}</div>
     <div class="ttask"><span class="ttxt">${nOwn > 1 ? `Beste Fortsetzung für ${side}` : `Finde den besten Zug für ${side}`}</span>${nOwn > 1 ? `<span class="tsteps">Zug ${Math.min(Math.floor(trainSt.step / 2) + 1, nOwn)} von ${nOwn}</span>` : ''}</div>
     <div class="tinfo">${trainSt.msg ? status : `<div class="tplayed" data-replay="1">Gespielt: <b>${esc(t.played)}</b>${badge(t.type)}<span>${esc(info.label)}</span><span class="treplay">nochmal zeigen</span></div>${t.bad ? `<div class="tbad">${esc(t.bad)}</div>` : ''}${status}`}</div>
     <div class="row">${trainSt.done ? '' : `${t.mo && !trainSt.tip ? '<button class="iconbtn" id="bTrTip">Tipp</button>' : ''}<button class="iconbtn" id="bTrHint">Lösung zeigen</button>`}<button class="${trainSt.done ? 'primary' : 'iconbtn'}" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
@@ -321,7 +270,7 @@ $('trainCard').onclick = e => {
   if (e.target.closest('#bTrNext')) {
     if (trainTimed && trainSt.done && !trainSt.shown) trainTimed.ok++;
     if (trainIdx + 1 < trainTasks.length) openTask(trainIdx + 1);
-    else { if (trainTimed) drillSave('timed', trainTimed.ok, trainTimed.n); trainTimed = false; trainReview = false; showView('home'); }
+    else { if (trainTimed) drillSave('timed', trainTimed.ok, trainTimed.n); trainTimed = false; showView('home'); }
     return;
   }
   if (e.target.closest('#bTrTip')) { trainSt.tip = true; renderTrainCard(); return; }
@@ -329,7 +278,6 @@ $('trainCard').onclick = e => {
     const t = trainTasks[trainIdx];
     if (trainSt.busy) return;
     trainSt.shown = true; trainArrow = taskLine(t)[trainSt.step] || t.best;
-    if (trainReview) reviewResult(t, 'shown');
     trainSt.msg = 'Der blaue Pfeil zeigt den besten Zug – spiel ihn nach.'; trainSt.good = false;
     renderArrows(); renderTrainCard();
   }
@@ -380,8 +328,7 @@ function trainerMove(m) {
     if (finished) {
       trainSt.done = true;
       trainSt.msg = line.length > 1 && !isAlt ? `Richtig! ${mates ? 'Schachmatt.' : 'Alle Züge gefunden.'}` : `Richtig! ${san} ${isAlt ? 'ist genauso gut' : 'ist der beste Zug'}.`;
-      if (!trainSt.shown && !trainTimed && !trainReview) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
-      if (trainReview && !trainSt.shown) reviewResult(t, trainSt.tries ? 'later' : 'first');
+      if (!trainSt.shown && !trainTimed) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
       renderBoardAndInfo(); renderTrainCard(); flashSolved();
       // single-move tasks: show the opponent's answer afterwards
       const reply = line.length === 1 && !isAlt && !mates && t.pv[1];
@@ -416,8 +363,7 @@ function trainerMove(m) {
       if (res.ok) {
         trainSt.done = true; trainSt.step = line.length;
         trainSt.msg = `Richtig! ${san} ist genauso gut.`;
-        if (!trainTimed && !trainReview) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
-        if (trainReview) reviewResult(t, trainSt.tries ? 'later' : 'first');
+        if (!trainTimed) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
         renderBoardAndInfo(); renderTrainCard(); flashSolved(); continueFromTask();
       } else wrongTrainMove(t, san, mv, true, null, res.line);
     });

@@ -2,7 +2,7 @@
 """Ablauf-Test (Funktionstest) der wichtigsten Wege durch die App.
 
 Klickt sich wie ein Nutzer durch: Startbildschirm, gespeicherte Analyse öffnen und durchblättern, „Aus Fehlern lernen“
-(Lösung zeigen, nächste Aufgabe), Wiederholung gelöster Aufgaben, Übungen aus „Alle Übungen“ (Antwort + Zurück öffnet das
+(Lösung zeigen, nächste Aufgabe), Übungen aus „Alle Übungen“ (Antwort + Zurück öffnet das
 Fenster wieder), Kritische Momente, alle Reiter von „Dein Spiel“, Erfolge, Einstellungen (Scroll-Sperre), Drehen ins
 Querformat. Meldet JS-Fehler und fehlgeschlagene Prüfungen.
 
@@ -69,20 +69,6 @@ def main():
             pg.click('#bTrNext'); pg.wait_for_timeout(3000)
             meta2 = pg.inner_text('#trainCard .meta') if pg.query_selector('#trainCard .meta') else ''
             check('Nächste Aufgabe', meta1 != meta2 or pg.evaluate("document.body.dataset.view") == 'home')
-
-        # review of solved tasks (mark two tasks as solved 5 days ago)
-        ids = pg.evaluate("""async () => { const r = indexedDB.open('zugzwang'); return await new Promise(ok => { r.onsuccess = () => { const q = r.result.transaction('games').objectStore('games').getAll(); q.onsuccess = () => { const out = []; for (const g of q.result) if (g.st && g.st.tr) for (const t of g.st.tr) out.push(g.id + ':' + t.ply); ok(out); }; }; }); }""")
-        if ids:
-            old = int(time.time() * 1000) - 5 * 86400000
-            pg.evaluate("p => localStorage.setItem('sa_train', JSON.stringify(p))", {i: {'ok': True, 'tries': 1, 'at': old} for i in ids[:2]})
-            home()
-            check('Wiederholen: Zeile mit fälligen Aufgaben', pg.query_selector('#bReview') is not None)
-            if pg.query_selector('#bReview'):
-                before = pg.evaluate("localStorage.sa_train")
-                pg.click('#bReview'); pg.wait_for_timeout(3000)
-                check('Wiederholung startet', 'Wiederholung' in pg.inner_text('#trainCard .meta'))
-                pg.click('#bTrHint'); pg.wait_for_timeout(4000)
-                check('Wiederholung: sa_train unverändert, sa_rev geschrieben', pg.evaluate("localStorage.sa_train") == before and bool(pg.evaluate("localStorage.sa_rev")))
 
         # drill from „Alle Übungen“ → answer → back reopens the window
         home()

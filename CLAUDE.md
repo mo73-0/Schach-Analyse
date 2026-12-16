@@ -27,7 +27,7 @@ Hauptnutzer: iPhone, als Homescreen-App (PWA). Alle Texte in der App sind Deutsc
     zu breit, Knöpfe sichtbar. `python3 src/test_layout.py SEED.json [Bildordner]` bei laufendem Server; der Seed (Partien mit
     Gegnernamen) liegt **außerhalb** des Repos (hier `/tmp/ins/seed2.json`, aus Kalibrierungs-Export gebaut)
   - `test_flows.py` – Ablauf-Test (16.12.2026): klickt die Hauptwege durch (Startbildschirm, Analyse öffnen/blättern, Aufgabe + Lösung +
-    nächste, Wiederholung inkl. `sa_train` unverändert, Übung aus „Alle Übungen“ + Zurück öffnet Fenster, Kritische Momente, alle Reiter
+    nächste, Übung aus „Alle Übungen“ + Zurück öffnet Fenster, Kritische Momente, alle Reiter
     „Dein Spiel“, Erfolge, Einstellungen/Scroll-Sperre, Drehen) und meldet JS-Fehler. `python3 src/test_flows.py SEED.json` bei laufendem
     Server (gleicher Seed wie `test_layout.py`). **Nach größeren Änderungen laufen lassen.**
 - `index.html` – **generiert**, nie von Hand bearbeiten
@@ -111,11 +111,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   „Training“ → Abschnitt „Aus Fehlern lernen“ (Erklärsatz, Schwerpunkt-Chips, offene Aufgaben + grüner „Starten“) → „Übungen für dich“
   (Erklärsatz + 2–3 Übungen aus `drillRecHtml`: Empfehlung, sonst aufgefüllt mit lange nicht gemachten) → Zeile „Alle Übungen“ mit grauem Pfeil › wie bei der Schachuhr (ohne Anzahl, Wunsch 14.12.2026)
   öffnet das Fenster `#mDrills` (`openAllDrills`/`drillAllHtml`, alle Übungen nach Gruppen). Begriff im UI: „Übungen“.
-  **Gelöste Aufgaben wiederholen** (16.12.2026, Wunsch: getrennt von den offenen Aufgaben): eigene Zeile unter den offenen Aufgaben
-  (`revRowHtml`, Knopf „Wiederholen“ nur wenn fällig). Wiederholung nach 3/10/30 Tagen (`REV_DAYS`), eigener Speicher `sa_rev` {id: {lvl, due, at}},
-  `sa_train` bleibt unberührt (gelöste Aufgaben schleichen sich nie in die offenen ein). Ohne Eintrag: fällig 3 Tage nach `sa_train[id].at`.
-  Ergebnis (`reviewResult`): erster Versuch → nächste Stufe; nach falschem Versuch → gleiche Stufe in 3 Tagen; Lösung gezeigt → zurück auf
-  Anfang, morgen wieder; nach der 30-Tage-Wiederholung „sitzt“. Modus `trainReview` (Kopf „Wiederholung · …“), max. 20 je Runde.
+  „Gelöste Aufgaben wiederholen“ (3/10/30 Tage, `sa_rev`) war am 16.12.2026 kurz drin, vom Nutzer wieder entfernt („überzeugt nicht“).
   Übung aus „Alle Übungen“ gestartet → beim Zurück auf den Startbildschirm öffnet sich das Fenster wieder (`drillOrigin` = 'all', in `showView`);
   aus der Empfehlung auf der Startkarte gestartet → normaler Startbildschirm (Wunsch 16.12.2026).
   **Weitere Übungen** (seit 13.12.2026, `app/11b-drills.js`, Wunsch des Nutzers): (frühere Startkarte „Aus Fehlern lernen“ = oben Hauptblock
