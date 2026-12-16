@@ -519,7 +519,8 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
   #clkPlay{flex-direction:row;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
   .clkside.top{transform:none}
   .clkbar{flex-direction:column;justify-content:center}
-  .clkmid{flex-direction:row}.clkres{flex-direction:column;justify-content:center}.clkres .iconbtn{flex:none;width:96px;white-space:normal;padding:10px 6px}
+  .clkmid{flex-direction:column;justify-content:center;gap:5px;width:104px;flex:none}.clkmid .clkbar,.clkres{flex-direction:column;justify-content:center;gap:5px}
+  #clkPlay .clkmid .iconbtn{flex:none;width:104px;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px;height:38px;font-size:13px}.clkres{margin-top:4px}
   .clkbar .iconbtn{flex:none;width:84px;padding:12px 8px}
   .clkside .clkt{font-size:clamp(48px,11vw,110px)}
 }
@@ -742,7 +743,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="93f42a0c";window.SA_BUILT="16.12.2026 20:11";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="ad6ffe0c";window.SA_BUILT="16.12.2026 20:50";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';

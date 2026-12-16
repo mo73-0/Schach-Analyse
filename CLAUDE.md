@@ -358,7 +358,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Ablauf Uhr → Bedenkzeit („Weiter“) → „Wer spielt?“ (`#clkWho`: Profile nach Wertung sortiert, zwei antippen = Nummer 1/2, › öffnet das
   Profil; darunter „+ Neues Profil erstellen“, „Farben auslosen“, „Ohne Profile weiter“ = alte Uhr) → `#clkDraw` Farben zufällig
   (Weiß = untere Hälfte, „Farben tauschen“, Erwartung laut Wertung) → Uhr mit Namen + drei Knöpfen „[Weiß] gewinnt / Remis / [Schwarz]
-  gewinnt“ (`#clkRes` in `.clkmid`; nach Zeitablauf ist der Knopf des Gegners hervorgehoben, muss aber getippt werden) → Rückfrage mit
+  gewinnt“ (`#clkRes` in `.clkmid`; im Querformat alle Knöpfe in **einer** Spalte übereinander, je 104×38 px – Wunsch 16.12.2026, damit die Uhrhälften breit bleiben; nach Zeitablauf ist der Knopf des Gegners hervorgehoben, muss aber getippt werden) → Rückfrage mit
   Wertungsänderung (`#otbDlg`) → Ergebnis + Bilanz der beiden, „Revanche – Farben getauscht“ / „Fertig“. Profilseite `#clkProf`: Wertung,
   Start, aktuelle Online-Wertung zum Vergleich, Partien/Siege/Remis/Niederlagen, Verlaufslinie, Bilanz je Gegner, Partien (einzeln löschbar),
   Bearbeiten/Löschen. Neues Profil `#clkNew`: Name, chess.com-/Lichess-Name (erstes Profil mit eigenem Konto vorausgefüllt) oder
