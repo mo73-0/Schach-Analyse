@@ -21,7 +21,7 @@ function renderArchiveInfo() {
   const n = gamesCache.length, raw = gamesCache.filter(g => g.ev).length;
   const all = buildTasks(true), open = buildTasks().length;
   let kb = 0; try { kb = Math.round(JSON.stringify(gamesCache).length / 1024); } catch (e) { /* ignore */ }
-  el.innerHTML = `<b>Partie-Archiv:</b> ${n} ${n === 1 ? 'Partie' : 'Partien'} (davon ${raw} mit vollständigen Engine-Daten), ${all.length} Trainingsaufgaben (${open} offen), ca. ${kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB'}.<br>Löschen in „Gespeicherte Analysen“ entfernt nur die Engine-Daten; Statistik und Aufgaben bleiben hier erhalten.${Store.mode === 'ls' ? '<br>Hinweis: Dieser Browser speichert eingeschränkt (kein IndexedDB).' : ''}`;
+  el.innerHTML = `${n} ${n === 1 ? 'Partie' : 'Partien'} · ${all.length} Aufgaben · ${kb >= 1024 ? (kb / 1024).toFixed(1).replace('.', ',') + ' MB' : kb + ' KB'}${Store.mode === 'ls' ? '<br>Dieser Browser speichert nur eingeschränkt.' : ''}`;
   $('bWipe').style.display = n ? '' : 'none';
 }
 $('bWipe').onclick = async () => {
@@ -148,29 +148,29 @@ function renderSettings() {
     `<h4 class="seth">chess.com &amp; Lichess</h4><div class="acc"><input id="setCc" placeholder="chess.com-Name" value="${esc(S.ccUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="setLi" placeholder="Lichess-Name" value="${esc(S.liUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` +
     `<button class="iconbtn" id="setAccSave" style="width:100%;margin:6px 0 4px">Speichern &amp; Partien laden</button>` +
     `<h4 class="seth">Analyse</h4>` +
-    `<div class="set"><label>Analyse-Stärke<small>Schnell ≈ 0,25 s, Standard ≈ 0,6 s, Gründlich ≈ 1,5 s pro Stellung</small></label><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>` +
-    tog('autoAna', 'Neue Partien automatisch analysieren', 'Deine 20 neuesten Partien werden im Hintergrund analysiert, solange der Startbildschirm offen ist. Braucht etwas Akku.') +
-    rng('liveDepth', 'Tiefe für eigene Varianten', 10, 24, 'Nur wenn du selbst Züge auf dem Brett ausprobierst') +
+    `<div class="set"><label>Analyse-Stärke</label><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>` +
+    tog('autoAna', 'Neue Partien automatisch analysieren') +
+    rng('liveDepth', 'Tiefe für eigene Varianten', 10, 24) +
     rng('lines', 'Engine-Linien', 1, 3) +
-    tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung markierst du selbst, wo du Fehler vermutest – die App misst, wie gut du sie erkennst') +
+    tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung selbst Fehler markieren') +
     `<h4 class="seth">Aussehen</h4>` +
     `<div class="setblk"><label>Brett</label><div class="swgrid">${Object.entries(THEMES).map(([k, v]) => sw(k, v[0], v[1], v[2])).join('')}` +
       sw('custom', S.boardLight, S.boardDark, 'Eigene Farben') +
       `<button class="sw${S.theme === 'image' ? ' on' : ''}" data-theme="image"><span class="swb img"${img ? ` style="background-image:url('${img}')"` : ''}>${img ? '' : '<b>+</b>'}</span><span>Eigenes Bild</span></button></div>` +
       (S.theme === 'custom' ? `<div class="setrow"><label>Hell <input type="color" data-col="boardLight" value="${S.boardLight}"></label><label>Dunkel <input type="color" data-col="boardDark" value="${S.boardDark}"></label></div>` : '') +
-      (S.theme === 'image' ? `<div class="setrow"><label class="iconbtn">${img ? 'Anderes Bild wählen' : 'Bild wählen'}<input type="file" accept="image/*" data-boardimg hidden></label><small>Ein Foto oder Bild eines Bretts (wird quadratisch zugeschnitten)</small></div>` : '') +
+      (S.theme === 'image' ? `<div class="setrow"><label class="iconbtn">${img ? 'Anderes Bild wählen' : 'Bild wählen'}<input type="file" accept="image/*" data-boardimg hidden></label></div>` : '') +
     `<div class="hint" id="setHint"></div></div>` +
     (S.theme === 'image' ? '' : `<div class="set"><label>Muster</label><select data-sel="pattern">${Object.entries(PATTERNS).map(([k, v]) => `<option value="${k}" ${S.pattern === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`) +
     `<div class="setblk"><label>Figuren</label><div class="psgrid">${Object.keys(PIECE_SETS).map(setTile).join('')}</div>` +
-      (S.pieces === 'custom' ? `<div class="setrow"><label class="iconbtn">Bilder wählen<input type="file" accept="image/*,.svg" multiple data-piecefiles hidden></label><small>${nCustom}/12 geladen. Dateinamen wie wK, wQ … bP (oder „white-king“, „black-pawn“), SVG oder PNG.</small></div><div class="hint" id="pcHint"></div>` : '') +
+      (S.pieces === 'custom' ? `<div class="setrow"><label class="iconbtn">Bilder wählen<input type="file" accept="image/*,.svg" multiple data-piecefiles hidden></label><small>${nCustom} von 12 · Dateinamen wie wK, bP</small></div><div class="hint" id="pcHint"></div>` : '') +
     `</div>` +
     `<h4 class="seth">Ton</h4>` +
-    tog('sound', 'Ton', 'Zug- und Schlaggeräusche') +
-    `<div class="set"><label>Klang<small>Eingebaute Klänge sind selbst erzeugt</small></label><select data-sel="soundSet">${Object.entries(SOUND_SETS).map(([k, v]) => `<option value="${k}" ${S.soundSet === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` +
+    tog('sound', 'Ton') +
+    `<div class="set"><label>Klang</label><select data-sel="soundSet">${Object.entries(SOUND_SETS).map(([k, v]) => `<option value="${k}" ${S.soundSet === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` +
     (S.soundSet === 'custom' ? ['move', 'capture'].map(k => `<div class="set"><label>${k === 'move' ? 'Zug-Ton' : 'Schlag-Ton'}<small>${LS.get('sa_snd_' + k, null) ? '✓ geladen' : 'noch keine Datei'}</small></label><label class="iconbtn">Datei wählen<input type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a" data-sndfile="${k}" hidden></label></div>`).join('') : '') +
     `<div class="hint" id="sndHint"></div>` +
     `<h4 class="seth">Brett & Anzeige</h4>` +
-    tog('anim', 'Animationen', 'Figuren gleiten beim Durchklicken') +
+    tog('anim', 'Animationen') +
     tog('arrow', 'Pfeil für besten Zug') +
     tog('evalbar', 'Bewertungsleiste') +
     tog('badges', 'Bewertungssymbole auf dem Brett') +

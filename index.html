@@ -692,7 +692,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   </div>
   <div id="clkWho" class="clkpage" style="display:none">
     <h2><button class="iconbtn" data-clkback="clkSetup">‹</button><span>Wer spielt?</span><button class="iconbtn" data-clkclose>✕</button></h2>
-    <div class="hint" style="margin:0 0 10px">Wählt eure beiden Profile – die Farben lost die App aus. Nach der Partie tragt ihr das Ergebnis auf der Uhr ein.</div>
+    
     <div class="otblist" id="otbList"></div>
     <button class="otbnew" id="otbNew">+ Neues Profil erstellen</button>
     <button class="primary" id="otbGo" disabled>Farben auslosen</button>
@@ -702,7 +702,6 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
     <h2><button class="iconbtn" data-clkback="clkProfBack">‹</button><span id="otbEditTitle">Neues Profil</span><button class="iconbtn" data-clkclose>✕</button></h2>
     <label class="otbf">Name <input id="otbName" maxlength="24" autocomplete="off"></label>
     <div class="otbsec">Startwertung</div>
-    <div class="hint" style="margin:0 0 8px">Mit Online-Konto beginnt die Wertung bei der aktuellen Online-Wertung (am liebsten Schnellschach). Ohne Konto die Spielstärke schätzen – die Wertung pendelt sich in den ersten 10 Partien ein.</div>
     <div class="clknames"><label>chess.com-Name <input id="otbCc" autocomplete="off" autocapitalize="off"></label><label>Lichess-Name <input id="otbLi" autocomplete="off" autocapitalize="off"></label></div>
     <div class="hint" id="otbLook" style="margin:0"></div>
     <div id="otbEst"><div class="otbsec">Oder Spielstärke schätzen</div>
@@ -752,8 +751,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <h2>Einstellungen <button class="iconbtn" data-close>✕</button></h2>
   <div id="setList"></div>
   <div class="adv"><h4 class="seth">Daten</h4>
-    <div class="hint">Sichert Einstellungen, das Partie-Archiv mit Analysen und Trainingsaufgaben, Benutzernamen und Töne in einer Datei. Beim Wiederherstellen werden die aktuellen Daten durch die der Sicherung ersetzt.</div>
-    <div class="row bkrow"><button class="iconbtn" id="bBackup">Daten sichern</button><label class="iconbtn">Wiederherstellen<input type="file" id="restoreIn" accept=".json,application/json" hidden></label></div>
+        <div class="row bkrow"><button class="iconbtn" id="bBackup">Daten sichern</button><label class="iconbtn">Wiederherstellen<input type="file" id="restoreIn" accept=".json,application/json" hidden></label></div>
     <div class="hint" id="advMsg"></div>
     <div class="hint" id="archInfo"></div>
     <button class="iconbtn danger" id="bWipe" style="width:100%">Archiv endgültig löschen</button>
@@ -765,18 +763,17 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="accBox"></div>
 </div></div>
 
-<div class="modal" id="mAch"><div class="sheet"><h2>Erfolge <button class="iconbtn" data-close>✕</button></h2><div class="hint" style="margin-top:0">Trophäen für sauberes Spielen, Training und Fortschritt – auch rückwirkend aus deinen bisherigen Partien.</div><div id="achAll"></div></div></div>
+<div class="modal" id="mAch"><div class="sheet"><h2>Erfolge <button class="iconbtn" data-close>✕</button></h2><div id="achAll"></div></div></div>
 <div class="modal" id="mDrills"><div class="sheet">
   <h2>Alle Übungen <button class="iconbtn" data-close>✕</button></h2>
-  <div class="hint" style="margin-top:0">Kurze Übungen aus deinen eigenen Partien – jede trainiert eine andere Fähigkeit.</div>
-  <div id="drillAll"></div>
+    <div id="drillAll"></div>
 </div></div>
 <div class="modal" id="mOpp"><div class="sheet">
   <h2><span id="oppTitle"></span> <button class="iconbtn" data-close>✕</button></h2>
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="ad9832b3";window.SA_BUILT="16.12.2026 23:57";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="9c4320a3";window.SA_BUILT="17.12.2026 00:01";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -4136,7 +4133,7 @@ function openResult() {
 function confirmClock(msg) { return window.confirm(msg); }
 
 $('bHomeClock').onclick = () => Clock.open();
-if (!VOICE_CLOCK) $('bHomeClock').querySelector('small').textContent = 'Für Partien am echten Brett';
+if (!VOICE_CLOCK) $('bHomeClock').querySelector('small').remove();
 document.querySelectorAll('[data-clkclose]').forEach(b => { b.onclick = () => Clock.close(); });
 $('clkMode').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) Clock.setup(b.dataset.mode); });
 $('clkBack').onclick = () => clkPage('clkMode');
@@ -4292,7 +4289,7 @@ const Otb = {
       return `<div class="otbrow${i >= 0 ? ' on' : ''}" data-op="${p.id}"><span class="otbchk">${i >= 0 ? i + 1 : ''}</span>` +
         `<span class="otbn"><b>${esc(p.name)}</b><small>${x.n ? `${x.n} ${x.n === 1 ? 'Partie' : 'Partien'} · ${x.w}–${x.d}–${x.l}` : 'noch keine Partie'}${x.prov ? ' · vorläufig' : ''}</small></span>` +
         `<span class="otbelo">${otbR(x.r)}</span><button class="otbinfo" data-oinfo="${p.id}" aria-label="Profil">›</button></div>`;
-    }).join('') : '<div class="hint" style="margin:0 0 4px">Noch keine Profile. Leg für jeden Spieler einmal ein Profil an – danach reicht Antippen.</div>';
+    }).join('') : '<div class="hint" style="margin:0 0 4px">Noch keine Profile.</div>';
     const n = this.sel.length;
     $('otbGo').disabled = n < 2;
     $('otbGo').textContent = n < 2 ? (list.length < 2 ? 'Mindestens zwei Profile nötig' : `Noch ${2 - n} ${2 - n === 1 ? 'Spieler' : 'Spieler'} auswählen`) : 'Farben auslosen';
@@ -4496,7 +4493,7 @@ function renderArchiveInfo() {
   const n = gamesCache.length, raw = gamesCache.filter(g => g.ev).length;
   const all = buildTasks(true), open = buildTasks().length;
   let kb = 0; try { kb = Math.round(JSON.stringify(gamesCache).length / 1024); } catch (e) { /* ignore */ }
-  el.innerHTML = `<b>Partie-Archiv:</b> ${n} ${n === 1 ? 'Partie' : 'Partien'} (davon ${raw} mit vollständigen Engine-Daten), ${all.length} Trainingsaufgaben (${open} offen), ca. ${kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB'}.<br>Löschen in „Gespeicherte Analysen“ entfernt nur die Engine-Daten; Statistik und Aufgaben bleiben hier erhalten.${Store.mode === 'ls' ? '<br>Hinweis: Dieser Browser speichert eingeschränkt (kein IndexedDB).' : ''}`;
+  el.innerHTML = `${n} ${n === 1 ? 'Partie' : 'Partien'} · ${all.length} Aufgaben · ${kb >= 1024 ? (kb / 1024).toFixed(1).replace('.', ',') + ' MB' : kb + ' KB'}${Store.mode === 'ls' ? '<br>Dieser Browser speichert nur eingeschränkt.' : ''}`;
   $('bWipe').style.display = n ? '' : 'none';
 }
 $('bWipe').onclick = async () => {
@@ -4623,29 +4620,29 @@ function renderSettings() {
     `<h4 class="seth">chess.com &amp; Lichess</h4><div class="acc"><input id="setCc" placeholder="chess.com-Name" value="${esc(S.ccUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="setLi" placeholder="Lichess-Name" value="${esc(S.liUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` +
     `<button class="iconbtn" id="setAccSave" style="width:100%;margin:6px 0 4px">Speichern &amp; Partien laden</button>` +
     `<h4 class="seth">Analyse</h4>` +
-    `<div class="set"><label>Analyse-Stärke<small>Schnell ≈ 0,25 s, Standard ≈ 0,6 s, Gründlich ≈ 1,5 s pro Stellung</small></label><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>` +
-    tog('autoAna', 'Neue Partien automatisch analysieren', 'Deine 20 neuesten Partien werden im Hintergrund analysiert, solange der Startbildschirm offen ist. Braucht etwas Akku.') +
-    rng('liveDepth', 'Tiefe für eigene Varianten', 10, 24, 'Nur wenn du selbst Züge auf dem Brett ausprobierst') +
+    `<div class="set"><label>Analyse-Stärke</label><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>` +
+    tog('autoAna', 'Neue Partien automatisch analysieren') +
+    rng('liveDepth', 'Tiefe für eigene Varianten', 10, 24) +
     rng('lines', 'Engine-Linien', 1, 3) +
-    tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung markierst du selbst, wo du Fehler vermutest – die App misst, wie gut du sie erkennst') +
+    tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung selbst Fehler markieren') +
     `<h4 class="seth">Aussehen</h4>` +
     `<div class="setblk"><label>Brett</label><div class="swgrid">${Object.entries(THEMES).map(([k, v]) => sw(k, v[0], v[1], v[2])).join('')}` +
       sw('custom', S.boardLight, S.boardDark, 'Eigene Farben') +
       `<button class="sw${S.theme === 'image' ? ' on' : ''}" data-theme="image"><span class="swb img"${img ? ` style="background-image:url('${img}')"` : ''}>${img ? '' : '<b>+</b>'}</span><span>Eigenes Bild</span></button></div>` +
       (S.theme === 'custom' ? `<div class="setrow"><label>Hell <input type="color" data-col="boardLight" value="${S.boardLight}"></label><label>Dunkel <input type="color" data-col="boardDark" value="${S.boardDark}"></label></div>` : '') +
-      (S.theme === 'image' ? `<div class="setrow"><label class="iconbtn">${img ? 'Anderes Bild wählen' : 'Bild wählen'}<input type="file" accept="image/*" data-boardimg hidden></label><small>Ein Foto oder Bild eines Bretts (wird quadratisch zugeschnitten)</small></div>` : '') +
+      (S.theme === 'image' ? `<div class="setrow"><label class="iconbtn">${img ? 'Anderes Bild wählen' : 'Bild wählen'}<input type="file" accept="image/*" data-boardimg hidden></label></div>` : '') +
     `<div class="hint" id="setHint"></div></div>` +
     (S.theme === 'image' ? '' : `<div class="set"><label>Muster</label><select data-sel="pattern">${Object.entries(PATTERNS).map(([k, v]) => `<option value="${k}" ${S.pattern === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`) +
     `<div class="setblk"><label>Figuren</label><div class="psgrid">${Object.keys(PIECE_SETS).map(setTile).join('')}</div>` +
-      (S.pieces === 'custom' ? `<div class="setrow"><label class="iconbtn">Bilder wählen<input type="file" accept="image/*,.svg" multiple data-piecefiles hidden></label><small>${nCustom}/12 geladen. Dateinamen wie wK, wQ … bP (oder „white-king“, „black-pawn“), SVG oder PNG.</small></div><div class="hint" id="pcHint"></div>` : '') +
+      (S.pieces === 'custom' ? `<div class="setrow"><label class="iconbtn">Bilder wählen<input type="file" accept="image/*,.svg" multiple data-piecefiles hidden></label><small>${nCustom} von 12 · Dateinamen wie wK, bP</small></div><div class="hint" id="pcHint"></div>` : '') +
     `</div>` +
     `<h4 class="seth">Ton</h4>` +
-    tog('sound', 'Ton', 'Zug- und Schlaggeräusche') +
-    `<div class="set"><label>Klang<small>Eingebaute Klänge sind selbst erzeugt</small></label><select data-sel="soundSet">${Object.entries(SOUND_SETS).map(([k, v]) => `<option value="${k}" ${S.soundSet === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` +
+    tog('sound', 'Ton') +
+    `<div class="set"><label>Klang</label><select data-sel="soundSet">${Object.entries(SOUND_SETS).map(([k, v]) => `<option value="${k}" ${S.soundSet === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>` +
     (S.soundSet === 'custom' ? ['move', 'capture'].map(k => `<div class="set"><label>${k === 'move' ? 'Zug-Ton' : 'Schlag-Ton'}<small>${LS.get('sa_snd_' + k, null) ? '✓ geladen' : 'noch keine Datei'}</small></label><label class="iconbtn">Datei wählen<input type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a" data-sndfile="${k}" hidden></label></div>`).join('') : '') +
     `<div class="hint" id="sndHint"></div>` +
     `<h4 class="seth">Brett & Anzeige</h4>` +
-    tog('anim', 'Animationen', 'Figuren gleiten beim Durchklicken') +
+    tog('anim', 'Animationen') +
     tog('arrow', 'Pfeil für besten Zug') +
     tog('evalbar', 'Bewertungsleiste') +
     tog('badges', 'Bewertungssymbole auf dem Brett') +
@@ -4989,7 +4986,7 @@ const Sync = {
   formHtml(note) {
     return `<div class="synfields"><input id="syncMail" type="text" placeholder="Benutzername oder E-Mail" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="syncPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
       <div class="row synrow"><button class="iconbtn" id="syncIn">Anmelden</button><button class="iconbtn" id="syncNew">Konto erstellen</button></div>
-      <div class="hint" style="margin:6px 0 0">Neu hier: Namen und Passwort (mind. 6 Zeichen) ausdenken und „Konto erstellen“. Mit Benutzername gibt es kein Zurücksetzen – Passwort gut merken.</div>
+      <div class="hint" style="margin:6px 0 0">Passwort mind. 6 Zeichen. Ohne E-Mail lässt es sich nicht zurücksetzen.</div>
       <button class="synlink" id="syncReset">Passwort vergessen? (nur mit E-Mail)</button>${note}`;
   },
   // settings → „Konto“ (wish of the user 16.12.2026): not signed in = one row „Anmelden“ that opens the login window;
@@ -5756,7 +5753,7 @@ function renderInsights() {
   const all = insGames(INS_BEH_GAMES);
   let h = `<h2 class="institle">Dein Spiel</h2>`;
   if (all.length < INS_MIN_GAMES) {
-    el.innerHTML = h + `<div class="card"><div class="hint" style="margin:0">Noch ${INS_MIN_GAMES - all.length} analysierte ${INS_MIN_GAMES - all.length === 1 ? 'Partie' : 'Partien'} bis zur ersten Auswertung. Analysiere Partien aus „Zuletzt gespielt“.</div></div>`;
+    el.innerHTML = h + `<div class="card"><div class="hint" style="margin:0">Noch ${INS_MIN_GAMES - all.length} analysierte ${INS_MIN_GAMES - all.length === 1 ? 'Partie' : 'Partien'} bis zur ersten Auswertung.</div></div>`;
     return;
   }
   const d = insData(all);
@@ -5959,7 +5956,7 @@ function insPatterns(d) {
 function insStyle(d) {
   const sg = d.all.slice(0, INS_STYLE_GAMES);
   const st = Insights.styleStats(sg.map(r => r.gm), 15);
-  if (!st.enough) return card('Dein Spielstil', '', `<div class="hint" style="margin:0">Ab ${st.need} analysierten Partien vergleicht die App deinen Stil mit deinen Gegnern und mit Schachweltmeistern – noch ${st.need - st.games} Partien.</div>`);
+  if (!st.enough) return card('Dein Spielstil', '', `<div class="hint" style="margin:0">Noch ${st.need - st.games} analysierte Partien bis zum Stilvergleich.</div>`);
   const D = [['attack', 'Angriffslust'], ['sac', 'Opferbereitschaft'], ['simplify', 'Vereinfachen'], ['safety', 'Sicherheit']];
   const word = v => (v >= 1.2 ? 'deutlich mehr' : v >= 0.4 ? 'etwas mehr' : v <= -1.2 ? 'deutlich weniger' : v <= -0.4 ? 'etwas weniger' : 'wie deine Gegner');
   let h = `<div class="card shero"><div class="sub">Dein Stil erinnert an</div><div class="sname">${esc(st.player.name)}</div><div class="sub">${esc(st.player.era)}</div>
@@ -6051,11 +6048,10 @@ function renderTrainHome() {
   const chips = keys.length > 1 ? `<div class="chips trchips"><button class="chip${trainFocus === 'all' ? ' on' : ''}" data-tf="all">Alle ${tasks.length}</button>` +
     keys.map(c => `<button class="chip${trainFocus === c ? ' on' : ''}" data-tf="${c}">${esc(Insights.CAUSES[c].label)} ${groups[c]}${c === top ? ' <span class="tfmark">Schwerpunkt</span>' : ''}</button>`).join('') + `</div>` : '';
   const n = trainFocus === 'all' ? tasks.length : groups[trainFocus];
-  el.innerHTML = `<div class="cardhead"><h3>Training</h3></div><div class="trmain"><div class="trsec">Aus Fehlern lernen</div>
-    <div class="trexp">Spiele Stellungen aus deinen Partien nach, in denen du danebengegriffen hast – und finde diesmal den besten Zug.</div>` + (tasks.length
-    ? chips + `<div class="trrow"><div><b>${trainFocus === 'all' && openAll > n ? `${n} von ${openAll} offenen Aufgaben` : `${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`}</b>${trainFocus === 'all' ? ' aus deinen Fehlern' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}<div class="sub">${today ? `Heute ${today} gelöst · ` : ''}${solved} gelöst insgesamt</div></div><button class="primary" id="bTrain">Starten</button></div>`
-    : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Neue kommen mit deinen nächsten analysierten Partien.</div>`) +
-    `</div><div class="trsec trsec2">Übungen für dich</div><div class="trexp">Kurze Übungen zu dem, was dich in deinen letzten Partien am meisten Punkte kostet.</div>` +
+  el.innerHTML = `<div class="cardhead"><h3>Training</h3></div><div class="trmain"><div class="trsec">Aus Fehlern lernen</div>` + (tasks.length
+    ? chips + `<div class="trrow"><div><b>${trainFocus === 'all' && openAll > n ? `${n} von ${openAll} offenen Aufgaben` : `${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`}</b>${trainFocus === 'all' ? '' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}<div class="sub">${today ? `Heute ${today} gelöst · ` : ''}${solved} gelöst insgesamt</div></div><button class="primary" id="bTrain">Starten</button></div>`
+    : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}.</div>`) +
+    `</div><div class="trsec trsec2">Übungen für dich</div>` +
     drillRecHtml() + `<button class="trall" id="bAllDrills"><span>Alle Übungen</span><span class="clkarr">›</span></button>`;
 }
 let trainFocus = LS.get('sa_trainfocus', 'all');
@@ -7444,7 +7440,7 @@ function oppHtml(name, games) {
     ${tips.length ? `<div class="istyle">${tips.join('<br>')}</div>` : ''}
     <h4 class="seth">Seine Eröffnungen mit Weiß</h4>${openTable(true)}
     <h4 class="seth">Seine Eröffnungen mit Schwarz</h4>${openTable(false)}
-    <div class="hint">Prozent = seine erzielten Punkte. Daten öffentlich von ${games[0].src}.</div>`;
+    <div class="hint">Quelle: ${games[0].src}</div>`;
 }
 
 // Views (start screen / board / review), boot. Closes the app closure.

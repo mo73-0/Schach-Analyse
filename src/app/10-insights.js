@@ -196,7 +196,7 @@ function renderInsights() {
   const all = insGames(INS_BEH_GAMES);
   let h = `<h2 class="institle">Dein Spiel</h2>`;
   if (all.length < INS_MIN_GAMES) {
-    el.innerHTML = h + `<div class="card"><div class="hint" style="margin:0">Noch ${INS_MIN_GAMES - all.length} analysierte ${INS_MIN_GAMES - all.length === 1 ? 'Partie' : 'Partien'} bis zur ersten Auswertung. Analysiere Partien aus „Zuletzt gespielt“.</div></div>`;
+    el.innerHTML = h + `<div class="card"><div class="hint" style="margin:0">Noch ${INS_MIN_GAMES - all.length} analysierte ${INS_MIN_GAMES - all.length === 1 ? 'Partie' : 'Partien'} bis zur ersten Auswertung.</div></div>`;
     return;
   }
   const d = insData(all);
@@ -399,7 +399,7 @@ function insPatterns(d) {
 function insStyle(d) {
   const sg = d.all.slice(0, INS_STYLE_GAMES);
   const st = Insights.styleStats(sg.map(r => r.gm), 15);
-  if (!st.enough) return card('Dein Spielstil', '', `<div class="hint" style="margin:0">Ab ${st.need} analysierten Partien vergleicht die App deinen Stil mit deinen Gegnern und mit Schachweltmeistern – noch ${st.need - st.games} Partien.</div>`);
+  if (!st.enough) return card('Dein Spielstil', '', `<div class="hint" style="margin:0">Noch ${st.need - st.games} analysierte Partien bis zum Stilvergleich.</div>`);
   const D = [['attack', 'Angriffslust'], ['sac', 'Opferbereitschaft'], ['simplify', 'Vereinfachen'], ['safety', 'Sicherheit']];
   const word = v => (v >= 1.2 ? 'deutlich mehr' : v >= 0.4 ? 'etwas mehr' : v <= -1.2 ? 'deutlich weniger' : v <= -0.4 ? 'etwas weniger' : 'wie deine Gegner');
   let h = `<div class="card shero"><div class="sub">Dein Stil erinnert an</div><div class="sname">${esc(st.player.name)}</div><div class="sub">${esc(st.player.era)}</div>

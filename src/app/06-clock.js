@@ -319,7 +319,7 @@ function openResult() {
 function confirmClock(msg) { return window.confirm(msg); }
 
 $('bHomeClock').onclick = () => Clock.open();
-if (!VOICE_CLOCK) $('bHomeClock').querySelector('small').textContent = 'Für Partien am echten Brett';
+if (!VOICE_CLOCK) $('bHomeClock').querySelector('small').remove();
 document.querySelectorAll('[data-clkclose]').forEach(b => { b.onclick = () => Clock.close(); });
 $('clkMode').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) Clock.setup(b.dataset.mode); });
 $('clkBack').onclick = () => clkPage('clkMode');

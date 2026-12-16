@@ -72,8 +72,9 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 ## Wichtige Entscheidungen / Wünsche des Nutzers
 - **Grundregel Texte in der App (Wunsch des Nutzers 16.12.2026, gilt für alle künftigen Änderungen):** die App soll so intuitiv wie möglich sein
   (nicht „möglichst wenig Text“, sondern nichts Unnötiges). Nichts erklären, was offensichtlich ist, und keine Hintergründe aus unseren Gesprächen in die App schreiben
-  (z. B. kein „auf Handy und PC abgleichen“ unter „Anmelden“). Im Zweifel weglassen. Der Nutzer geht die bestehenden Texte noch selbst
-  durch und meldet, was raus soll.
+  (z. B. kein „auf Handy und PC abgleichen“ unter „Anmelden“). Im Zweifel weglassen. Erste Aufräumrunde 17.12.2026: Erklärsätze in Einstellungen (Daten, Analyse, Ton, Aussehen), Startkarte Training,
+  Fenster Erfolge/Alle Übungen, Uhr-Profile, Gegner-Profil, Anmeldung gekürzt bzw. entfernt; Archiv-Info nur „N Partien · N Aufgaben · Größe“.
+  Bewusst behalten: Übungs-Anleitungen (`sub`), Begründung der Übungsempfehlung, Hinweis „Schwarz tippt zuerst“, Konto-löschen-Hinweis.
 - Optik an chess.com angelehnt (grünes Brett, dunkles UI), aber keine chess.com-Assets.
 - Keine Emojis in der Oberfläche (wirkt „nach KI“); Symbole höchstens schlicht (✓ ✗ ‹ ›) oder eigene einfarbige SVG-Icons.
 - Analyse wird beim Import komplett vorab berechnet (Ladeanzeige), danach beim Durchklicken keine Berechnung.
