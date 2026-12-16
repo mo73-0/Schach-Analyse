@@ -70,8 +70,8 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   API nur lesend) – vom Nutzer am 12.12.2026 verworfen, nur als Info.
 
 ## Wichtige Entscheidungen / Wünsche des Nutzers
-- **Grundregel Texte in der App (Wunsch des Nutzers 16.12.2026, gilt für alle künftigen Änderungen):** so wenig Erklärtext wie möglich, die
-  App soll intuitiv sein. Nichts erklären, was offensichtlich ist, und keine Hintergründe aus unseren Gesprächen in die App schreiben
+- **Grundregel Texte in der App (Wunsch des Nutzers 16.12.2026, gilt für alle künftigen Änderungen):** die App soll so intuitiv wie möglich sein
+  (nicht „möglichst wenig Text“, sondern nichts Unnötiges). Nichts erklären, was offensichtlich ist, und keine Hintergründe aus unseren Gesprächen in die App schreiben
   (z. B. kein „auf Handy und PC abgleichen“ unter „Anmelden“). Im Zweifel weglassen. Der Nutzer geht die bestehenden Texte noch selbst
   durch und meldet, was raus soll.
 - Optik an chess.com angelehnt (grünes Brett, dunkles UI), aber keine chess.com-Assets.
@@ -296,7 +296,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Konfiguration `FB_CFG` ist öffentlich; Schutz über Firestore-Regeln: `match /users/{uid}/{document=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }`.
   **Einstellungen ganz oben „Konto“** (Umbau 16.12.2026, Wunsch: klassisch): nicht angemeldet = Zeile „Anmelden ›“ (`#syncOpen`) → öffnet
   das Anmeldefenster (`openLogin`, dort dann „Abbrechen“ statt „Ohne Konto weiter“; nach Anmelden/Abbrechen zurück in die Einstellungen,
-  `Sync.fromSettings`); angemeldet = Zeile mit Namen › (öffnet Fenster „Kontoeinstellungen“ `#mAccount`/`#accBox`, liegt über den Einstellungen,
+  `Sync.fromSettings`); angemeldet = Name „Mo“ (nur Anzeige), darunter Zeile „Kontoeinstellungen ›“ (öffnet Fenster „Kontoeinstellungen“ `#mAccount`/`#accBox`, liegt über den Einstellungen,
   Schließen schließt nur dieses Fenster – `closeAccount`, Capture-Listener) + „Abmelden“. Kontoeinstellungen (Wunsch 16.12.2026): „Jetzt abgleichen“ (darunter
   „Zuletzt abgeglichen …“), „Passwort ändern“ (aktuelles + neues, `reauth` + `updatePassword`), „Konto löschen“ (Passwort, löscht `users/{uid}/games` + `kv`
   und das Firebase-Konto; Gerätedaten bleiben). Angezeigter Name = `displayName` (so geschrieben wie bei Anmeldung/Erstellung eingegeben, z. B. „Mo“;

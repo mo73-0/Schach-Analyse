@@ -240,7 +240,7 @@ const Sync = {
     const m = syncMeta(), name = esc(syncName(this.user, st));
     const off = !this.user ? ' disabled' : '';
     // settings: name row (opens „Kontoeinstellungen“) + sign out (wish of the user 16.12.2026)
-    if (where !== 'account') return `<button class="synopen" id="syncAcc"><span><b>${name}</b></span><span class="clkarr">›</span></button>
+    if (where !== 'account') return `<div class="synname">${name}</div><button class="synopen" id="syncAcc"><span><b>Kontoeinstellungen</b></span><span class="clkarr">›</span></button>
       <button class="iconbtn synout" id="syncOut">Abmelden</button>${$('mAccount').classList.contains('open') ? '' : note}`;
     const state = this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Zuletzt abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen';
     if (this.mode === 'pw') return `<div class="synfields"><input id="syncOldPw" type="password" placeholder="Aktuelles Passwort" autocomplete="current-password"><input id="syncNewPw" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"></div>
