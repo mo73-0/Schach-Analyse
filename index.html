@@ -533,7 +533,7 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
 .synbtn{display:block;width:100%;text-align:left;background:var(--panel2);border:0;border-radius:12px;padding:13px 14px;color:#fff;margin-bottom:8px}.synbtn b{display:block;font-size:16px}.synbtn small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.synbtn.danger b{color:#e07a5f}.synbtn:disabled{opacity:.5}
 .synout{width:100%;margin-top:8px}.setbtn{width:100%;background:none;border:0;border-top:1px solid #3a3733;color:#fff;font:inherit;text-align:left;cursor:pointer}a.setbtn{text-decoration:none;color:#fff}.setval{margin-left:auto;color:var(--muted);font-size:14px;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}.setbtn .setval+.setarr{margin-left:2px}.setgap{height:14px}#setList .set select{min-width:96px}
 .settl{display:flex;align-items:center;gap:4px;min-width:0}.setback{background:none;border:0;color:#fff;font-size:30px;line-height:1;padding:0 8px 4px 0;cursor:pointer}
-.setin{width:52%;background:var(--panel2);border:1px solid #3a3733;border-radius:8px;color:#fff;padding:8px 10px;font:inherit;font-size:15px}
+.setin{width:42%;max-width:180px;background:var(--panel2);border:0;border-radius:6px;color:#fff;padding:7px 10px;font:inherit;font-size:14px}.set label{position:relative}.infob{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:7px;border-radius:50%;border:1.5px solid #8a8580;background:none;color:#bbb;font:700 11px/1 Georgia,serif;font-style:italic;vertical-align:2px;padding:0;cursor:pointer}.infopop{position:absolute;left:0;top:calc(100% + 8px);z-index:20;width:min(270px,70vw);background:#45413c;color:#eee;font-size:13px;font-weight:400;line-height:1.4;padding:9px 11px;border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.45)}.infopop::before{content:"";position:absolute;top:-6px;left:var(--ax,12px);border:6px solid transparent;border-top:0;border-bottom-color:#45413c}
 .setsub{margin:14px 0 0;font-size:12px;color:var(--muted);font-weight:600}.set small.accok{color:#81b64c}.set small.accbad{color:#e06c5a}
 .setprev{width:200px;margin:4px auto 12px;aspect-ratio:1;border-radius:4px;overflow:hidden;position:relative}.setprev .board{position:relative}
 .about{text-align:center;padding:6px 0 4px}.abname{font-size:22px;font-weight:800;color:#81b64c}.abver{color:var(--muted);font-size:13px;margin-top:4px}.abtxt{font-size:14px;color:#ccc;line-height:1.45;margin:6px 0 4px}
@@ -782,7 +782,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="95dca301";window.SA_BUILT="17.12.2026 02:02";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="2f107fa7";window.SA_BUILT="17.12.2026 02:11";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -4678,8 +4678,9 @@ const DEPTHS = { 12: '12', 15: '15', 18: '18', 21: '21', 24: '24' };
 const LINES = { 1: '1', 2: '2', 3: '3' };
 let accCheck = { cc: '', li: '' }; // result of the account name check: '' | 'ok' | 'bad' | 'wait'
 function renderSettings() {
-  const tog = (k, label, sub) => `<div class="set"><label>${label}${sub ? `<small>${sub}</small>` : ''}</label><button class="toggle ${S[k] ? 'on' : ''}" data-tog="${k}"></button></div>`;
-  const sel = (k, label, opts, sub, cur = S[k]) => `<div class="set"><label>${label}${sub ? `<small>${sub}</small>` : ''}</label><select data-sel="${k}">${Object.entries(opts).map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+  const info = sub => sub ? `<button class="infob" data-info="${esc(sub)}" aria-label="Info">i</button>` : '';
+  const tog = (k, label, sub) => `<div class="set"><label>${label}${info(sub)}</label><button class="toggle ${S[k] ? 'on' : ''}" data-tog="${k}"></button></div>`;
+  const sel = (k, label, opts, sub, cur = S[k]) => `<div class="set"><label>${label}${info(sub)}</label><select data-sel="${k}">${Object.entries(opts).map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
   const head = t => `<h5 class="setsub">${t}</h5>`;
   const sec = {};
   for (const [setPage] of SET_SECTIONS) {
@@ -4690,7 +4691,7 @@ function renderSettings() {
     h = `<div class="set"><label>chess.com${st('cc')}</label><input class="setin" id="setCc" placeholder="Benutzername" value="${esc(S.ccUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>` +
       `<div class="set"><label>Lichess${st('li')}</label><input class="setin" id="setLi" placeholder="Benutzername" value="${esc(S.liUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>`;
   } else if (setPage === 'ana') {
-    h = `<div class="set"><label>Analyse-Stärke<small>Je länger die Analyse rechnet, desto genauer wird sie</small></label><span class="selshow"><span>${STRENGTH[S.strength].label}</span><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label} · ${v.game} pro Partie</option>`).join('')}</select></span></div>` +
+    h = `<div class="set"><label>Analyse-Stärke${info('Je länger die Analyse rechnet, desto genauer wird sie.')}</label><span class="selshow"><span>${STRENGTH[S.strength].label}</span><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label} · ${v.game} pro Partie</option>`).join('')}</select></span></div>` +
       tog('autoAna', 'Neue Partien automatisch analysieren', 'Deine 20 neuesten Partien werden im Hintergrund analysiert, solange der Startbildschirm offen ist.') +
       head('Analysebrett', 1) +
       tog('arrow', 'Pfeil für besten Zug') +
@@ -4700,7 +4701,7 @@ function renderSettings() {
       sel('liveDepth', 'Tiefe für eigene Varianten', DEPTHS, '', [12, 15, 18, 21, 24].reduce((a, d) => Math.abs(d - S.liveDepth) < Math.abs(a - S.liveDepth) ? d : a, 18));
   } else if (setPage === 'train') {
     h = tog('trainIntro', 'Partiezüge vor der Aufgabe zeigen') +
-      tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung markierst du selbst, wo du Fehler vermutest');
+      tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung markierst du selbst, wo du Fehler vermutest.');
   } else if (setPage === 'board') {
     const PK = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
     const nCustom = PK.filter(k => customPieces[k]).length;
@@ -4790,6 +4791,10 @@ async function saveAccName(k, el) {
 }
 $('setList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('setin')) e.target.blur(); });
 $('setList').addEventListener('click', e => {
+  const ib = e.target.closest('.infob');
+  const old = $('setList').querySelector('.infopop');
+  if (old) { const same = ib && old.previousElementSibling === ib; old.remove(); if (same) return; }
+  if (ib) { e.preventDefault(); const pop = document.createElement('div'); pop.className = 'infopop'; pop.textContent = ib.dataset.info; ib.after(pop); pop.style.setProperty('--ax', Math.max(6, ib.offsetLeft + 3) + 'px'); return; }
   if (e.target.closest('#sndToggle')) { sndOpen = !sndOpen; renderSettings(); return; }
   const th = e.target.closest('[data-theme]');
   if (th) { S.theme = th.dataset.theme; saveSettings(); renderSettings(); renderAll(); return; }

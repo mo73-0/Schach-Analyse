@@ -142,8 +142,9 @@ const DEPTHS = { 12: '12', 15: '15', 18: '18', 21: '21', 24: '24' };
 const LINES = { 1: '1', 2: '2', 3: '3' };
 let accCheck = { cc: '', li: '' }; // result of the account name check: '' | 'ok' | 'bad' | 'wait'
 function renderSettings() {
-  const tog = (k, label, sub) => `<div class="set"><label>${label}${sub ? `<small>${sub}</small>` : ''}</label><button class="toggle ${S[k] ? 'on' : ''}" data-tog="${k}"></button></div>`;
-  const sel = (k, label, opts, sub, cur = S[k]) => `<div class="set"><label>${label}${sub ? `<small>${sub}</small>` : ''}</label><select data-sel="${k}">${Object.entries(opts).map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+  const info = sub => sub ? `<button class="infob" data-info="${esc(sub)}" aria-label="Info">i</button>` : '';
+  const tog = (k, label, sub) => `<div class="set"><label>${label}${info(sub)}</label><button class="toggle ${S[k] ? 'on' : ''}" data-tog="${k}"></button></div>`;
+  const sel = (k, label, opts, sub, cur = S[k]) => `<div class="set"><label>${label}${info(sub)}</label><select data-sel="${k}">${Object.entries(opts).map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
   const head = t => `<h5 class="setsub">${t}</h5>`;
   const sec = {};
   for (const [setPage] of SET_SECTIONS) {
@@ -154,7 +155,7 @@ function renderSettings() {
     h = `<div class="set"><label>chess.com${st('cc')}</label><input class="setin" id="setCc" placeholder="Benutzername" value="${esc(S.ccUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>` +
       `<div class="set"><label>Lichess${st('li')}</label><input class="setin" id="setLi" placeholder="Benutzername" value="${esc(S.liUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>`;
   } else if (setPage === 'ana') {
-    h = `<div class="set"><label>Analyse-Stärke<small>Je länger die Analyse rechnet, desto genauer wird sie</small></label><span class="selshow"><span>${STRENGTH[S.strength].label}</span><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label} · ${v.game} pro Partie</option>`).join('')}</select></span></div>` +
+    h = `<div class="set"><label>Analyse-Stärke${info('Je länger die Analyse rechnet, desto genauer wird sie.')}</label><span class="selshow"><span>${STRENGTH[S.strength].label}</span><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label} · ${v.game} pro Partie</option>`).join('')}</select></span></div>` +
       tog('autoAna', 'Neue Partien automatisch analysieren', 'Deine 20 neuesten Partien werden im Hintergrund analysiert, solange der Startbildschirm offen ist.') +
       head('Analysebrett', 1) +
       tog('arrow', 'Pfeil für besten Zug') +
@@ -164,7 +165,7 @@ function renderSettings() {
       sel('liveDepth', 'Tiefe für eigene Varianten', DEPTHS, '', [12, 15, 18, 21, 24].reduce((a, d) => Math.abs(d - S.liveDepth) < Math.abs(a - S.liveDepth) ? d : a, 18));
   } else if (setPage === 'train') {
     h = tog('trainIntro', 'Partiezüge vor der Aufgabe zeigen') +
-      tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung markierst du selbst, wo du Fehler vermutest');
+      tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung markierst du selbst, wo du Fehler vermutest.');
   } else if (setPage === 'board') {
     const PK = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
     const nCustom = PK.filter(k => customPieces[k]).length;
@@ -254,6 +255,10 @@ async function saveAccName(k, el) {
 }
 $('setList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('setin')) e.target.blur(); });
 $('setList').addEventListener('click', e => {
+  const ib = e.target.closest('.infob');
+  const old = $('setList').querySelector('.infopop');
+  if (old) { const same = ib && old.previousElementSibling === ib; old.remove(); if (same) return; }
+  if (ib) { e.preventDefault(); const pop = document.createElement('div'); pop.className = 'infopop'; pop.textContent = ib.dataset.info; ib.after(pop); pop.style.setProperty('--ax', Math.max(6, ib.offsetLeft + 3) + 'px'); return; }
   if (e.target.closest('#sndToggle')) { sndOpen = !sndOpen; renderSettings(); return; }
   const th = e.target.closest('[data-theme]');
   if (th) { S.theme = th.dataset.theme; saveSettings(); renderSettings(); renderAll(); return; }

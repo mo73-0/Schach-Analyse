@@ -91,6 +91,8 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   „Archiv endgültig löschen“, Versionszeile). Notation: App erzeugt überall englische SAN; `applyNotation` (01-core) schreibt angezeigte Texte per
   MutationObserver um (`notFromEn`/`notToEn`; Inputs/Textareas/Options ausgenommen; Figurensymbole ♔–♘ + U+FE0E).
   Vom Nutzer verworfen: Tipps-Schalter, Bildschirm-anlassen-Schalter, PGN-Export (vorerst), Unterseiten, „Über Zugzwang“.
+  Test 17.12.2026 (Nutzer prüft noch, ggf. zurückbauen): Untertitel der Einstellungen ersetzt durch Info-Knopf „i“ (`.infob`, `data-info`) → Sprechblase
+  `.infopop` unter dem Text (Tipp woanders schließt sie); Kontofelder `.setin` kleiner (42 %, max. 180 px, 14 px).
 - Optik an chess.com angelehnt (grünes Brett, dunkles UI), aber keine chess.com-Assets.
 - Keine Emojis in der Oberfläche (wirkt „nach KI“); Symbole höchstens schlicht (✓ ✗ ‹ ›) oder eigene einfarbige SVG-Icons.
 - Analyse wird beim Import komplett vorab berechnet (Ladeanzeige), danach beim Durchklicken keine Berechnung.
