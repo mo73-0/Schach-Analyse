@@ -110,7 +110,7 @@ $('viewCrit').addEventListener('click', e => {
   if (e.target.closest('#critBack')) showView('home');
 });
 function startTraining(filter) {
-  trainTimed = false; trainFriend = null;
+  trainTimed = false;
   trainTasks = buildTasks();
   if (filter) trainTasks = trainTasks.filter(filter);
   if (!trainTasks.length) return;
@@ -258,13 +258,13 @@ function renderTrainCard0() {
     // best move only when it was not the player's own solution (solution shown, or a different equally good move)
     const alt = ok && /genauso gut/.test(trainSt.msg);
     const best = `${taskLine(t).length > 1 ? 'Beste Fortsetzung' : 'Bester Zug'}: ${solutionHtml(t)}`;
-    const sub = !ok ? `${best}${trainFriend ? '' : ' · bleibt in deiner Liste'}` : alt ? `${esc(trainSt.msg.replace(/^Richtig!\s*/, ''))} ${best}` : esc(trainSt.msg.replace(/^Richtig!\s*/, '').replace(/^\S+ ist der beste Zug\.\s*/, '') || 'Gut gemacht.');
+    const sub = !ok ? `${best} · bleibt in deiner Liste` : alt ? `${esc(trainSt.msg.replace(/^Richtig!\s*/, ''))} ${best}` : esc(trainSt.msg.replace(/^Richtig!\s*/, '').replace(/^\S+ ist der beste Zug\.\s*/, '') || 'Gut gemacht.');
     el.innerHTML = `<div class="tsolved"><div class="tsico">${ok ? '✓' : '!'}</div><div><div class="tst">${ok ? 'Aufgabe gelöst!' : 'Mit Lösungshilfe geschafft'}</div><div class="tss">${sub}</div></div></div>
       ${t.why ? `<div class="fbwhy">${esc(t.why)}</div>` : ''}
       <div class="row"><button class="primary" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
     return;
   }
-  el.innerHTML = `<div class="meta"><span>${trainTimed ? 'Unter Zeitdruck · ' : ''}${trainFriend ? `Aufgabe von ${esc(trainFriend.fromName)}` : `Aufgabe ${trainIdx + 1} von ${trainTasks.length}${trainTimed ? '' : ` · gegen ${esc(opp || '?')}`}`}</span>${trainTimed ? `<span id="trTimer" class="trtimer">${timedLeft()} s</span>` : `<span>${t.gt ? timeAgo(t.gt) : ''}</span>`}</div>
+  el.innerHTML = `<div class="meta"><span>${trainTimed ? 'Unter Zeitdruck · ' : ''}Aufgabe ${trainIdx + 1} von ${trainTasks.length}${trainTimed ? '' : ` · gegen ${esc(opp || '?')}`}</span>${trainTimed ? `<span id="trTimer" class="trtimer">${timedLeft()} s</span>` : `<span>${t.gt ? timeAgo(t.gt) : ''}</span>`}</div>
     <div class="ttask"><span class="ttxt">${nOwn > 1 ? `Beste Fortsetzung für ${side}` : `Finde den besten Zug für ${side}`}</span>${nOwn > 1 ? `<span class="tsteps">Zug ${Math.min(Math.floor(trainSt.step / 2) + 1, nOwn)} von ${nOwn}</span>` : ''}</div>
     <div class="tinfo">${trainSt.msg ? status : `<div class="tplayed" data-replay="1">Gespielt: <b>${esc(t.played)}</b>${badge(t.type)}<span>${esc(info.label)}</span><span class="treplay">nochmal zeigen</span></div>${t.bad ? `<div class="tbad">${esc(t.bad)}</div>` : ''}${status}`}</div>
     <div class="row">${trainSt.done ? '' : `${t.mo && !trainSt.tip ? '<button class="iconbtn" id="bTrTip">Tipp</button>' : ''}<button class="iconbtn" id="bTrHint">Lösung zeigen</button>`}<button class="${trainSt.done ? 'primary' : 'iconbtn'}" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
@@ -274,7 +274,7 @@ $('trainCard').onclick = e => {
   if (e.target.closest('#bTrNext')) {
     if (trainTimed && trainSt.done && !trainSt.shown) trainTimed.ok++;
     if (trainIdx + 1 < trainTasks.length) openTask(trainIdx + 1);
-    else { if (trainTimed) drillSave('timed', trainTimed.ok, trainTimed.n); trainTimed = false; const fromFriend = !!trainFriend; trainFriend = null; showView('home'); if (fromFriend) Friends.open(); }
+    else { if (trainTimed) drillSave('timed', trainTimed.ok, trainTimed.n); trainTimed = false; showView('home'); }
     return;
   }
   if (e.target.closest('#bTrTip')) { trainSt.tip = true; renderTrainCard(); return; }
@@ -332,8 +332,7 @@ function trainerMove(m) {
     if (finished) {
       trainSt.done = true;
       trainSt.msg = line.length > 1 && !isAlt ? `Richtig! ${mates ? 'Schachmatt.' : 'Alle Züge gefunden.'}` : `Richtig! ${san} ${isAlt ? 'ist genauso gut' : 'ist der beste Zug'}.`;
-      if (trainFriend) Friends.report(trainFriend, !trainSt.shown, trainSt.tries + 1);
-      else if (!trainSt.shown && !trainTimed) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
+      if (!trainSt.shown && !trainTimed) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
       renderBoardAndInfo(); renderTrainCard(); flashSolved();
       // single-move tasks: show the opponent's answer afterwards
       const reply = line.length === 1 && !isAlt && !mates && t.pv[1];
@@ -368,8 +367,7 @@ function trainerMove(m) {
       if (res.ok) {
         trainSt.done = true; trainSt.step = line.length;
         trainSt.msg = `Richtig! ${san} ist genauso gut.`;
-        if (trainFriend) Friends.report(trainFriend, !trainSt.shown, trainSt.tries + 1);
-        else if (!trainTimed) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
+        if (!trainTimed) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
         renderBoardAndInfo(); renderTrainCard(); flashSolved(); continueFromTask();
       } else wrongTrainMove(t, san, mv, true, null, res.line);
     });

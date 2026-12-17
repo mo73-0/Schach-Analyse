@@ -336,19 +336,16 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   beim Anmelden, täglich und per Knopf; sonst beim Start/Zurückkehren nur Neues. Buchhaltung `sa_sync`/`sa_syncmeta` (nicht in Sicherung, beim
   Wiederherstellen behalten). „Archiv endgültig löschen“ löscht angemeldet auch Partien + Trainingsfortschritt im Konto. Getestet mit nachgebautem
   Firebase (`/tmp/sync/*.js`, außerhalb des Repos): zwei Geräte, Zusammenführen, automatisches Hochladen.
-- **Freunde** (seit 17.12.2026, Wunsch des Nutzers, `app/07c-friends.js`, nur mit Konto): Startkarte `#frCard` (nach Erfolge, nur angemeldet; „N Freunde · 1 Anfrage · 1 Aufgabe“)
-  → Fenster `#mFriends` (`Friends.open`/`render`): Freund per Zugzwang-Name hinzufügen (`names/{klein}` → uid), Anfragen annehmen/ablehnen, „Neu“ (Aufgaben
-  von Freunden „Lösen“, Rückmeldungen „Kai hat deine Aufgabe gelöst“ ✕), Freundesliste, gesendete Anfragen. Tipp auf Freund → **Profilkarte** zum Vergleichen
+- **Freunde** (seit 17.12.2026, Wunsch des Nutzers, `app/07c-friends.js`, nur mit Konto): Startkarte `#frCard` (nach Erfolge, nur angemeldet; „N Freunde · 1 Anfrage“)
+  → Fenster `#mFriends` (`Friends.open`/`render`): Freund per Zugzwang-Name hinzufügen (`names/{klein}` → uid), Anfragen annehmen/ablehnen, Freundesliste, gesendete Anfragen (✕ zieht zurück). Tipp auf Freund → **Profilkarte** zum Vergleichen
   (Du | Freund: chess.com/Lichess Bullet/Blitz/Schnell live über die APIs mit den Namen aus dem Profil, Trophäen, Genauigkeit letzte 30, analysierte Partien,
-  „Stil wie“, Bilanz am Brett; besserer Wert grün) + „Aufgabe schicken“ (kleine Nebenfunktion, Wunsch: nicht groß darstellen – schickt die zuletzt selbst
-  gelöste, noch nicht an ihn geschickte eigene Aufgabe; gesendete in `sa_syncfrsent`) + „Entfernen“. Fremde Aufgabe läuft im normalen Trainer (`trainFriend`,
-  Kopf „Aufgabe von Kai“, zählt nicht in `sa_train`), Ergebnis geht als `res` zurück (`Friends.report`). **Uhr-Profile verknüpfen:** Profil-Formular „Konto in Zugzwang“
+  „Stil wie“, Bilanz am Brett; besserer Wert grün) + „Entfernen“. („Aufgabe schicken“ war am 17.12.2026 kurz drin, vom Nutzer wieder entfernt.) **Uhr-Profile verknüpfen:** Profil-Formular „Konto in Zugzwang“
   (`#otbFr`: Keins / Ich / Freunde → `p.fr` = uid); eingetragene Partie mit verknüpftem Freund geht an ihn (`sendOtb`), seine App übernimmt sie beim nächsten
   Laden automatisch (`importOtb`: Profile per `fr`, sonst per Name, sonst neu angelegt; gleiche Partie-id, Löschmarken beachtet) – beide sehen Partie und Bilanz
   (Wertungen rechnet jede App selbst aus ihren Startwerten). Vom Nutzer verworfen: Wochenwettbewerb/Rangliste; „Partien gegeneinander“ erklärt, noch offen.
   Firestore: `profiles/{uid}` (öffentliche Karte: name, n, av, cc, li, ach, acc, games, style, t – `Friends.publish` nach jedem Abgleich, nur bei Änderung, Merker
-  `sa_syncpub`), `names/{name}` {uid}, `links/{uid}` {to, no} (Freund = beide haben sich in `to`), `inbox/{uid}/items/{id}` (task/res/otb). Konto löschen entfernt
-  alles davon (`Friends.wipe`). **Firestore-Regeln** (vom Nutzer in der Firebase-Konsole zu veröffentlichen):
+  `sa_syncpub`), `names/{name}` {uid}, `links/{uid}` {to, no} (Freund = beide haben sich in `to`), `inbox/{uid}/items/{id}` (nur otb). Konto löschen entfernt
+  alles davon (`Friends.wipe`). **Firestore-Regeln** (vom Nutzer am 17.12.2026 in der Firebase-Konsole veröffentlicht):
   `profiles/{uid}`: read wenn angemeldet, write nur eigene · `names/{n}`: read wenn angemeldet, create wenn `request.resource.data.uid == auth.uid`, update/delete nur eigene ·
   `links/{uid}`: read wenn angemeldet, write nur eigene · `inbox/{uid}/items/{id}`: read/delete nur Besitzer, create nur wenn `data.from == auth.uid` und der Empfänger den
   Absender in `links/{uid}.to` hat. Getestet mit erweitertem Nachbau (`/tmp/sync/fs.js` getDoc/setDoc/deleteDoc/array-contains, Test `/tmp/sync/tfr.py`).

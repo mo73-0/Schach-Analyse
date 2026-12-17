@@ -1,12 +1,10 @@
-// Friends (17.12.2026, wish of the user): add friends by their Zugzwang name, compare profile cards, send a task from your own
-// games now and then (small extra, not a big feature), and link clock profiles to friends so a game at the board appears
-// for both. Part of the app closure (runs after 07b-sync.js). Needs a signed-in account (Sync.user).
+// Friends (17.12.2026, wish of the user): add friends by their Zugzwang name, compare profile cards, and link clock profiles
+// to friends so a game at the board appears for both. Part of the app closure (runs after 07b-sync.js). Needs a signed-in account (Sync.user).
 // Firestore (besides the private users/{uid}/…):
 //   profiles/{uid}       public card: name, avatar, chess.com/Lichess names, trophies, accuracy, games, style – any signed-in user may read
 //   names/{lowercase}    { uid } – find a friend by name
 //   links/{uid}          { to: [uids I added], no: [uids whose request I declined] } – friends = both added each other
-//   inbox/{uid}/items/x  { type: 'task' | 'res' | 'otb', from, fromName, … } – only people the owner added may write here
-let trainFriend = null; // inbox item of a friend's task being solved in the trainer (see 11-training.js)
+//   inbox/{uid}/items/x  { type: 'otb', from, fromName, … } – only people the owner added may write here
 const frAv = (src, name, px) => {
   const st = `width:${px}px;height:${px}px;font-size:${Math.round(px * 0.44)}px`;
   return src ? `<img class="avatar" src="${src}" style="${st}" alt="">` : `<span class="avatar" style="${st}">${esc((String(name || '?').trim()[0] || '?').toUpperCase())}</span>`;
@@ -43,7 +41,7 @@ function frRatings(src, user) {
 }
 
 const Friends = {
-  to: [], no: [], friends: [], incoming: [], sent: [], inbox: [], profs: {}, loaded: false, busy: false, view: null, err: '', msg: '', lastRefresh: 0,
+  to: [], no: [], friends: [], incoming: [], sent: [], profs: {}, loaded: false, busy: false, view: null, err: '', msg: '', lastRefresh: 0,
   get on() { return !!(Sync.user && Sync.db); },
   get me() { return Sync.user ? Sync.user.uid : null; },
   myName() { return syncName(Sync.user, LS.get('sa_sync', null)); },
@@ -78,9 +76,8 @@ const Friends = {
       const need = [...new Set([...this.to, ...this.incoming])];
       await Promise.all(need.map(async u => { try { const d = await f.getDoc(this.ref('profiles', u)); this.profs[u] = d.exists() ? d.data() : { name: '?' }; } catch (e) { this.profs[u] = this.profs[u] || { name: '?' }; } }));
       const items = []; (await f.getDocs(f.collection(Sync.db, 'inbox', uid, 'items'))).forEach(d => items.push(Object.assign({ id: d.id }, d.data())));
-      // games at the board are taken over right away; tasks and results wait in the list
+      // games at the board are taken over right away
       for (const it of items.filter(x => x.type === 'otb')) { try { this.importOtb(it); await f.deleteDoc(this.ref('inbox', uid, 'items', it.id)); } catch (e) { console.warn('otb import', e); } }
-      this.inbox = items.filter(x => x.type !== 'otb' && this.friends.includes(x.from)).sort((a, b) => (b.sent || 0) - (a.sent || 0));
       this.loaded = true; this.lastRefresh = Date.now();
     } catch (e) { console.warn('friends', e); this.err = syncErrText(e); }
     this.busy = false;
@@ -115,42 +112,6 @@ const Friends = {
   async send(uid, item) {
     const id = frId();
     await Sync.fb.setDoc(this.ref('inbox', uid, 'items', id), Object.assign({ from: this.me, fromName: this.myName(), sent: Date.now() }, item));
-  },
-  // ---------- tasks ----------
-  async sendTask(uid) {
-    this.err = ''; this.msg = '';
-    const prog = trainProg(), sentTo = LS.get('sa_syncfrsent', {}), done = sentTo[uid] || [];
-    const all = buildTasks(true), solved = all.filter(t => prog[t.id] && prog[t.id].ok).sort((a, b) => prog[b.id].at - prog[a.id].at);
-    const t = solved.find(x => !done.includes(x.id)) || all.find(x => !done.includes(x.id));
-    if (!t) { this.err = 'Keine Aufgabe zum Schicken – analysiere zuerst ein paar eigene Partien.'; this.render(); return; }
-    try {
-      const task = JSON.parse(JSON.stringify(t)); delete task.gt;
-      await this.send(uid, { type: 'task', t: task });
-      done.push(t.id); sentTo[uid] = done.slice(-200);
-      try { localStorage.setItem('sa_syncfrsent', JSON.stringify(sentTo)); } catch (e) { /* ignore */ }
-      this.msg = 'Aufgabe geschickt.';
-    } catch (e) { this.err = syncErrText(e); }
-    this.render();
-  },
-  solve(itemId) {
-    const it = this.inbox.find(x => x.id === itemId); if (!it || !it.t) return;
-    trainTimed = false;
-    trainFriend = it;
-    trainTasks = [Object.assign({}, it.t, { id: 'fr:' + it.id, gt: it.sent, fromName: it.fromName })];
-    openTask(0);
-  },
-  // called by the trainer when a friend's task is finished (ok = without the solution)
-  async report(it, ok, tries) {
-    if (!it || it.reported) return; it.reported = true;
-    this.inbox = this.inbox.filter(x => x.id !== it.id); this.renderCard();
-    try {
-      await Sync.fb.deleteDoc(this.ref('inbox', this.me, 'items', it.id));
-      await this.send(it.from, { type: 'res', ok, tries });
-    } catch (e) { console.warn('report', e); }
-  },
-  async dismiss(itemId) {
-    this.inbox = this.inbox.filter(x => x.id !== itemId); this.render(); this.renderCard();
-    try { await Sync.fb.deleteDoc(this.ref('inbox', this.me, 'items', itemId)); } catch (e) { /* ignore */ }
   },
   // ---------- clock games at the board ----------
   // after a game was entered: send it to every friend linked to one of the two profiles
@@ -195,14 +156,14 @@ const Friends = {
     localStorage.removeItem('sa_syncpub');
     this.reset();
   },
-  reset() { this.to = []; this.no = []; this.friends = []; this.incoming = []; this.sent = []; this.inbox = []; this.profs = {}; this.loaded = false; this.view = null; this.renderCard(); },
+  reset() { this.to = []; this.no = []; this.friends = []; this.incoming = []; this.sent = []; this.profs = {}; this.loaded = false; this.view = null; this.renderCard(); },
   // ---------- start screen card ----------
   renderCard() {
     const el = $('frCard'); if (!el) return;
     if (!LS.get('sa_sync', null)) { el.style.display = 'none'; return; }
     el.style.display = '';
-    const n = this.friends.length, tasks = this.inbox.filter(x => x.type === 'task').length, req = this.incoming.length;
-    const extra = [req ? `${req} ${req === 1 ? 'Anfrage' : 'Anfragen'}` : '', tasks ? `${tasks} ${tasks === 1 ? 'Aufgabe' : 'Aufgaben'}` : ''].filter(Boolean).join(' · ');
+    const n = this.friends.length, req = this.incoming.length;
+    const extra = req ? `${req} ${req === 1 ? 'Anfrage' : 'Anfragen'}` : '';
     el.innerHTML = `<span class="clkico"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.2c2.9.3 5 2.3 5 5.3"/></svg></span>` +
       `<span><b>Freunde</b><small>${!this.loaded ? '…' : n ? `${n} ${n === 1 ? 'Freund' : 'Freunde'}` : 'Noch keine Freunde'}${extra ? ` · <span class="frnew">${extra}</span>` : ''}</small></span><span class="clkarr">›</span>`;
   },
@@ -222,9 +183,6 @@ const Friends = {
     const row = (u, right, sub) => `<div class="frrow" ${right ? '' : `data-fprof="${u}"`}>${frAv((this.profs[u] || {}).av, (this.profs[u] || {}).name, 40)}<span class="frn"><b>${name(u)}</b>${sub ? `<small>${sub}</small>` : ''}</span>${right || '<span class="setarr">›</span>'}</div>`;
     let h = `<div class="fradd"><input id="frName" placeholder="Name deines Freundes" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="iconbtn" id="frAdd">Hinzufügen</button></div>${note}`;
     if (this.incoming.length) h += `<h4 class="seth">Anfragen</h4>` + this.incoming.map(u => row(u, `<button class="iconbtn primary frbtn" data-facc="${u}">Annehmen</button><button class="iconbtn frbtn" data-fdec="${u}">Ablehnen</button>`)).join('');
-    if (this.inbox.length) h += `<h4 class="seth">Neu</h4>` + this.inbox.map(it => it.type === 'task'
-      ? `<div class="frrow">${frAv((this.profs[it.from] || {}).av, it.fromName, 40)}<span class="frn"><b>Aufgabe von ${esc(it.fromName)}</b><small>${timeAgo(it.sent)}</small></span><button class="iconbtn primary frbtn" data-fsolve="${it.id}">Lösen</button></div>`
-      : `<div class="frrow">${frAv((this.profs[it.from] || {}).av, it.fromName, 40)}<span class="frn"><b>${esc(it.fromName)} hat deine Aufgabe ${it.ok ? 'gelöst' : 'mit Lösungshilfe geschafft'}</b><small>${it.ok ? (it.tries === 1 ? 'im ersten Versuch' : `im ${it.tries}. Versuch`) + ' · ' : ''}${timeAgo(it.sent)}</small></span><button class="otbdel" data-fdis="${it.id}" aria-label="Ausblenden">✕</button></div>`).join('');
     h += `<h4 class="seth">Deine Freunde</h4>`;
     h += this.friends.length ? this.friends.map(u => row(u, '', '')).join('') : `<div class="hint">${this.loaded ? 'Noch keine Freunde.' : 'Wird geladen …'}</div>`;
     if (this.sent.length) h += this.sent.map(u => row(u, `<button class="otbdel" data-fwd="${u}" aria-label="Anfrage zurückziehen">✕</button>`, 'Anfrage gesendet')).join('');
@@ -248,7 +206,7 @@ const Friends = {
       line('Analysierte Partien', mine.games, p.games) +
       line('Stil wie', mine.style || null, p.style || null) + `</div>`;
     if (rec) h += `<div class="frgroup"><div class="frgh">Am Brett gegeneinander</div><div class="frrec">${otbRec(rec)}</div></div>`;
-    h += `${note}<div class="frbtns"><button class="primary" id="frSend" data-fsend="${uid}">Aufgabe schicken</button><button class="iconbtn danger" data-frem="${uid}">Entfernen</button></div>`;
+    h += `${note}<div class="frbtns"><button class="iconbtn danger" data-frem="${uid}">Entfernen</button></div>`;
     box.innerHTML = h;
     // online ratings load afterwards
     const labels = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Schnellschach' };
@@ -272,9 +230,6 @@ $('frBox').addEventListener('click', e => {
   if ((b = q('[data-facc]'))) { Friends.accept(b.dataset.facc); return; }
   if ((b = q('[data-fdec]'))) { Friends.decline(b.dataset.fdec); return; }
   if ((b = q('[data-fwd]'))) { const u = b.dataset.fwd; Friends.setLinks(Friends.to.filter(x => x !== u), Friends.no).then(() => Friends.refresh()).catch(err => { Friends.err = syncErrText(err); Friends.render(); }); return; }
-  if ((b = q('[data-fsolve]'))) { Friends.solve(b.dataset.fsolve); return; }
-  if ((b = q('[data-fdis]'))) { Friends.dismiss(b.dataset.fdis); return; }
-  if ((b = q('[data-fsend]'))) { Friends.sendTask(b.dataset.fsend); return; }
   if ((b = q('[data-frem]'))) { Friends.remove(b.dataset.frem); return; }
   if ((b = q('[data-fprof]'))) { Friends.view = b.dataset.fprof; Friends.err = ''; Friends.msg = ''; Friends.render(); $('mFriends').querySelector('.sheet').scrollTop = 0; }
 });
