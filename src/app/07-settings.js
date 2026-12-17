@@ -149,7 +149,7 @@ function renderSettings() {
     `<h4 class="seth">chess.com &amp; Lichess</h4><div class="acc"><input id="setCc" placeholder="chess.com-Name" value="${esc(S.ccUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="setLi" placeholder="Lichess-Name" value="${esc(S.liUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` +
     `<button class="iconbtn" id="setAccSave" style="width:100%;margin:6px 0 4px">Speichern &amp; Partien laden</button>` +
     `<h4 class="seth">Analyse</h4>` +
-    `<div class="set"><label>Analyse-Stärke<small>Rechenzeit pro Stellung – mehr Zeit, genauere Analyse</small></label><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label} (${String(v.ms / 1000).replace('.', ',')} s)</option>`).join('')}</select></div>` +
+    `<div class="set"><label>Analyse-Stärke<small>Mehr Rechenzeit, genauere Analyse · Dauer je Partie</small></label><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label} · ${v.game}</option>`).join('')}</select></div>` +
     tog('autoAna', 'Neue Partien automatisch analysieren', 'Deine 20 neuesten Partien werden im Hintergrund analysiert, solange der Startbildschirm offen ist.') +
     rng('liveDepth', 'Tiefe für eigene Varianten', 10, 24) +
     rng('lines', 'Engine-Linien', 1, 3) +
