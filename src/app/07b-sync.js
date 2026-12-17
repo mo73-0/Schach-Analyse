@@ -241,8 +241,8 @@ const Sync = {
     const off = !this.user ? ' disabled' : '';
     // settings: name row (opens „Kontoeinstellungen“) + sign out (wish of the user 16.12.2026)
     const state = this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Zuletzt abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen';
-    // settings: profile row like the iPhone settings (picture, name, sync state; opens „Kontoeinstellungen“) + sign out (wish 17.12.2026)
-    if (where !== 'account') return `<button class="set setbtn setprof" id="syncAcc">${avatarHtml(name, 46)}<span class="profname"><b>${name}</b><small>${this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen'}</small></span><span class="setarr">›</span></button>
+    // settings: profile row like the iPhone settings (picture, name; opens „Kontoeinstellungen“) + sign out (wish 17.12.2026)
+    if (where !== 'account') return `<button class="set setbtn setprof" id="syncAcc">${avatarHtml(name, 46)}<span class="profname"><b>${name}</b></span><span class="setarr">›</span></button>
       <button class="set setbtn" id="syncOut"><label class="setred">Abmelden</label></button>${$('mAccount').classList.contains('open') ? '' : note}`;
     const pic = !!LS.get('sa_avatar', ''), prof = `<div class="accprof"><label class="accpic">${avatarHtml(name, 84)}<input type="file" accept="image/*" id="avatarFile" hidden></label><b>${name}</b>
       <div class="acclinks"><label class="acclink">${pic ? 'Profilbild ändern' : 'Profilbild wählen'}<input type="file" accept="image/*" id="avatarFile2" hidden></label>${pic ? '<button class="acclink" id="avatarDel">Entfernen</button>' : ''}</div></div>`;
