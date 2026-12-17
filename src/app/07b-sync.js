@@ -13,7 +13,7 @@
 const FB_VER = '13.2.0';
 const FB_CFG = { apiKey: 'AIzaSyAPgetjtBuZLA0Wj-GVR3dmWIS1G7sf82Y', authDomain: 'zugzwang-22abd.firebaseapp.com', projectId: 'zugzwang-22abd',
   storageBucket: 'zugzwang-22abd.firebasestorage.app', messagingSenderId: '793987363452', appId: '1:793987363452:web:be12f4af587d29ccac0ff9' };
-const SYNC_KEYS = ['sa_settings', 'sa_train', 'sa_drills', 'sa_crit', 'sa_ach', 'sa_otb', 'sa_otbsel', 'sa_goals', 'sa_self', 'sa_trainfocus', 'sa_board_img'];
+const SYNC_KEYS = ['sa_settings', 'sa_train', 'sa_drills', 'sa_crit', 'sa_ach', 'sa_otb', 'sa_otbsel', 'sa_goals', 'sa_self', 'sa_trainfocus', 'sa_board_img', 'sa_avatar'];
 const SYNC_LOCAL_SETTINGS = ['soundSet']; // the custom sound files never leave the device, so the choice stays per device
 const syncMeta = () => { try { return Object.assign({ kv: {}, su: 0, q: [], kq: [], full: 0, last: 0 }, JSON.parse(localStorage.getItem('sa_syncmeta') || '{}')); } catch (e) { return { kv: {}, su: 0, q: [], kq: [], full: 0, last: 0 }; } };
 const syncMetaSave = m => { try { localStorage.setItem('sa_syncmeta', JSON.stringify(m)); } catch (e) { /* ignore */ } };
@@ -240,15 +240,18 @@ const Sync = {
     const m = syncMeta(), name = esc(syncName(this.user, st));
     const off = !this.user ? ' disabled' : '';
     // settings: name row (opens „Kontoeinstellungen“) + sign out (wish of the user 16.12.2026)
-    if (where !== 'account') return `<div class="set"><label>${name}</label></div><button class="set setbtn" id="syncAcc"><label>Kontoeinstellungen</label><span class="setarr">›</span></button>
-      <button class="set setbtn" id="syncOut"><label class="setred">Abmelden</label></button>${$('mAccount').classList.contains('open') ? '' : note}`;
     const state = this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Zuletzt abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen';
+    // settings: profile row like the iPhone settings (picture, name, sync state; opens „Kontoeinstellungen“) + sign out (wish 17.12.2026)
+    if (where !== 'account') return `<button class="set setbtn setprof" id="syncAcc">${avatarHtml(name, 46)}<span class="profname"><b>${name}</b><small>${this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen'}</small></span><span class="setarr">›</span></button>
+      <button class="set setbtn" id="syncOut"><label class="setred">Abmelden</label></button>${$('mAccount').classList.contains('open') ? '' : note}`;
+    const pic = !!LS.get('sa_avatar', ''), prof = `<div class="accprof"><label class="accpic">${avatarHtml(name, 84)}<input type="file" accept="image/*" id="avatarFile" hidden></label><b>${name}</b>
+      <div class="acclinks"><label class="acclink">${pic ? 'Profilbild ändern' : 'Profilbild wählen'}<input type="file" accept="image/*" id="avatarFile2" hidden></label>${pic ? '<button class="acclink" id="avatarDel">Entfernen</button>' : ''}</div></div>`;
     if (this.mode === 'pw') return `<div class="synfields"><input id="syncOldPw" type="password" placeholder="Aktuelles Passwort" autocomplete="current-password"><input id="syncNewPw" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"></div>
         <div class="row synrow"><button class="iconbtn" id="syncPwSave">Speichern</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
     if (this.mode === 'del') return `<div class="hint" style="margin:0 0 8px">Konto und alle Daten darin werden gelöscht. Die Daten auf diesem Gerät bleiben.</div>
         <div class="synfields"><input id="syncDelPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
         <div class="row synrow"><button class="iconbtn danger" id="syncDelGo">Endgültig löschen</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
-    return `<button class="synbtn" id="syncNow"${this.busy ? ' disabled' : off}><b>Jetzt abgleichen</b><small>${state}</small></button>
+    return `${prof}<button class="synbtn" id="syncNow"${this.busy ? ' disabled' : off}><b>Jetzt abgleichen</b><small>${state}</small></button>
       <button class="synbtn" id="syncPwOpen"${off}><b>Passwort ändern</b></button>
       <button class="synbtn danger" id="syncDelOpen"${off}><b>Konto löschen</b></button>${note}`;
   },
@@ -259,7 +262,12 @@ const Sync = {
     if (login) { $('loginBox').innerHTML = this.html('login'); if (mail && $('syncMail')) $('syncMail').value = mail; }
     if ($('syncBox')) $('syncBox').innerHTML = this.html('settings');
     if ($('mAccount').classList.contains('open')) {
-      if (!this.user && !LS.get('sa_sync', null)) { $('mAccount').classList.remove('open'); this.mode = null; } else $('accBox').innerHTML = this.html('account');
+      if (!this.user && !LS.get('sa_sync', null)) { $('mAccount').classList.remove('open'); this.mode = null; } else {
+        // keep what was typed (a sync finishing in the background redraws the box)
+        const keep = {}; $('accBox').querySelectorAll('input:not([type=file])').forEach(i => { if (i.id) keep[i.id] = i.value; });
+        $('accBox').innerHTML = this.html('account');
+        for (const id in keep) if ($(id)) $(id).value = keep[id];
+      }
     }
   },
   // re-check the password (Firebase wants a recent sign-in for these changes)
@@ -287,6 +295,22 @@ const Sync = {
     this.render();
   },
 };
+// profile picture (sa_avatar, square JPEG, synced + in the backup); without one: first letter in a green circle
+function avatarHtml(name, px) {
+  const img = LS.get('sa_avatar', '');
+  const st = `width:${px}px;height:${px}px;font-size:${Math.round(px * 0.44)}px`;
+  return img ? `<img class="avatar" src="${img}" style="${st}" alt="">` : `<span class="avatar" style="${st}">${esc((String(name).trim()[0] || '?').toUpperCase())}</span>`;
+}
+async function loadAvatar(file) {
+  try {
+    const im = await loadImageFile(file), n = 256, s = Math.min(im.width, im.height);
+    const cv = document.createElement('canvas'); cv.width = cv.height = n;
+    cv.getContext('2d').drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, n, n);
+    if (!LS.set('sa_avatar', cv.toDataURL('image/jpeg', 0.85))) throw new Error('Speichern fehlgeschlagen (zu wenig Speicher).');
+    Sync.err = '';
+  } catch (err) { Sync.err = err.message; }
+  Sync.render();
+}
 function syncErrText(e) {
   const c = (e && e.code) || '';
   const T = {
@@ -320,6 +344,7 @@ function syncClick(e) {
   if (b.id === 'syncOpen') { openLogin(); return; }
   if (b.id === 'syncAcc') { Sync.mode = null; Sync.err = ''; Sync.msg = ''; $('mAccount').classList.add('open'); Sync.render(); return; }
   if (b.id === 'syncPwOpen' || b.id === 'syncDelOpen') { Sync.mode = b.id === 'syncPwOpen' ? 'pw' : 'del'; Sync.err = ''; Sync.msg = ''; Sync.render(); return; }
+  if (b.id === 'avatarDel') { LS.set('sa_avatar', ''); Sync.render(); return; }
   if (b.id === 'syncCancel') { Sync.mode = null; Sync.err = ''; Sync.render(); return; }
   if (b.id === 'syncPwSave') { Sync.changePw($('syncOldPw').value, $('syncNewPw').value); return; }
   if (b.id === 'syncDelGo') { if (window.confirm('Konto und alle Daten darin wirklich löschen?')) Sync.deleteAccount($('syncDelPw').value); return; }
@@ -333,6 +358,7 @@ function syncClick(e) {
 $('setList').addEventListener('click', syncClick);
 $('loginBox').addEventListener('click', syncClick);
 $('accBox').addEventListener('click', syncClick);
+$('accBox').addEventListener('change', e => { if (!/^avatarFile/.test(e.target.id)) return; const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) loadAvatar(f); });
 // „Kontoeinstellungen“ lies on top of the settings: closing it must not close the settings too
 function closeAccount() { $('mAccount').classList.remove('open'); Sync.mode = null; Sync.err = ''; Sync.msg = ''; Sync.render(); }
 $('mAccount').addEventListener('click', e => { if (e.target === $('mAccount') || e.target.closest('#accClose')) { e.stopImmediatePropagation(); closeAccount(); } }, true);

@@ -533,7 +533,7 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
 .synbtn{display:block;width:100%;text-align:left;background:var(--panel2);border:0;border-radius:12px;padding:13px 14px;color:#fff;margin-bottom:8px}.synbtn b{display:block;font-size:16px}.synbtn small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.synbtn.danger b{color:#e07a5f}.synbtn:disabled{opacity:.5}
 .synout{width:100%;margin-top:8px}.setbtn{width:100%;background:none;border:0;border-top:1px solid #3a3733;color:#fff;font:inherit;text-align:left;cursor:pointer}a.setbtn{text-decoration:none;color:#fff}.setval{margin-left:auto;color:var(--muted);font-size:14px;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}.setbtn .setval+.setarr{margin-left:2px}.setgap{height:14px}#setList .set select{min-width:96px}
 .settl{display:flex;align-items:center;gap:4px;min-width:0}.setback{background:none;border:0;color:#fff;font-size:30px;line-height:1;padding:0 8px 4px 0;cursor:pointer}
-.setin{width:42%;max-width:180px;background:var(--panel2);border:0;border-radius:6px;color:#fff;padding:7px 10px;font:inherit;font-size:14px}.set label{position:relative}.infob{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;margin-left:5px;border-radius:50%;border:1.2px solid #8a8580;background:none;color:#bbb;opacity:.6;font:700 8.5px/1 Georgia,serif;font-style:italic;vertical-align:2px;padding:0;cursor:pointer;position:relative}.infob::after{content:"";position:absolute;inset:-10px}.infopop{position:absolute;left:0;top:calc(100% + 8px);z-index:20;width:min(270px,70vw);background:#45413c;color:#eee;font-size:13px;font-weight:400;line-height:1.4;padding:9px 11px;border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.45)}.infopop::before{content:"";position:absolute;top:-6px;left:var(--ax,12px);border:6px solid transparent;border-top:0;border-bottom-color:#45413c}
+.setin{width:42%;max-width:180px;background:var(--panel2);border:0;border-radius:6px;color:#fff;padding:7px 10px;font:inherit;font-size:14px}.set label{position:relative}.setprof{gap:12px;padding-top:10px;padding-bottom:10px}.setprof .profname{flex:1;display:flex;flex-direction:column;text-align:left;min-width:0}.setprof .profname b{font-size:17px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.setprof .profname small{font-size:13px;color:#9a958f;margin-top:2px}.avatar{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;object-fit:cover}.accprof{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 16px}.accprof>b{font-size:19px;font-weight:600}.accpic{cursor:pointer;display:block}.acclinks{display:flex;gap:16px}.acclink{background:none;border:0;padding:2px 0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer}.infob{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;margin-left:5px;border-radius:50%;border:1.2px solid #8a8580;background:none;color:#bbb;opacity:.6;font:700 8.5px/1 Georgia,serif;font-style:italic;vertical-align:2px;padding:0;cursor:pointer;position:relative}.infob::after{content:"";position:absolute;inset:-10px}.infopop{position:absolute;left:0;top:calc(100% + 8px);z-index:20;width:min(270px,70vw);background:#45413c;color:#eee;font-size:13px;font-weight:400;line-height:1.4;padding:9px 11px;border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.45)}.infopop::before{content:"";position:absolute;top:-6px;left:var(--ax,12px);border:6px solid transparent;border-top:0;border-bottom-color:#45413c}
 .setsub{margin:14px 0 0;font-size:12px;color:var(--muted);font-weight:600}.set small.accok{color:#81b64c}.set small.accbad{color:#e06c5a}
 .setprev{width:200px;margin:4px auto 12px;aspect-ratio:1;border-radius:4px;overflow:hidden;position:relative}.setprev .board{position:relative}
 .about{text-align:center;padding:6px 0 4px}.abname{font-size:22px;font-weight:800;color:#81b64c}.abver{color:var(--muted);font-size:13px;margin-top:4px}.abtxt{font-size:14px;color:#ccc;line-height:1.45;margin:6px 0 4px}
@@ -782,7 +782,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="b57ff636";window.SA_BUILT="17.12.2026 02:31";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="e72e7712";window.SA_BUILT="17.12.2026 02:52";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -4936,7 +4936,7 @@ $('bCancelAna').onclick = () => { analysisToken++; cancelAll('full'); analyzing 
 const FB_VER = '13.2.0';
 const FB_CFG = { apiKey: 'AIzaSyAPgetjtBuZLA0Wj-GVR3dmWIS1G7sf82Y', authDomain: 'zugzwang-22abd.firebaseapp.com', projectId: 'zugzwang-22abd',
   storageBucket: 'zugzwang-22abd.firebasestorage.app', messagingSenderId: '793987363452', appId: '1:793987363452:web:be12f4af587d29ccac0ff9' };
-const SYNC_KEYS = ['sa_settings', 'sa_train', 'sa_drills', 'sa_crit', 'sa_ach', 'sa_otb', 'sa_otbsel', 'sa_goals', 'sa_self', 'sa_trainfocus', 'sa_board_img'];
+const SYNC_KEYS = ['sa_settings', 'sa_train', 'sa_drills', 'sa_crit', 'sa_ach', 'sa_otb', 'sa_otbsel', 'sa_goals', 'sa_self', 'sa_trainfocus', 'sa_board_img', 'sa_avatar'];
 const SYNC_LOCAL_SETTINGS = ['soundSet']; // the custom sound files never leave the device, so the choice stays per device
 const syncMeta = () => { try { return Object.assign({ kv: {}, su: 0, q: [], kq: [], full: 0, last: 0 }, JSON.parse(localStorage.getItem('sa_syncmeta') || '{}')); } catch (e) { return { kv: {}, su: 0, q: [], kq: [], full: 0, last: 0 }; } };
 const syncMetaSave = m => { try { localStorage.setItem('sa_syncmeta', JSON.stringify(m)); } catch (e) { /* ignore */ } };
@@ -5163,15 +5163,18 @@ const Sync = {
     const m = syncMeta(), name = esc(syncName(this.user, st));
     const off = !this.user ? ' disabled' : '';
     // settings: name row (opens „Kontoeinstellungen“) + sign out (wish of the user 16.12.2026)
-    if (where !== 'account') return `<div class="set"><label>${name}</label></div><button class="set setbtn" id="syncAcc"><label>Kontoeinstellungen</label><span class="setarr">›</span></button>
-      <button class="set setbtn" id="syncOut"><label class="setred">Abmelden</label></button>${$('mAccount').classList.contains('open') ? '' : note}`;
     const state = this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Zuletzt abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen';
+    // settings: profile row like the iPhone settings (picture, name, sync state; opens „Kontoeinstellungen“) + sign out (wish 17.12.2026)
+    if (where !== 'account') return `<button class="set setbtn setprof" id="syncAcc">${avatarHtml(name, 46)}<span class="profname"><b>${name}</b><small>${this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen'}</small></span><span class="setarr">›</span></button>
+      <button class="set setbtn" id="syncOut"><label class="setred">Abmelden</label></button>${$('mAccount').classList.contains('open') ? '' : note}`;
+    const pic = !!LS.get('sa_avatar', ''), prof = `<div class="accprof"><label class="accpic">${avatarHtml(name, 84)}<input type="file" accept="image/*" id="avatarFile" hidden></label><b>${name}</b>
+      <div class="acclinks"><label class="acclink">${pic ? 'Profilbild ändern' : 'Profilbild wählen'}<input type="file" accept="image/*" id="avatarFile2" hidden></label>${pic ? '<button class="acclink" id="avatarDel">Entfernen</button>' : ''}</div></div>`;
     if (this.mode === 'pw') return `<div class="synfields"><input id="syncOldPw" type="password" placeholder="Aktuelles Passwort" autocomplete="current-password"><input id="syncNewPw" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"></div>
         <div class="row synrow"><button class="iconbtn" id="syncPwSave">Speichern</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
     if (this.mode === 'del') return `<div class="hint" style="margin:0 0 8px">Konto und alle Daten darin werden gelöscht. Die Daten auf diesem Gerät bleiben.</div>
         <div class="synfields"><input id="syncDelPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
         <div class="row synrow"><button class="iconbtn danger" id="syncDelGo">Endgültig löschen</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
-    return `<button class="synbtn" id="syncNow"${this.busy ? ' disabled' : off}><b>Jetzt abgleichen</b><small>${state}</small></button>
+    return `${prof}<button class="synbtn" id="syncNow"${this.busy ? ' disabled' : off}><b>Jetzt abgleichen</b><small>${state}</small></button>
       <button class="synbtn" id="syncPwOpen"${off}><b>Passwort ändern</b></button>
       <button class="synbtn danger" id="syncDelOpen"${off}><b>Konto löschen</b></button>${note}`;
   },
@@ -5182,7 +5185,12 @@ const Sync = {
     if (login) { $('loginBox').innerHTML = this.html('login'); if (mail && $('syncMail')) $('syncMail').value = mail; }
     if ($('syncBox')) $('syncBox').innerHTML = this.html('settings');
     if ($('mAccount').classList.contains('open')) {
-      if (!this.user && !LS.get('sa_sync', null)) { $('mAccount').classList.remove('open'); this.mode = null; } else $('accBox').innerHTML = this.html('account');
+      if (!this.user && !LS.get('sa_sync', null)) { $('mAccount').classList.remove('open'); this.mode = null; } else {
+        // keep what was typed (a sync finishing in the background redraws the box)
+        const keep = {}; $('accBox').querySelectorAll('input:not([type=file])').forEach(i => { if (i.id) keep[i.id] = i.value; });
+        $('accBox').innerHTML = this.html('account');
+        for (const id in keep) if ($(id)) $(id).value = keep[id];
+      }
     }
   },
   // re-check the password (Firebase wants a recent sign-in for these changes)
@@ -5210,6 +5218,22 @@ const Sync = {
     this.render();
   },
 };
+// profile picture (sa_avatar, square JPEG, synced + in the backup); without one: first letter in a green circle
+function avatarHtml(name, px) {
+  const img = LS.get('sa_avatar', '');
+  const st = `width:${px}px;height:${px}px;font-size:${Math.round(px * 0.44)}px`;
+  return img ? `<img class="avatar" src="${img}" style="${st}" alt="">` : `<span class="avatar" style="${st}">${esc((String(name).trim()[0] || '?').toUpperCase())}</span>`;
+}
+async function loadAvatar(file) {
+  try {
+    const im = await loadImageFile(file), n = 256, s = Math.min(im.width, im.height);
+    const cv = document.createElement('canvas'); cv.width = cv.height = n;
+    cv.getContext('2d').drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, n, n);
+    if (!LS.set('sa_avatar', cv.toDataURL('image/jpeg', 0.85))) throw new Error('Speichern fehlgeschlagen (zu wenig Speicher).');
+    Sync.err = '';
+  } catch (err) { Sync.err = err.message; }
+  Sync.render();
+}
 function syncErrText(e) {
   const c = (e && e.code) || '';
   const T = {
@@ -5243,6 +5267,7 @@ function syncClick(e) {
   if (b.id === 'syncOpen') { openLogin(); return; }
   if (b.id === 'syncAcc') { Sync.mode = null; Sync.err = ''; Sync.msg = ''; $('mAccount').classList.add('open'); Sync.render(); return; }
   if (b.id === 'syncPwOpen' || b.id === 'syncDelOpen') { Sync.mode = b.id === 'syncPwOpen' ? 'pw' : 'del'; Sync.err = ''; Sync.msg = ''; Sync.render(); return; }
+  if (b.id === 'avatarDel') { LS.set('sa_avatar', ''); Sync.render(); return; }
   if (b.id === 'syncCancel') { Sync.mode = null; Sync.err = ''; Sync.render(); return; }
   if (b.id === 'syncPwSave') { Sync.changePw($('syncOldPw').value, $('syncNewPw').value); return; }
   if (b.id === 'syncDelGo') { if (window.confirm('Konto und alle Daten darin wirklich löschen?')) Sync.deleteAccount($('syncDelPw').value); return; }
@@ -5256,6 +5281,7 @@ function syncClick(e) {
 $('setList').addEventListener('click', syncClick);
 $('loginBox').addEventListener('click', syncClick);
 $('accBox').addEventListener('click', syncClick);
+$('accBox').addEventListener('change', e => { if (!/^avatarFile/.test(e.target.id)) return; const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) loadAvatar(f); });
 // „Kontoeinstellungen“ lies on top of the settings: closing it must not close the settings too
 function closeAccount() { $('mAccount').classList.remove('open'); Sync.mode = null; Sync.err = ''; Sync.msg = ''; Sync.render(); }
 $('mAccount').addEventListener('click', e => { if (e.target === $('mAccount') || e.target.closest('#accClose')) { e.stopImmediatePropagation(); closeAccount(); } }, true);
