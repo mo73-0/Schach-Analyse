@@ -187,17 +187,17 @@ function renderSettings() {
         (S.pieces === 'custom' ? `<div class="setrow"><label class="iconbtn">Bilder wählen<input type="file" accept="image/*,.svg" multiple data-piecefiles hidden></label><small>${nCustom} von 12 · Dateinamen wie wK, bP</small></div><div class="hint" id="pcHint"></div>` : '') +
       `</div>` +
       head('Anzeige', 1) +
-      tog('coords', 'Koordinaten') +
+      tog('coords', 'Koordinaten', 'Zeigt die Buchstaben und Zahlen am Rand des Bretts.') +
       tog('lastHl', 'Letzten Zug hervorheben', 'Markiert Start- und Zielfeld des letzten Zugs.') +
       tog('hints', 'Mögliche Züge anzeigen', 'Punkte auf den Feldern, auf die die gewählte Figur ziehen kann.') +
-      sel('animSpeed', 'Animationen', ANIM_SPEEDS, '', S.anim ? S.animSpeed : 'off') +
+      sel('animSpeed', 'Animationen', ANIM_SPEEDS, 'Wie schnell die Figuren beim Durchklicken über das Brett gleiten.', S.anim ? S.animSpeed : 'off') +
       sel('notation', 'Notation', NOTATIONS, 'Wie Züge geschrieben werden, z. B. Nf3, Sf3 oder ♘\uFE0Ef3.') +
       head('Bedienung', 1) +
       sel('moveInput', 'Zugeingabe', MOVE_INPUTS, 'Tippen = Figur und dann Zielfeld antippen, Ziehen = Figur mit dem Finger ziehen.') +
       tog('autoQueen', 'Immer zur Dame umwandeln', 'Bauern werden ohne Nachfrage zur Dame.');
   } else if (setPage === 'sound') {
     h = tog('sound', 'Zug- und Schlaggeräusche') +
-      sel('soundSet', 'Klang', SOUND_SETS, 'Eigene Töne kannst du als Dateien hochladen.') +
+      sel('soundSet', 'Klang', SOUND_SETS) +
       (S.soundSet === 'custom' ? `<button class="set setbtn" id="sndToggle"><label>Eigene Töne</label><span class="setarr"${sndOpen ? ' style="transform:rotate(90deg)"' : ''}>›</span></button>` : '') +
       (S.soundSet === 'custom' && sndOpen ? ['move', 'capture'].map(k => `<div class="set"><label>${k === 'move' ? 'Zug-Ton' : 'Schlag-Ton'}<small>${LS.get('sa_snd_' + k, null) ? '✓ geladen' : 'noch keine Datei'}</small></label><label class="iconbtn">Datei wählen<input type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a" data-sndfile="${k}" hidden></label></div>`).join('') : '') +
       `<div class="hint" id="sndHint"></div>`;
