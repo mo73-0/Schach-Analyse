@@ -88,6 +88,7 @@ async function checkUpdate() {
   } catch (e) { /* offline */ }
 }
 $('bUpdate').onclick = () => location.reload();
+$('verInfo').textContent = window.SA_VERSION ? `Version ${window.SA_VERSION} · ${window.SA_BUILT || ''}` : '';
 setTimeout(checkUpdate, 3000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 $('fileIn').onchange = e => {
@@ -131,44 +132,23 @@ $('glist').onclick = e => {
 };
 
 // ---------- settings UI ----------
-// Main list with sub pages (iOS style). `setPage` = 'main' or one of SET_PAGES; the static backup block (.adv in the
-// template) is only shown on the "Daten & Speicher" page.
-let sndOpen = false, setPage = 'main';
-const SET_PAGES = { konto: 'Konto', acc: 'Verknüpfte Konten', ana: 'Analyse', train: 'Training', board: 'Brett & Figuren', sound: 'Ton', data: 'Daten & Speicher', about: 'Über Zugzwang' };
+// One scrolling page with sections (SET_SECTIONS); the static backup block (#setAdv in the template) follows at the bottom.
+let sndOpen = false;
+const SET_SECTIONS = [['konto', 'Konto'], ['acc', 'Verknüpfte Konten'], ['ana', 'Analyse'], ['train', 'Training'], ['board', 'Brett & Figuren'], ['sound', 'Ton']];
 const NOTATIONS = { en: 'Englisch (N, B, R, Q)', de: 'Deutsch (S, L, T, D)', fig: 'Figurensymbole' };
 const MOVE_INPUTS = { both: 'Tippen und Ziehen', tap: 'Nur tippen', drag: 'Nur ziehen' };
 const ANIM_SPEEDS = { off: 'Aus', slow: 'Langsam', normal: 'Normal', fast: 'Schnell' };
 const DEPTHS = { 12: '12', 15: '15', 18: '18', 21: '21', 24: '24' };
 const LINES = { 1: '1', 2: '2', 3: '3' };
 let accCheck = { cc: '', li: '' }; // result of the account name check: '' | 'ok' | 'bad' | 'wait'
-function openSetPage(pg) { setPage = pg; renderSettings(); const sh = $('mSettings').querySelector('.sheet'); if (sh) sh.scrollTop = 0; }
-function setRowsMain() {
-  const su = Sync.user || LS.get('sa_sync', null);
-  const row = (pg, label, val) => `<button class="set setbtn" data-page="${pg}"><label>${label}</label><span class="setval">${esc(val || '')}</span><span class="setarr">›</span></button>`;
-  const accs = [S.ccUser, S.liUser].filter(Boolean).join(' · ');
-  const theme = S.theme === 'custom' ? 'Eigene Farben' : S.theme === 'image' ? 'Eigenes Bild' : (THEMES[S.theme] || THEMES.green)[2];
-  return (su ? row('konto', 'Konto', syncName(Sync.user, su)) : `<button class="set setbtn" id="setLogin"><label>Konto</label><span class="setval">Anmelden</span><span class="setarr">›</span></button>`) +
-    row('acc', 'Verknüpfte Konten', accs || 'Keine') +
-    `<div class="setgap"></div>` +
-    row('ana', 'Analyse', STRENGTH[S.strength].label) +
-    row('train', 'Training', '') +
-    row('board', 'Brett & Figuren', theme) +
-    row('sound', 'Ton', S.sound ? SOUND_SETS[S.soundSet] : 'Aus') +
-    `<div class="setgap"></div>` +
-    row('data', 'Daten & Speicher', `${gamesCache.length} ${gamesCache.length === 1 ? 'Partie' : 'Partien'}`) +
-    row('about', 'Über Zugzwang', '');
-}
 function renderSettings() {
   const tog = (k, label, sub) => `<div class="set"><label>${label}${sub ? `<small>${sub}</small>` : ''}</label><button class="toggle ${S[k] ? 'on' : ''}" data-tog="${k}"></button></div>`;
   const sel = (k, label, opts, sub, cur = S[k]) => `<div class="set"><label>${label}${sub ? `<small>${sub}</small>` : ''}</label><select data-sel="${k}">${Object.entries(opts).map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
-  const head = t => `<h4 class="seth">${t}</h4>`;
-  if (!SET_PAGES[setPage]) setPage = 'main';
-  $('setTitle').textContent = setPage === 'main' ? 'Einstellungen' : SET_PAGES[setPage];
-  $('setBack').style.display = setPage === 'main' ? 'none' : '';
-  $('setAdv').style.display = setPage === 'data' ? '' : 'none';
+  const head = t => `<h5 class="setsub">${t}</h5>`;
+  const sec = {};
+  for (const [setPage] of SET_SECTIONS) {
   let h = '';
-  if (setPage === 'main') h = setRowsMain();
-  else if (setPage === 'konto') h = `<div id="syncBox">${Sync.html('settings')}</div>`;
+  if (setPage === 'konto') h = `<div id="syncBox">${Sync.html('settings')}</div>`;
   else if (setPage === 'acc') {
     const st = k => accCheck[k] === 'ok' ? '<small class="accok">✓ gefunden</small>' : accCheck[k] === 'bad' ? '<small class="accbad">Konto nicht gefunden</small>' : accCheck[k] === 'wait' ? '<small>wird geprüft …</small>' : '';
     h = `<div class="set"><label>chess.com${st('cc')}</label><input class="setin" id="setCc" placeholder="Benutzername" value="${esc(S.ccUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>` +
@@ -176,7 +156,7 @@ function renderSettings() {
   } else if (setPage === 'ana') {
     h = `<div class="set"><label>Analyse-Stärke<small>Je länger die Analyse rechnet, desto genauer wird sie</small></label><span class="selshow"><span>${STRENGTH[S.strength].label}</span><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label} · ${v.game} pro Partie</option>`).join('')}</select></span></div>` +
       tog('autoAna', 'Neue Partien automatisch analysieren', 'Deine 20 neuesten Partien werden im Hintergrund analysiert, solange der Startbildschirm offen ist.') +
-      head('Analysebrett') +
+      head('Analysebrett', 1) +
       tog('arrow', 'Pfeil für besten Zug') +
       tog('evalbar', 'Bewertungsleiste') +
       tog('badges', 'Bewertungssymbole auf dem Brett') +
@@ -205,13 +185,13 @@ function renderSettings() {
       `<div class="setblk"><label>Figuren</label><div class="psgrid">${Object.keys(PIECE_SETS).map(setTile).join('')}</div>` +
         (S.pieces === 'custom' ? `<div class="setrow"><label class="iconbtn">Bilder wählen<input type="file" accept="image/*,.svg" multiple data-piecefiles hidden></label><small>${nCustom} von 12 · Dateinamen wie wK, bP</small></div><div class="hint" id="pcHint"></div>` : '') +
       `</div>` +
-      head('Anzeige') +
+      head('Anzeige', 1) +
       tog('coords', 'Koordinaten') +
       tog('lastHl', 'Letzten Zug hervorheben') +
       tog('hints', 'Mögliche Züge anzeigen') +
       sel('animSpeed', 'Animationen', ANIM_SPEEDS, '', S.anim ? S.animSpeed : 'off') +
       sel('notation', 'Notation', NOTATIONS) +
-      head('Bedienung') +
+      head('Bedienung', 1) +
       sel('moveInput', 'Zugeingabe', MOVE_INPUTS) +
       tog('autoQueen', 'Immer zur Dame umwandeln');
   } else if (setPage === 'sound') {
@@ -220,10 +200,10 @@ function renderSettings() {
       (S.soundSet === 'custom' ? `<button class="set setbtn" id="sndToggle"><label>Eigene Töne</label><span class="setarr"${sndOpen ? ' style="transform:rotate(90deg)"' : ''}>›</span></button>` : '') +
       (S.soundSet === 'custom' && sndOpen ? ['move', 'capture'].map(k => `<div class="set"><label>${k === 'move' ? 'Zug-Ton' : 'Schlag-Ton'}<small>${LS.get('sa_snd_' + k, null) ? '✓ geladen' : 'noch keine Datei'}</small></label><label class="iconbtn">Datei wählen<input type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a" data-sndfile="${k}" hidden></label></div>`).join('') : '') +
       `<div class="hint" id="sndHint"></div>`;
-  } else if (setPage === 'data') {
-    renderArchiveInfo();
-  } else if (setPage === 'about') h = aboutHtml();
-  $('setList').innerHTML = h;
+  }
+  sec[setPage] = h;
+  }
+  $('setList').innerHTML = SET_SECTIONS.map(([k, t], i) => `<h4 class="seth"${i ? '' : ' style="margin-top:0"'}>${t}</h4>` + sec[k]).join('');
 }
 // small board on "Brett & Figuren" that shows colours, pattern, pieces, coordinates and last move as they are set
 function previewBoardHtml() {
@@ -245,19 +225,6 @@ function previewBoardHtml() {
   }
   return `<div class="setprev"><div class="board ${boardImg ? 'img' : 'pat-' + (S.pattern || 'none')}"${boardImg ? ` style="background-image:url('${boardImg}')"` : ''}>${h}</div></div>`;
 }
-function aboutHtml() {
-  const v = window.SA_VERSION ? `Version ${esc(window.SA_VERSION)}${window.SA_BUILT ? ' · ' + esc(window.SA_BUILT) : ''}` : '';
-  const os = [
-    ['Stockfish 19', 'Schach-Engine', 'GPLv3'], ['Figuren „Klassisch“', 'Colin M.L. Burnett', 'GPLv2+'], ['Figuren „Chessnut“', 'Alexis Luengas', 'Apache 2.0'],
-    ['Figuren „Fantasy“, „Spatial“, „Celtic“', 'Maurizio Monge', 'MIT'], ['Figuren „Firi“', 'James Faure', 'CC BY 4.0'], ['Figuren „Kiwen-suwi“', 'neverRare', 'CC BY 4.0'],
-    ['Figuren „Formen“', 'flugsio', 'CC BY-SA 4.0'], ['Eröffnungsnamen', 'lichess-org/chess-openings', 'CC0'], ['Firebase SDK', 'Google, nur mit Konto', 'Apache 2.0'],
-  ];
-  return `<div class="about"><div class="abname">Zugzwang</div><div class="abver">${v}</div></div>` +
-    `<h4 class="seth">Datenschutz</h4><div class="abtxt">Ohne Konto bleiben alle Daten nur auf diesem Gerät. Mit Konto werden Partien, Trainingsfortschritt und Einstellungen in deinem Konto bei Google Firebase (Rechenzentrum in der EU) gespeichert, damit sie auf allen Geräten gleich sind. Nur du hast Zugriff darauf. Partien und Wertungen kommen über die öffentlichen Schnittstellen von chess.com und Lichess.</div>` +
-    `<h4 class="seth">Open Source</h4>` + os.map(([n, w, l]) => `<div class="set"><label>${n}<small>${w}</small></label><span class="setval">${l}</span></div>`).join('') +
-    `<a class="set setbtn" href="https://github.com/mo73-0/Schach-Analyse" target="_blank" rel="noopener"><label>Quellcode und Lizenzen<small>Zugzwang selbst steht unter GPLv3</small></label><span class="setarr">›</span></a>`;
-}
-$('setBack').onclick = () => openSetPage('main');
 // account names: taken over when the field is left, checked against chess.com / Lichess, then the games are loaded
 async function checkAccName(k, name) {
   if (!name) return '';
@@ -280,16 +247,13 @@ async function saveAccName(k, el) {
     S[key] = name; $('ccUser').value = S.ccUser || ''; $('liUser').value = S.liUser || '';
     accGames = []; ratings = null; loadAccountGames(false, true);
   }
-  if (setPage === 'acc' && $('mSettings').classList.contains('open')) {
+  if ($('mSettings').classList.contains('open')) {
     renderSettings();
     if (res === 'bad') { const i = $(k === 'cc' ? 'setCc' : 'setLi'); if (i) i.value = name; }
   }
 }
 $('setList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('setin')) e.target.blur(); });
 $('setList').addEventListener('click', e => {
-  if (e.target.closest('#setLogin')) { openLogin(); return; }
-  const pg = e.target.closest('[data-page]');
-  if (pg) { openSetPage(pg.dataset.page); return; }
   if (e.target.closest('#sndToggle')) { sndOpen = !sndOpen; renderSettings(); return; }
   const th = e.target.closest('[data-theme]');
   if (th) { S.theme = th.dataset.theme; saveSettings(); renderSettings(); renderAll(); return; }
@@ -300,7 +264,7 @@ $('setList').addEventListener('click', e => {
   S[t.dataset.tog] = !S[t.dataset.tog]; saveSettings();
   t.classList.toggle('on', S[t.dataset.tog]);
   if (t.dataset.tog === 'autoAna') bgKick();
-  if (['coords', 'lastHl'].includes(t.dataset.tog) && setPage === 'board') renderSettings();
+  if (['coords', 'lastHl'].includes(t.dataset.tog)) { const pv = $('setList').querySelector('.setprev'); if (pv) pv.outerHTML = previewBoardHtml(); }
   applyDisplayPrefs();
   liveCache.clear(); renderAll();
 });

@@ -255,7 +255,7 @@ new MutationObserver(() => { fitTrainCard(); syncScrollLock(); }).observe(docume
 function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); }
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeModals(); }));
 function openPgnModal() { $('impErr').style.display = 'none'; $('multiPick').innerHTML = ''; openModal('mImport'); }
-$('btnSettings').onclick = () => { setPage = 'main'; renderSettings(); renderArchiveInfo(); openModal('mSettings'); };
+$('btnSettings').onclick = () => { renderSettings(); renderArchiveInfo(); openModal('mSettings'); };
 
 function showErr(msg) { const e = $('impErr'); e.textContent = msg; e.style.display = 'block'; }
 function importText(text) {

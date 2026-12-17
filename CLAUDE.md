@@ -79,20 +79,18 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Stilvergleich jetzt „mit bekannten Schachspielern“ – `PLAYERS` (19 Spieler) um Judit Polgár, Hikaru Nakamura, Fabiano Caruana, Levy Rozman (GothamChess), Anand, Kramnik, Ding Liren,
   Gukesh (Weltmeister 2024–2026; seit 10.12.2026 ist Javokhir Sindarov Weltmeister), Paul Morphy, Alireza Firouzja, Anna Cramling, Eric Rosen ergänzt.
   Vom Nutzer ausdrücklich behalten: Erklärsätze der Startkarte Training, Schalter „Zug- und Schlaggeräusche“ unter „Ton“ (ohne Untertitel; Text unter Animationen später doch entfernt), Text „Alle Übungen“, Schachuhr-Unterzeile.
-- **Einstellungen-Umbau** (17.12.2026, Wunsch: professioneller, die App drumherum ist gewachsen): `#mSettings` ist eine Liste mit Unterseiten
-  (`setPage`, `SET_PAGES`, `openSetPage`, Kopf mit Zurück-Pfeil `#setBack`/`#setTitle`, Werte rechts `.setval`): Konto (angemeldet: Seite mit
-  Name/Kontoeinstellungen/Abmelden; abgemeldet: Zeile öffnet direkt das Anmeldefenster `#setLogin`) · Verknüpfte Konten (Eingaben `.setin`,
-  beim Verlassen übernommen und bei chess.com/Lichess geprüft `checkAccName`/`saveAccName` → „✓ gefunden“ / „Konto nicht gefunden“, kein
-  Speichern-Knopf mehr) · Analyse (Stärke, Hintergrundanalyse, „Analysebrett“: Pfeil, Leiste, Symbole, Engine-Linien + Tiefe als Auswahl statt
-  Regler) · Training (`trainIntro` „Partiezüge vor der Aufgabe zeigen“ – aus = Aufgabe startet direkt ohne Gegnerzug/Fehlzug-Vorführung;
-  Blinde Selbsteinschätzung) · Brett & Figuren (Live-Vorschau `previewBoardHtml`, Farben, Muster, Figuren; Anzeige: Koordinaten, `lastHl`
-  Letzten Zug hervorheben (`body.nolast`, Markierung `.hl.lm`), `hints` Mögliche Züge (`body.nohints`), Animationen Aus/Langsam/Normal/Schnell
-  (`S.anim` + `S.animSpeed`, `ANIM_MS`), `notation` Englisch/Deutsch/Figurensymbole; Bedienung: `moveInput` both/tap/drag (Haupt- und
-  Übungsbrett), `autoQueen` in `askPromo`) · Ton · Daten & Speicher (statischer Block `#setAdv`: Sicherung, Archiv-Info, „Einstellungen
-  zurücksetzen“ `#bResetSet` (behält Konten/eigene Töne), „Archiv endgültig löschen“) · Über Zugzwang (`aboutHtml`: Version, Datenschutz-Absatz,
-  Open-Source-Liste, Link zum Quellcode). Notation: die App erzeugt überall englische SAN; `applyNotation` (01-core) schreibt angezeigte Texte per
-  MutationObserver um (`notFromEn`/`notToEn`, Regex Figurbuchstabe + Feld, Inputs/Textareas/Options ausgenommen; Figurensymbole ♔–♘ + U+FE0E).
-  Vom Nutzer verworfen: Tipps-Schalter, Bildschirm-anlassen-Schalter, PGN-Export (vorerst).
+- **Einstellungen** (Umbau 17.12.2026): **eine durchgehende Scroll-Seite** mit Abschnitten (`SET_SECTIONS`) – eine Version mit Unterseiten
+  im iOS-Stil und „Über Zugzwang“ wurde am selben Abend vom Nutzer verworfen („nicht so geil“, alles direkt sehen) und zurückgebaut.
+  Abschnitte: Konto (`#syncBox`) · Verknüpfte Konten (Eingaben `.setin`, beim Verlassen übernommen und bei chess.com/Lichess geprüft
+  `checkAccName`/`saveAccName` → „✓ gefunden“ / „Konto nicht gefunden“, kein Speichern-Knopf) · Analyse (Stärke, Hintergrundanalyse,
+  Unterüberschrift „Analysebrett“ `.setsub`: Pfeil, Leiste, Symbole, Engine-Linien + Tiefe als Auswahl) · Training (`trainIntro` „Partiezüge vor der
+  Aufgabe zeigen“ – aus = Aufgabe startet direkt; Blinde Selbsteinschätzung) · Brett & Figuren (Live-Vorschau `previewBoardHtml`, Farben, Muster,
+  Figuren; „Anzeige“: Koordinaten, `lastHl` (`body.nolast`, `.hl.lm`), `hints` (`body.nohints`), Animationen Aus/Langsam/Normal/Schnell
+  (`S.anim` + `S.animSpeed`, `ANIM_MS`), `notation` Englisch/Deutsch/Figurensymbole; „Bedienung“: `moveInput` both/tap/drag, `autoQueen`) · Ton ·
+  Daten (statischer Block `#setAdv`: Sicherung, Archiv-Info, „Einstellungen zurücksetzen“ `#bResetSet` (behält Konten/eigene Töne),
+  „Archiv endgültig löschen“, Versionszeile). Notation: App erzeugt überall englische SAN; `applyNotation` (01-core) schreibt angezeigte Texte per
+  MutationObserver um (`notFromEn`/`notToEn`; Inputs/Textareas/Options ausgenommen; Figurensymbole ♔–♘ + U+FE0E).
+  Vom Nutzer verworfen: Tipps-Schalter, Bildschirm-anlassen-Schalter, PGN-Export (vorerst), Unterseiten, „Über Zugzwang“.
 - Optik an chess.com angelehnt (grünes Brett, dunkles UI), aber keine chess.com-Assets.
 - Keine Emojis in der Oberfläche (wirkt „nach KI“); Symbole höchstens schlicht (✓ ✗ ‹ ›) oder eigene einfarbige SVG-Icons.
 - Analyse wird beim Import komplett vorab berechnet (Ladeanzeige), danach beim Durchklicken keine Berechnung.
