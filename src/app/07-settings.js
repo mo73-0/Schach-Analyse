@@ -141,6 +141,14 @@ const ANIM_SPEEDS = { off: 'Aus', slow: 'Langsam', normal: 'Normal', fast: 'Schn
 const DEPTHS = { 12: '12', 15: '15', 18: '18', 21: '21', 24: '24' };
 const LINES = { 1: '1', 2: '2', 3: '3' };
 let accCheck = { cc: '', li: '' }; // result of the account name check: '' | 'ok' | 'bad' | 'wait'
+// account fields as wide as the name in them (or the placeholder when empty), like the select boxes (wish 17.12.2026)
+let fitCanvas = null;
+function fitSetIn(el) {
+  const cs = getComputedStyle(el), ctx = (fitCanvas || (fitCanvas = document.createElement('canvas'))).getContext('2d');
+  ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  if (el.tagName === 'SELECT') { const o = el.options[el.selectedIndex]; el.style.width = Math.ceil(ctx.measureText(o ? o.textContent : '').width + 42) + 'px'; return; }
+  el.style.width = Math.ceil(ctx.measureText(el.value || el.placeholder || '').width + 22) + 'px';
+}
 function renderSettings() {
   const info = sub => sub ? `<button class="infob" data-info="${esc(sub)}" aria-label="Info">i</button>` : '';
   const tog = (k, label, sub) => `<div class="set"><label>${label}${info(sub)}</label><button class="toggle ${S[k] ? 'on' : ''}" data-tog="${k}"></button></div>`;
@@ -205,6 +213,7 @@ function renderSettings() {
   sec[setPage] = h;
   }
   $('setList').innerHTML = SET_SECTIONS.map(([k, t], i) => `<h4 class="seth"${i ? '' : ' style="margin-top:0"'}>${t}</h4>` + sec[k]).join('');
+  document.querySelectorAll('#setList .setin, #setList .set > select').forEach(fitSetIn);
 }
 // small board on "Brett & Figuren" that shows colours, pattern, pieces, coordinates and last move as they are set
 function previewBoardHtml() {
@@ -254,6 +263,7 @@ async function saveAccName(k, el) {
   }
 }
 $('setList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('setin')) e.target.blur(); });
+$('setList').addEventListener('input', e => { if (e.target.classList.contains('setin') || (e.target.tagName === 'SELECT' && !e.target.closest('.selshow'))) fitSetIn(e.target); });
 $('setList').addEventListener('click', e => {
   const ib = e.target.closest('.infob');
   const old = $('setList').querySelector('.infopop');
