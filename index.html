@@ -229,7 +229,7 @@ textarea{width:100%;min-height:140px;background:#1e1d1b;color:#fff;border:1px so
 .psimg{display:flex;width:64px;height:40px;border-radius:6px;background:#ebecd0;outline:2px solid transparent;outline-offset:2px;justify-content:center}
 .psimg i{width:32px;height:40px;background-size:contain;background-repeat:no-repeat;background-position:center}
 .set select,.set input[type=range]{accent-color:var(--accent)}
-.set select{background:var(--panel2);color:#fff;border:0;border-radius:6px;padding:6px}
+.set select{background:var(--panel2);color:#fff;border:0;border-radius:6px;padding:6px}.selshow{position:relative;display:inline-block}.selshow>span{position:absolute;inset:0;display:flex;align-items:center;padding:0 28px 0 10px;pointer-events:none;color:#fff;font-size:14px;white-space:nowrap}.selshow select{color:transparent;width:132px}.selshow>span::after{content:'';position:absolute;right:12px;top:50%;width:6px;height:6px;border-right:2px solid #bbb;border-bottom:2px solid #bbb;transform:translateY(-70%) rotate(45deg)}.selshow select{-webkit-appearance:none;appearance:none;height:34px}.selshow select option{color:#fff;background:#2b2927}
 .toggle{width:46px;height:26px;border-radius:13px;background:#555;position:relative;flex:none;transition:.2s}
 .toggle::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
 .toggle.on{background:var(--accent)}.toggle.on::after{left:23px}
@@ -774,7 +774,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="acf0d121";window.SA_BUILT="17.12.2026 01:06";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="fcc81364";window.SA_BUILT="17.12.2026 01:11";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -4634,7 +4634,7 @@ function renderSettings() {
     `<h4 class="seth">chess.com &amp; Lichess</h4><div class="acc"><input id="setCc" placeholder="chess.com-Name" value="${esc(S.ccUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="setLi" placeholder="Lichess-Name" value="${esc(S.liUser || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>` +
     `<button class="iconbtn" id="setAccSave" style="width:100%;margin:6px 0 4px">Speichern &amp; Partien laden</button>` +
     `<h4 class="seth">Analyse</h4>` +
-    `<div class="set"><label>Analyse-Stärke<small>Mehr Rechenzeit, genauere Analyse · Dauer je Partie</small></label><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label} · ${v.game}</option>`).join('')}</select></div>` +
+    `<div class="set"><label>Analyse-Stärke<small>Je länger die Analyse rechnet, desto genauer wird sie</small></label><span class="selshow"><span>${STRENGTH[S.strength].label}</span><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label} · ${v.game} pro Partie</option>`).join('')}</select></span></div>` +
     tog('autoAna', 'Neue Partien automatisch analysieren', 'Deine 20 neuesten Partien werden im Hintergrund analysiert, solange der Startbildschirm offen ist.') +
     rng('liveDepth', 'Tiefe für eigene Varianten', 10, 24) +
     rng('lines', 'Engine-Linien', 1, 3) +
@@ -4712,6 +4712,7 @@ $('setList').addEventListener('change', e => {
   const s = e.target.closest('[data-sel]');
   if (s) {
     S[s.dataset.sel] = s.value; saveSettings();
+    if (s.dataset.sel === 'strength') s.previousElementSibling.textContent = STRENGTH[s.value].label;
     if (s.dataset.sel === 'soundSet') {
       Sound.bufs = null; renderSettings();
       Sound.unlock();

@@ -74,8 +74,8 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   (nicht „möglichst wenig Text“, sondern nichts Unnötiges). Nichts erklären, was offensichtlich ist, und keine Hintergründe aus unseren Gesprächen in die App schreiben
   (z. B. kein „auf Handy und PC abgleichen“ unter „Anmelden“). Im Zweifel weglassen. 17.12.2026: Daten-Bereich gekürzt (Archiv-Info nur „N Partien · N Aufgaben · Größe“).
   Für alle anderen Texte will der Nutzer erst eine Liste sehen und selbst entscheiden – **nichts ohne seine Freigabe kürzen/löschen**.
-  Zweite Runde 17.12.2026 nach Freigabe des Nutzers (Liste mit 24 Punkten): Analyse-Stärke: Auswahl „Standard · ca. 45 s“ (ungefähre Dauer je Partie ≈ 70 Stellungen, `STRENGTH[].game`)
-  + „Mehr Rechenzeit, genauere Analyse · Dauer je Partie“; eigene Töne hinter Zeile „Eigene Töne ›“ (`sndOpen`); Startkarte Training ohne „N gelöst insgesamt“ (nur „Heute N gelöst“);
+  Zweite Runde 17.12.2026 nach Freigabe des Nutzers (Liste mit 24 Punkten): Analyse-Stärke: geschlossen nur „Standard“ (Text-Überlagerung `.selshow`, Select-Text transparent), geöffnet
+  „Standard · ca. 45 s pro Partie“ (≈ 70 Stellungen, `STRENGTH[].game`); Untertitel „Je länger die Analyse rechnet, desto genauer wird sie“; eigene Töne hinter Zeile „Eigene Töne ›“ (`sndOpen`); Startkarte Training ohne „N gelöst insgesamt“ (nur „Heute N gelöst“);
   Stilvergleich jetzt „mit bekannten Schachspielern“ – `PLAYERS` (19 Spieler) um Judit Polgár, Hikaru Nakamura, Fabiano Caruana, Levy Rozman (GothamChess), Anand, Kramnik, Ding Liren,
   Gukesh (Weltmeister 2024–2026; seit 10.12.2026 ist Javokhir Sindarov Weltmeister), Paul Morphy, Alireza Firouzja, Anna Cramling, Eric Rosen ergänzt.
   Vom Nutzer ausdrücklich behalten: Erklärsätze der Startkarte Training, Schalter „Zug- und Schlaggeräusche“ unter „Ton“ (ohne Untertitel; Text unter Animationen später doch entfernt), Text „Alle Übungen“, Schachuhr-Unterzeile.
