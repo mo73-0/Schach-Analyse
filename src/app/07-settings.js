@@ -258,7 +258,9 @@ $('setList').addEventListener('click', e => {
   const ib = e.target.closest('.infob');
   const old = $('setList').querySelector('.infopop');
   if (old) { const same = ib && old.previousElementSibling === ib; old.remove(); if (same) return; }
-  if (ib) { e.preventDefault(); const pop = document.createElement('div'); pop.className = 'infopop nonot'; pop.textContent = ib.dataset.info; ib.after(pop); pop.style.setProperty('--ax', Math.max(6, ib.offsetLeft + 3) + 'px'); return; }
+  if (ib) { e.preventDefault(); const pop = document.createElement('div'); pop.className = 'infopop nonot'; pop.textContent = ib.dataset.info; ib.after(pop); const rowW = ib.closest('.set').clientWidth, pw = pop.offsetWidth, c = ib.offsetLeft + ib.offsetWidth / 2;
+    let l = c + 26 > pw ? c + 26 - pw : 0; l = Math.max(0, Math.min(l, rowW - pw));
+    pop.style.left = l + 'px'; pop.style.setProperty('--ax', Math.round(Math.max(10, Math.min(pw - 22, c - l - 6))) + 'px'); return; }
   if (e.target.closest('#sndToggle')) { sndOpen = !sndOpen; renderSettings(); return; }
   const th = e.target.closest('[data-theme]');
   if (th) { S.theme = th.dataset.theme; saveSettings(); renderSettings(); renderAll(); return; }
