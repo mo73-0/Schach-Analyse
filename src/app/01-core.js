@@ -195,10 +195,11 @@ function notFromEn(t, to) {
   const m = NOT_MAP[to];
   return t.replace(new RegExp('\\b([KQRBN])' + SQ_AHEAD, 'g'), (x, l) => m[l]).replace(/([a-h][18])=([QRBN])/g, (x, q, l) => q + '=' + m[l]);
 }
+const notSkip = pe => !pe || /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION)$/.test(pe.tagName) || !!pe.closest('.nonot');
 function notWalk(root, from, to) {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) {
-    const pe = n.parentElement; if (!pe || /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION)$/.test(pe.tagName)) continue;
+    const pe = n.parentElement; if (notSkip(pe)) continue;
     const v = n.nodeValue; if (!/[A-Z\u2654-\u2658]/.test(v)) continue;
     const nv = notFromEn(notToEn(v, from), to); if (nv !== v) n.nodeValue = nv;
   }
@@ -206,8 +207,8 @@ function notWalk(root, from, to) {
 const notObs = new MutationObserver(list => {
   if (notShown === 'en') return;
   for (const r of list) {
-    if (r.type === 'characterData') { const n = r.target, pe = n.parentElement; if (pe && !/^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION)$/.test(pe.tagName)) { const nv = notFromEn(n.nodeValue, notShown); if (nv !== n.nodeValue) n.nodeValue = nv; } }
-    else for (const n of r.addedNodes) { if (n.nodeType === 3) { const pe = n.parentElement; if (pe && !/^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION)$/.test(pe.tagName)) { const nv = notFromEn(n.nodeValue, notShown); if (nv !== n.nodeValue) n.nodeValue = nv; } } else if (n.nodeType === 1) notWalk(n, 'en', notShown); }
+    if (r.type === 'characterData') { const n = r.target, pe = n.parentElement; if (pe && !notSkip(pe)) { const nv = notFromEn(n.nodeValue, notShown); if (nv !== n.nodeValue) n.nodeValue = nv; } }
+    else for (const n of r.addedNodes) { if (n.nodeType === 3) { const pe = n.parentElement; if (pe && !notSkip(pe)) { const nv = notFromEn(n.nodeValue, notShown); if (nv !== n.nodeValue) n.nodeValue = nv; } } else if (n.nodeType === 1) notWalk(n, 'en', notShown); }
   }
 });
 function applyNotation() {

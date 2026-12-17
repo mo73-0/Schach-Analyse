@@ -158,13 +158,13 @@ function renderSettings() {
     h = `<div class="set"><label>Analyse-Stärke${info('Je länger die Analyse rechnet, desto genauer wird sie.')}</label><span class="selshow"><span>${STRENGTH[S.strength].label}</span><select data-sel="strength">${Object.entries(STRENGTH).map(([k, v]) => `<option value="${k}" ${S.strength === k ? 'selected' : ''}>${v.label} · ${v.game} pro Partie</option>`).join('')}</select></span></div>` +
       tog('autoAna', 'Neue Partien automatisch analysieren', 'Deine 20 neuesten Partien werden im Hintergrund analysiert, solange der Startbildschirm offen ist.') +
       head('Analysebrett', 1) +
-      tog('arrow', 'Pfeil für besten Zug') +
-      tog('evalbar', 'Bewertungsleiste') +
-      tog('badges', 'Bewertungssymbole auf dem Brett') +
-      sel('lines', 'Engine-Linien', LINES) +
-      sel('liveDepth', 'Tiefe für eigene Varianten', DEPTHS, '', [12, 15, 18, 21, 24].reduce((a, d) => Math.abs(d - S.liveDepth) < Math.abs(a - S.liveDepth) ? d : a, 18));
+      tog('arrow', 'Pfeil für besten Zug', 'Zeigt auf dem Brett den besten Zug der Engine.') +
+      tog('evalbar', 'Bewertungsleiste', 'Zeigt, wer besser steht. Je mehr Weiß, desto besser für Weiß.') +
+      tog('badges', 'Bewertungssymbole auf dem Brett', 'Zeigt am gespielten Zug, wie gut er war, z. B. Bester Zug oder Patzer.') +
+      sel('lines', 'Engine-Linien', LINES, 'Wie viele der besten Züge unter dem Brett angezeigt werden.') +
+      sel('liveDepth', 'Tiefe für eigene Varianten', DEPTHS, 'Wie weit die Engine bei deinen eigenen Zügen vorausrechnet. Höher ist genauer, aber langsamer.', [12, 15, 18, 21, 24].reduce((a, d) => Math.abs(d - S.liveDepth) < Math.abs(a - S.liveDepth) ? d : a, 18));
   } else if (setPage === 'train') {
-    h = tog('trainIntro', 'Partiezüge vor der Aufgabe zeigen') +
+    h = tog('trainIntro', 'Partiezüge vor der Aufgabe zeigen', 'Vor jeder Aufgabe siehst du den Zug des Gegners und deinen Zug aus der Partie.') +
       tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung markierst du selbst, wo du Fehler vermutest.');
   } else if (setPage === 'board') {
     const PK = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
@@ -188,16 +188,16 @@ function renderSettings() {
       `</div>` +
       head('Anzeige', 1) +
       tog('coords', 'Koordinaten') +
-      tog('lastHl', 'Letzten Zug hervorheben') +
-      tog('hints', 'Mögliche Züge anzeigen') +
+      tog('lastHl', 'Letzten Zug hervorheben', 'Markiert Start- und Zielfeld des letzten Zugs.') +
+      tog('hints', 'Mögliche Züge anzeigen', 'Punkte auf den Feldern, auf die die gewählte Figur ziehen kann.') +
       sel('animSpeed', 'Animationen', ANIM_SPEEDS, '', S.anim ? S.animSpeed : 'off') +
-      sel('notation', 'Notation', NOTATIONS) +
+      sel('notation', 'Notation', NOTATIONS, 'Wie Züge geschrieben werden, z. B. Nf3, Sf3 oder ♘\uFE0Ef3.') +
       head('Bedienung', 1) +
-      sel('moveInput', 'Zugeingabe', MOVE_INPUTS) +
-      tog('autoQueen', 'Immer zur Dame umwandeln');
+      sel('moveInput', 'Zugeingabe', MOVE_INPUTS, 'Tippen = Figur und dann Zielfeld antippen, Ziehen = Figur mit dem Finger ziehen.') +
+      tog('autoQueen', 'Immer zur Dame umwandeln', 'Bauern werden ohne Nachfrage zur Dame.');
   } else if (setPage === 'sound') {
     h = tog('sound', 'Zug- und Schlaggeräusche') +
-      sel('soundSet', 'Klang', SOUND_SETS) +
+      sel('soundSet', 'Klang', SOUND_SETS, 'Eigene Töne kannst du als Dateien hochladen.') +
       (S.soundSet === 'custom' ? `<button class="set setbtn" id="sndToggle"><label>Eigene Töne</label><span class="setarr"${sndOpen ? ' style="transform:rotate(90deg)"' : ''}>›</span></button>` : '') +
       (S.soundSet === 'custom' && sndOpen ? ['move', 'capture'].map(k => `<div class="set"><label>${k === 'move' ? 'Zug-Ton' : 'Schlag-Ton'}<small>${LS.get('sa_snd_' + k, null) ? '✓ geladen' : 'noch keine Datei'}</small></label><label class="iconbtn">Datei wählen<input type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a" data-sndfile="${k}" hidden></label></div>`).join('') : '') +
       `<div class="hint" id="sndHint"></div>`;
@@ -258,7 +258,7 @@ $('setList').addEventListener('click', e => {
   const ib = e.target.closest('.infob');
   const old = $('setList').querySelector('.infopop');
   if (old) { const same = ib && old.previousElementSibling === ib; old.remove(); if (same) return; }
-  if (ib) { e.preventDefault(); const pop = document.createElement('div'); pop.className = 'infopop'; pop.textContent = ib.dataset.info; ib.after(pop); pop.style.setProperty('--ax', Math.max(6, ib.offsetLeft + 3) + 'px'); return; }
+  if (ib) { e.preventDefault(); const pop = document.createElement('div'); pop.className = 'infopop nonot'; pop.textContent = ib.dataset.info; ib.after(pop); pop.style.setProperty('--ax', Math.max(6, ib.offsetLeft + 3) + 'px'); return; }
   if (e.target.closest('#sndToggle')) { sndOpen = !sndOpen; renderSettings(); return; }
   const th = e.target.closest('[data-theme]');
   if (th) { S.theme = th.dataset.theme; saveSettings(); renderSettings(); renderAll(); return; }
