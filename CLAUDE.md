@@ -95,7 +95,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   `.infopop` unter dem Text (Tipp woanders schließt sie; rückt nach rechts, wenn das „i“ weit rechts steht, Spitze immer genau unter dem „i“); Kontofelder `.setin` und alle Auswahlfelder der Einstellungen einheitlich (17.12.2026, `#setList .set select`): eigene Optik statt iOS-Standard, 34 px hoch, Schrift 14 px (!important gegen die globale 16-px-Regel), rechtsbündig, heller Winkelpfeil (SVG-Hintergrund; bei `.selshow` aus dem Overlay). **Breite nur vom Text abhängig, keine Mindestbreite** (Wunsch 17.12.2026): `fitSetIn` misst den gewählten Optionstext bzw. den Namen (leer: Platzhalter) per Canvas, bei Eingabe/Änderung neu; `.selshow` = Beschriftung im Fluss bestimmt die Breite, Select liegt transparent darüber.
 - Optik an chess.com angelehnt (grünes Brett, dunkles UI), aber keine chess.com-Assets.
 - Bewertungssymbole (17.12.2026, Wunsch: professioneller): **eigene** SVG-Zeichen in `analysis.js` (`gEx`/`gQ`/`gStar`/`gCheck`, je Kategorie `sym`),
-  Kreis ohne Glanz (Wunsch 17.12.2026), dunklerer Rand unten und Schatten (CSS `.badge`); Farbe als `background-color` in `badge()`. Der Nutzer fragte, ob man
+  einfarbiger Kreis ohne Glanz und ohne dunklen Rand unten (Wunsch 17.12.2026), nur feiner heller Ring und kleiner Schatten (CSS `.badge`); Farbe als `background-color` in `badge()`. Der Nutzer fragte, ob man
   die chess.com-Symbole kopieren kann – **nein** (Lizenz), nur eigene Zeichnungen.
 - Keine Emojis in der Oberfläche (wirkt „nach KI“); Symbole höchstens schlicht (✓ ✗ ‹ ›) oder eigene einfarbige SVG-Icons.
 - Analyse wird beim Import komplett vorab berechnet (Ladeanzeige), danach beim Durchklicken keine Berechnung.
