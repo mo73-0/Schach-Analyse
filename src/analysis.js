@@ -8,18 +8,26 @@ const Analysis = (() => {
   };
   const moveAccuracy = loss => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
 
+  // own badge glyphs (drawn for Zugzwang, 17.12.2026): white strokes on a 24×24 grid – no third-party graphics
+  const gSt = (d, w) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const gDot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`;
+  const gEx = x => gSt(`M${x} 5.6v7.6`, 3.5) + gDot(x, 17.9, 2.05);
+  const gQ = x => gSt(`M${x - 3.1} 8.4c0-2 1.4-3.2 3.2-3.2s3.2 1.2 3.2 3c0 1.5-.9 2.2-1.9 2.8-.9.5-1.3 1.1-1.3 2.1v.3`, 3) + gDot(x + 0.1, 17.9, 1.95);
+  const gSvg = inner => `<svg viewBox="0 0 24 24" width="74%" height="74%" aria-hidden="true" style="overflow:visible">${inner}</svg>`;
+  const gStar = (() => { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 3.9 : 8.6; p.push((12 + r * Math.cos(a)).toFixed(2) + ' ' + (12.6 + r * Math.sin(a)).toFixed(2)); } return 'M' + p.join('L') + 'Z'; })();
+  const gCheck = gSvg(gSt('M6.6 12.6l3.6 3.6 7.2-7.4', 3.2));
   const CLASSES = {
     book:       { desc: 'Ein bekannter Eröffnungszug aus der Theorie – so spielen ihn auch starke Spieler.', label: 'Theoriezug',     sym: '<svg viewBox="0 0 24 24" width="64%" height="64%" aria-hidden="true"><path fill="#fff" d="M3 5.2C3 4.5 3.6 4 4.3 4c2.6 0 5 .6 6.7 1.9V20c-1.7-1.2-4.1-1.8-6.7-1.8-.7 0-1.3-.5-1.3-1.2zm18 0V17c0 .7-.6 1.2-1.3 1.2-2.6 0-5 .6-6.7 1.8V5.9C14.7 4.6 17.1 4 19.7 4c.7 0 1.3.5 1.3 1.2z"/></svg>', color: '#a88865', phrase: 'ist ein Theoriezug' },
-    brilliant:  { desc: 'Ein starkes Figurenopfer: Du gibst Material her, und die Stellung bleibt trotzdem gut. Selten und schwer zu finden.', label: 'Brillant',       sym: '!!', color: '#1baca6', phrase: 'ist brillant' },
-    great:      { desc: 'Der einzige wirklich gute Zug: Fast jeder andere Zug hätte die Stellung deutlich verschlechtert.', label: 'Großartig',      sym: '!',  color: '#5b8baf', phrase: 'ist ein großartiger Zug' },
-    best:       { desc: 'Der Zug, den die Engine in dieser Stellung als besten bewertet.', label: 'Bester Zug',     sym: '★',  color: '#81b64c', phrase: 'ist der beste Zug' },
-    excellent:  { desc: 'Fast so gut wie der beste Zug – der Unterschied ist kaum messbar.', label: 'Exzellent',      sym: '✓', color: '#81b64c', phrase: 'ist exzellent' },
-    good:       { desc: 'Ein solider Zug, der die Stellung im Wesentlichen hält, aber es gab etwas Besseres.', label: 'Gut',            sym: '✓',  color: '#95b776', phrase: 'ist gut' },
-    forced:     { label: 'Erzwungen',      sym: '→',  color: '#96af8b', phrase: 'ist erzwungen' },
-    inaccuracy: { desc: 'Ein kleiner Fehler: Die Stellung wird etwas schlechter, aber nichts Entscheidendes geht verloren.', label: 'Ungenauigkeit',  sym: '?!', color: '#f7c631', phrase: 'ist eine Ungenauigkeit' },
-    mistake:    { desc: 'Ein deutlicher Fehler, der deine Gewinnchancen spürbar senkt – etwa ein Bauer weniger oder eine klar schlechtere Stellung.', label: 'Fehler',         sym: '?',  color: '#ffa459', phrase: 'ist ein Fehler' },
+    brilliant:  { desc: 'Ein starkes Figurenopfer: Du gibst Material her, und die Stellung bleibt trotzdem gut. Selten und schwer zu finden.', label: 'Brillant',       sym: gSvg(gEx(9.1) + gEx(14.9)), color: '#1baca6', phrase: 'ist brillant' },
+    great:      { desc: 'Der einzige wirklich gute Zug: Fast jeder andere Zug hätte die Stellung deutlich verschlechtert.', label: 'Großartig',      sym: gSvg(gEx(12)),  color: '#5b8baf', phrase: 'ist ein großartiger Zug' },
+    best:       { desc: 'Der Zug, den die Engine in dieser Stellung als besten bewertet.', label: 'Bester Zug',     sym: gSvg(`<path d="${gStar}" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>`),  color: '#81b64c', phrase: 'ist der beste Zug' },
+    excellent:  { desc: 'Fast so gut wie der beste Zug – der Unterschied ist kaum messbar.', label: 'Exzellent',      sym: gCheck, color: '#81b64c', phrase: 'ist exzellent' },
+    good:       { desc: 'Ein solider Zug, der die Stellung im Wesentlichen hält, aber es gab etwas Besseres.', label: 'Gut',            sym: gCheck,  color: '#95b776', phrase: 'ist gut' },
+    forced:     { label: 'Erzwungen',      sym: gSvg(gSt('M5.8 12h11M13.2 7.6l4.4 4.4-4.4 4.4', 3)),  color: '#96af8b', phrase: 'ist erzwungen' },
+    inaccuracy: { desc: 'Ein kleiner Fehler: Die Stellung wird etwas schlechter, aber nichts Entscheidendes geht verloren.', label: 'Ungenauigkeit',  sym: gSvg(gQ(8.9) + gEx(16.4)), color: '#f7c631', phrase: 'ist eine Ungenauigkeit' },
+    mistake:    { desc: 'Ein deutlicher Fehler, der deine Gewinnchancen spürbar senkt – etwa ein Bauer weniger oder eine klar schlechtere Stellung.', label: 'Fehler',         sym: gSvg(gQ(12)),  color: '#ffa459', phrase: 'ist ein Fehler' },
     miss:       { desc: 'Der Gegner hatte gerade einen Fehler gemacht, und du hast die Gelegenheit, ihn zu bestrafen, nicht genutzt.', label: 'Verpasst',       sym: '<svg viewBox="0 0 24 24" width="66%" height="66%" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>', color: '#ff7769', phrase: 'verpasst eine Chance' },
-    blunder:    { desc: 'Ein schwerer Fehler, der die Partie kippen kann – meist wird eine Figur, die Dame oder ein Matt übersehen.', label: 'Patzer',         sym: '??', color: '#fa412d', phrase: 'ist ein Patzer' },
+    blunder:    { desc: 'Ein schwerer Fehler, der die Partie kippen kann – meist wird eine Figur, die Dame oder ein Matt übersehen.', label: 'Patzer',         sym: gSvg(gQ(8.2) + gQ(15.6)), color: '#fa412d', phrase: 'ist ein Patzer' },
   };
   const ORDER = ['book', 'brilliant', 'great', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'miss', 'blunder'];
 

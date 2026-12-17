@@ -122,7 +122,7 @@ function pvToSan(fen, pv, max = 12) {
 function badge(type, extra = '') {
   const c = A.CLASSES[type];
   if (!c) return '';
-  return `<span class="badge ${extra}" style="background:${c.color}" title="${c.label}">${c.sym}</span>`;
+  return `<span class="badge ${extra}" style="background-color:${c.color}" title="${c.label}">${c.sym}</span>`;
 }
 
 // ---------- rendering ----------
