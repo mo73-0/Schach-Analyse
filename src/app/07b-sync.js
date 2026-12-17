@@ -75,7 +75,7 @@ const Sync = {
       const m = syncMeta();
       const fresh = !prev || prev.uid !== u.uid || !m.full;
       this.run(fresh || Date.now() - m.full > 86400000);
-    } else { localStorage.removeItem('sa_sync'); }
+    } else { localStorage.removeItem('sa_sync'); Friends.reset(); }
     if (u && $('mLogin').classList.contains('open')) { $('mLogin').classList.remove('open'); $('loginBox').innerHTML = ''; if (Sync.fromSettings) { Sync.fromSettings = false; renderSettings(); openModal('mSettings'); } }
     this.render();
   },
@@ -110,7 +110,7 @@ const Sync = {
     try { await this.flush(); } catch (e) { /* ignore */ }
     try { await this.fb.signOut(this.auth); } catch (e) { /* ignore */ }
     localStorage.removeItem('sa_sync'); localStorage.removeItem('sa_syncmeta');
-    this.user = null; this.msg = ''; this.err = ''; this.render();
+    this.user = null; this.msg = ''; this.err = ''; Friends.reset(); this.render();
   },
   // ---------- local changes ----------
   touchKey(k) {
@@ -206,7 +206,7 @@ const Sync = {
   async run(full) {
     if (!this.user || this.busy) return;
     this.busy = true; this.err = ''; this.render();
-    try { await this.pull(full); await this.flush(); this.lastPull = Date.now(); }
+    try { await this.pull(full); await this.flush(); this.lastPull = Date.now(); Friends.publish().catch(e => console.warn('publish', e)); Friends.refresh(); }
     catch (e) { this.err = syncErrText(e); console.warn('sync', e); }
     this.busy = false; this.render();
   },
@@ -288,6 +288,7 @@ const Sync = {
       const f = this.fb, uid = this.user.uid, refs = [];
       for (const c of ['games', 'kv']) (await f.getDocs(f.collection(this.db, 'users', uid, c))).forEach(d => refs.push(d.ref));
       for (let i = 0; i < refs.length; i += 400) { const b = f.writeBatch(this.db); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
+      await Friends.wipe();
       await f.deleteUser(this.user);
       localStorage.removeItem('sa_sync'); localStorage.removeItem('sa_syncmeta');
       this.user = null; this.mode = null; this.msg = 'Konto gelöscht.';

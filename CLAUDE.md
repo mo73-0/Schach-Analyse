@@ -19,7 +19,7 @@ Hauptnutzer: iPhone, als Homescreen-App (PWA). Alle Texte in der App sind Deutsc
     Laden), 03-board (Analyse, Darstellung, Varianten-Feedback), 04-interaction (Brett-Bedienung, Fenster), 05-import, 06-clock (Uhr +
     abgeschaltete Spracheingabe), 07-settings (Sicherung, Update-Hinweis, Einstellungen), 08-review (Übersicht), 09-home (Startbildschirm,
     Wertungen + Verlaufsdiagramm, `enrichStored`), 10-insights („Dein Spiel“), 11-training (Aus Fehlern lernen, Kritische Momente),
-    12-opponent (Gegner-Profil), 13-main (Ansichten, Start); 07b-sync (Konto + Abgleich über Firebase); 06b-otb (Profile + Wertung für die Schachuhr); 11b-drills (Weitere Übungen) läuft nach 11-training; 09b-bganalysis (automatische Hintergrundanalyse); 11c-achievements (Erfolge). Neue Teile: Nummer so wählen, dass Top-Level-Code nach seinen Abhängigkeiten läuft.
+    12-opponent (Gegner-Profil), 13-main (Ansichten, Start); 07b-sync (Konto + Abgleich über Firebase); 07c-friends (Freunde); 06b-otb (Profile + Wertung für die Schachuhr); 11b-drills (Weitere Übungen) läuft nach 11-training; 09b-bganalysis (automatische Hintergrundanalyse); 11c-achievements (Erfolge). Neue Teile: Nummer so wählen, dass Top-Level-Code nach seinen Abhängigkeiten läuft.
   - `build.py` – baut `index.html`, schreibt `version.json` (App-Version = Hash der Quellen, für den Update-Hinweis) und setzt die Cache-Version in `sw.js`
   - `test_chess.js` – Perft-/PGN-Tests für `chess.js`
   - `test_layout.py` – Layout-Test in 11 Bildschirmgrößen (iPhone SE … iPad hochkant + 3× Querformat, Referenz = Gerät des Nutzers 393×775):
@@ -336,6 +336,22 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   beim Anmelden, täglich und per Knopf; sonst beim Start/Zurückkehren nur Neues. Buchhaltung `sa_sync`/`sa_syncmeta` (nicht in Sicherung, beim
   Wiederherstellen behalten). „Archiv endgültig löschen“ löscht angemeldet auch Partien + Trainingsfortschritt im Konto. Getestet mit nachgebautem
   Firebase (`/tmp/sync/*.js`, außerhalb des Repos): zwei Geräte, Zusammenführen, automatisches Hochladen.
+- **Freunde** (seit 17.12.2026, Wunsch des Nutzers, `app/07c-friends.js`, nur mit Konto): Startkarte `#frCard` (nach Erfolge, nur angemeldet; „N Freunde · 1 Anfrage · 1 Aufgabe“)
+  → Fenster `#mFriends` (`Friends.open`/`render`): Freund per Zugzwang-Name hinzufügen (`names/{klein}` → uid), Anfragen annehmen/ablehnen, „Neu“ (Aufgaben
+  von Freunden „Lösen“, Rückmeldungen „Kai hat deine Aufgabe gelöst“ ✕), Freundesliste, gesendete Anfragen. Tipp auf Freund → **Profilkarte** zum Vergleichen
+  (Du | Freund: chess.com/Lichess Bullet/Blitz/Schnell live über die APIs mit den Namen aus dem Profil, Trophäen, Genauigkeit letzte 30, analysierte Partien,
+  „Stil wie“, Bilanz am Brett; besserer Wert grün) + „Aufgabe schicken“ (kleine Nebenfunktion, Wunsch: nicht groß darstellen – schickt die zuletzt selbst
+  gelöste, noch nicht an ihn geschickte eigene Aufgabe; gesendete in `sa_syncfrsent`) + „Entfernen“. Fremde Aufgabe läuft im normalen Trainer (`trainFriend`,
+  Kopf „Aufgabe von Kai“, zählt nicht in `sa_train`), Ergebnis geht als `res` zurück (`Friends.report`). **Uhr-Profile verknüpfen:** Profil-Formular „Konto in Zugzwang“
+  (`#otbFr`: Keins / Ich / Freunde → `p.fr` = uid); eingetragene Partie mit verknüpftem Freund geht an ihn (`sendOtb`), seine App übernimmt sie beim nächsten
+  Laden automatisch (`importOtb`: Profile per `fr`, sonst per Name, sonst neu angelegt; gleiche Partie-id, Löschmarken beachtet) – beide sehen Partie und Bilanz
+  (Wertungen rechnet jede App selbst aus ihren Startwerten). Vom Nutzer verworfen: Wochenwettbewerb/Rangliste; „Partien gegeneinander“ erklärt, noch offen.
+  Firestore: `profiles/{uid}` (öffentliche Karte: name, n, av, cc, li, ach, acc, games, style, t – `Friends.publish` nach jedem Abgleich, nur bei Änderung, Merker
+  `sa_syncpub`), `names/{name}` {uid}, `links/{uid}` {to, no} (Freund = beide haben sich in `to`), `inbox/{uid}/items/{id}` (task/res/otb). Konto löschen entfernt
+  alles davon (`Friends.wipe`). **Firestore-Regeln** (vom Nutzer in der Firebase-Konsole zu veröffentlichen):
+  `profiles/{uid}`: read wenn angemeldet, write nur eigene · `names/{n}`: read wenn angemeldet, create wenn `request.resource.data.uid == auth.uid`, update/delete nur eigene ·
+  `links/{uid}`: read wenn angemeldet, write nur eigene · `inbox/{uid}/items/{id}`: read/delete nur Besitzer, create nur wenn `data.from == auth.uid` und der Empfänger den
+  Absender in `links/{uid}.to` hat. Getestet mit erweitertem Nachbau (`/tmp/sync/fs.js` getDoc/setDoc/deleteDoc/array-contains, Test `/tmp/sync/tfr.py`).
 - **Grundregel Scrollen (Wunsch des Nutzers 14.12.2026, gilt für alle künftigen Änderungen):** Scrollen nur dort, wo es vorgesehen ist
   (Startbildschirm, Übersicht, „Dein Spiel“, Einstellungen, Analysebrett mit Zugliste). Übungs-/Aufgabenbildschirme passen genau auf den
   Bildschirm und sind gesperrt: Training (`body.trainfit`), Quiz-Übungen und Kritische Momente (`body.lockview`, `fitView` in

@@ -131,6 +131,7 @@ const Otb = {
   confirm() {
     const g = this.dlg; if (!g) return;
     const d = otbData(); d.g.push(g); otbSave(d);
+    Friends.sendOtb(g, d);
     Clock.otb.saved = true; this.renderRes();
     const { P, games } = otbCompute(d), x = games.find(y => y.g.id === g.id), A = P[g.w];
     const v = A.vs[g.b] || { w: 0, d: 0, l: 0 };
@@ -158,6 +159,12 @@ const Otb = {
     this.level = p && p.src === 'est' ? p.start : 700;
     $('otbOwn').value = p && p.src === 'est' && !OTB_LEVELS.some(l => l[0] === p.start) ? p.start : '';
     $('otbErr').textContent = ''; $('otbLook').textContent = '';
+    // link to a Zugzwang account (you or a friend): games against friends then appear for both
+    const fr = LS.get('sa_sync', null) && Friends.loaded ? [[Friends.me, `Ich (${Friends.myName()})`], ...Friends.friends.map(u => [u, (Friends.profs[u] || {}).name || '?'])] : [];
+    const cur = p ? p.fr || '' : '';
+    if (cur && !fr.some(x => x[0] === cur)) fr.push([cur, 'Verknüpft']);
+    $('otbFrRow').style.display = fr.length ? '' : 'none';
+    $('otbFr').innerHTML = '<option value="">Keins</option>' + fr.map(([u, n]) => `<option value="${u}"${u === cur ? ' selected' : ''}>${esc(n)}</option>`).join('');
     this.renderLevels();
     clkPage('clkNew');
   },
@@ -185,8 +192,10 @@ const Otb = {
       }
     }
     start = Math.max(100, Math.min(3000, Math.round(start)));
-    if (old) Object.assign(old, { name, cc, li, src, start, u: Date.now() });
-    else { const id = 'p' + Date.now().toString(36); d.p.push({ id, name, cc, li, src, start, t: Date.now(), u: Date.now() }); if (this.sel.length < 2) this.sel.push(id); LS.set('sa_otbsel', this.sel); }
+    const fr = $('otbFr').value || '';
+    if (fr && d.p.some(x => x.id !== this.editId && x.fr === fr)) return err('Dieses Konto ist schon mit einem anderen Profil verknüpft.');
+    if (old) Object.assign(old, { name, cc, li, src, start, fr, u: Date.now() });
+    else { const id = 'p' + Date.now().toString(36); d.p.push({ id, name, cc, li, src, start, fr, t: Date.now(), u: Date.now() }); if (this.sel.length < 2) this.sel.push(id); LS.set('sa_otbsel', this.sel); }
     otbSave(d);
     if (old && this.profId === old.id) this.openProf(old.id); else this.openWho();
   },

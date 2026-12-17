@@ -179,7 +179,7 @@ textarea{width:100%;min-height:140px;background:#1e1d1b;color:#fff;border:1px so
 #otbGo,#otbStart,#otbSave{width:100%;padding:14px;font-size:17px;margin-bottom:8px}
 .otbskip{width:100%;background:none;border:0;color:var(--muted);font-size:15px;padding:10px;text-decoration:underline;text-underline-offset:3px}
 .otbf{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);margin:0 0 10px}
-.otbf input{background:var(--panel2);border:0;border-radius:8px;color:#fff;font-size:16px;padding:10px;width:100%}
+.otbf input,.otbf select{background:var(--panel2);border:0;border-radius:8px;color:#fff;font-size:16px;padding:10px;width:100%;font-family:inherit}.otbf select{-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#aaa 50%),linear-gradient(135deg,#aaa 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat}
 .otbsec{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 8px}
 .otblv{grid-template-columns:repeat(2,1fr);margin:0 0 10px}.otblv .clkpre{font-size:15px}
 #otbEst.off{opacity:.45}
@@ -533,7 +533,7 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
 .synbtn{display:block;width:100%;text-align:left;background:var(--panel2);border:0;border-radius:12px;padding:13px 14px;color:#fff;margin-bottom:8px}.synbtn b{display:block;font-size:16px}.synbtn small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.synbtn.danger b{color:#e07a5f}.synbtn:disabled{opacity:.5}
 .synout{width:100%;margin-top:8px}.setbtn{width:100%;background:none;border:0;border-top:1px solid #3a3733;color:#fff;font:inherit;text-align:left;cursor:pointer}a.setbtn{text-decoration:none;color:#fff}.setval{margin-left:auto;color:var(--muted);font-size:14px;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}.setbtn .setval+.setarr{margin-left:2px}.setgap{height:14px}#setList .set select{min-width:96px}
 .settl{display:flex;align-items:center;gap:4px;min-width:0}.setback{background:none;border:0;color:#fff;font-size:30px;line-height:1;padding:0 8px 4px 0;cursor:pointer}
-.setin{width:42%;max-width:180px;background:var(--panel2);border:0;border-radius:6px;color:#fff;padding:7px 10px;font:inherit;font-size:14px}.set label{position:relative}.setprof{gap:12px;padding-top:10px;padding-bottom:10px}.setprof .profname{flex:1;display:flex;flex-direction:column;text-align:left;min-width:0}.setprof .profname b{font-size:17px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.setprof .profname small{font-size:13px;color:#9a958f;margin-top:2px}.avatar{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;object-fit:cover}.accprof{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 16px}.accprof>b{font-size:19px;font-weight:600}.accpic{cursor:pointer;display:block}.acclinks{display:flex;gap:16px}.acclink{background:none;border:0;padding:2px 0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer}#cropView{position:fixed;inset:0;z-index:150;background:#000;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}#cropView .crophead{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}#cropView .crophead button{background:none;border:0;color:#fff;font:inherit;font-size:17px;padding:8px 4px;cursor:pointer}#cropView #cropDone{color:var(--accent);font-weight:600}#cropView .cropstage{flex:1;position:relative;overflow:hidden;touch-action:none;margin-bottom:env(safe-area-inset-bottom)}#cropView .cropstage img{position:absolute;left:50%;top:50%;max-width:none;pointer-events:none;-webkit-user-drag:none}#cropView .cropring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 2000px rgba(0,0,0,.62);border:1.5px solid rgba(255,255,255,.85);pointer-events:none}.infob{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;margin-left:5px;border-radius:50%;border:1.2px solid #8a8580;background:none;color:#bbb;opacity:.6;font:700 8.5px/1 Georgia,serif;font-style:italic;vertical-align:2px;padding:0;cursor:pointer;position:relative}.infob::after{content:"";position:absolute;inset:-10px}.infopop{position:absolute;left:0;top:calc(100% + 8px);z-index:20;width:min(270px,70vw);background:#45413c;color:#eee;font-size:13px;font-weight:400;line-height:1.4;padding:9px 11px;border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.45)}.infopop::before{content:"";position:absolute;top:-6px;left:var(--ax,12px);border:6px solid transparent;border-top:0;border-bottom-color:#45413c}
+.setin{width:42%;max-width:180px;background:var(--panel2);border:0;border-radius:6px;color:#fff;padding:7px 10px;font:inherit;font-size:14px}.set label{position:relative}.setprof{gap:12px;padding-top:10px;padding-bottom:10px}.setprof .profname{flex:1;display:flex;flex-direction:column;text-align:left;min-width:0}.setprof .profname b{font-size:17px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.setprof .profname small{font-size:13px;color:#9a958f;margin-top:2px}.avatar{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;object-fit:cover}.accprof{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 16px}.accprof>b{font-size:19px;font-weight:600}.accpic{cursor:pointer;display:block}.acclinks{display:flex;gap:16px}.acclink{background:none;border:0;padding:2px 0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer}#cropView{position:fixed;inset:0;z-index:150;background:#000;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}#cropView .crophead{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}#cropView .crophead button{background:none;border:0;color:#fff;font:inherit;font-size:17px;padding:8px 4px;cursor:pointer}#cropView #cropDone{color:var(--accent);font-weight:600}#cropView .cropstage{flex:1;position:relative;overflow:hidden;touch-action:none;margin-bottom:env(safe-area-inset-bottom)}#cropView .cropstage img{position:absolute;left:50%;top:50%;max-width:none;pointer-events:none;-webkit-user-drag:none}#cropView .cropring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 2000px rgba(0,0,0,.62);border:1.5px solid rgba(255,255,255,.85);pointer-events:none}.frtitle{display:flex;align-items:center;gap:8px;min-width:0}.frtitle span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fradd{display:flex;gap:8px;margin:2px 0 6px}.fradd input{flex:1;min-width:0;background:var(--panel2);border:0;border-radius:8px;color:#fff;padding:10px 12px;font:inherit;font-size:16px}.frrow{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #3a3733;cursor:pointer}.frrow .frn{flex:1;min-width:0;display:flex;flex-direction:column}.frrow .frn b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frrow .frn small{color:#9a958f;font-size:13px}.frbtn{padding:7px 10px;font-size:14px}.frnew{color:var(--accent)}.frhead{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;text-align:center;margin:4px 0 10px}.frhead span{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}.frhead b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.frgroup:empty{display:none}.frgroup{margin-bottom:12px}.frgh{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9a958f;padding:6px 0;border-bottom:1px solid #3a3733}.frcmp{display:grid;grid-template-columns:1fr 1fr 1fr;padding:7px 0;border-bottom:1px solid #33302c;font-size:14px;align-items:center}.frcmp span:first-child{color:#bbb}.frcmp span+span{text-align:center}.frcmp .win{color:var(--accent);font-weight:700}.frrec{padding:8px 0;font-size:14px}.frbtns{display:flex;flex-direction:column;gap:8px;margin-top:6px}.infob{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;margin-left:5px;border-radius:50%;border:1.2px solid #8a8580;background:none;color:#bbb;opacity:.6;font:700 8.5px/1 Georgia,serif;font-style:italic;vertical-align:2px;padding:0;cursor:pointer;position:relative}.infob::after{content:"";position:absolute;inset:-10px}.infopop{position:absolute;left:0;top:calc(100% + 8px);z-index:20;width:min(270px,70vw);background:#45413c;color:#eee;font-size:13px;font-weight:400;line-height:1.4;padding:9px 11px;border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.45)}.infopop::before{content:"";position:absolute;top:-6px;left:var(--ax,12px);border:6px solid transparent;border-top:0;border-bottom-color:#45413c}
 .setsub{margin:14px 0 0;font-size:12px;color:var(--muted);font-weight:600}.set small.accok{color:#81b64c}.set small.accbad{color:#e06c5a}
 .setprev{width:200px;margin:4px auto 12px;aspect-ratio:1;border-radius:4px;overflow:hidden;position:relative}.setprev .board{position:relative}
 .about{text-align:center;padding:6px 0 4px}.abname{font-size:22px;font-weight:800;color:#81b64c}.abver{color:var(--muted);font-size:13px;margin-top:4px}.abtxt{font-size:14px;color:#ccc;line-height:1.45;margin:6px 0 4px}
@@ -618,6 +618,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
     <div class="card homecard" id="insCard" style="display:none"></div>
     <div class="card homecard" id="trainHome" style="display:none"></div>
     <button class="clkcard" id="achCard"></button>
+    <button class="clkcard" id="frCard" style="display:none"></button>
     <button class="clkcard" id="bHomeClock"><span class="clkico"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="14" r="8"/><path d="M12 14V10M10 2h4M12 2v4M19 7l1.5-1.5"/></svg></span><span><b>Schachuhr</b><small>Für Partien am Brett – klassisch oder mit Spracheingabe</small></span><span class="clkarr">›</span></button>
     <div class="row homeact"><button class="iconbtn" id="bHomePgn">PGN einfügen</button><button class="iconbtn" id="bHomeSaved">Gespeicherte Analysen</button><button class="iconbtn" id="bHomeFree">Analysebrett</button></div>
    </div>
@@ -708,6 +709,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="clkNew" class="clkpage" style="display:none">
     <h2><button class="iconbtn" data-clkback="clkProfBack">‹</button><span id="otbEditTitle">Neues Profil</span><button class="iconbtn" data-clkclose>✕</button></h2>
     <label class="otbf">Name <input id="otbName" maxlength="24" autocomplete="off"></label>
+    <label class="otbf" id="otbFrRow" style="display:none">Konto in Zugzwang <select id="otbFr"></select></label>
     <div class="otbsec">Startwertung</div>
     <div class="clknames"><label>chess.com-Name <input id="otbCc" autocomplete="off" autocapitalize="off"></label><label>Lichess-Name <input id="otbLi" autocomplete="off" autocapitalize="off"></label></div>
     <div class="hint" id="otbLook" style="margin:0"></div>
@@ -771,6 +773,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="accBox"></div>
 </div></div>
 
+<div class="modal" id="mFriends"><div class="sheet"><h2><span id="frTitle" class="frtitle">Freunde</span><button class="iconbtn" data-close>✕</button></h2><div id="frBox"></div></div></div>
 <div class="modal" id="mAch"><div class="sheet"><h2>Erfolge <button class="iconbtn" data-close>✕</button></h2><div class="hint" style="margin-top:0">Trophäen für sauberes Spielen, Training und Fortschritt.</div><div id="achAll"></div></div></div>
 <div class="modal" id="mDrills"><div class="sheet">
   <h2>Alle Übungen <button class="iconbtn" data-close>✕</button></h2>
@@ -782,7 +785,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="e00173d8";window.SA_BUILT="17.12.2026 03:06";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="fc1af710";window.SA_BUILT="17.12.2026 03:30";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -4412,6 +4415,7 @@ const Otb = {
   confirm() {
     const g = this.dlg; if (!g) return;
     const d = otbData(); d.g.push(g); otbSave(d);
+    Friends.sendOtb(g, d);
     Clock.otb.saved = true; this.renderRes();
     const { P, games } = otbCompute(d), x = games.find(y => y.g.id === g.id), A = P[g.w];
     const v = A.vs[g.b] || { w: 0, d: 0, l: 0 };
@@ -4439,6 +4443,12 @@ const Otb = {
     this.level = p && p.src === 'est' ? p.start : 700;
     $('otbOwn').value = p && p.src === 'est' && !OTB_LEVELS.some(l => l[0] === p.start) ? p.start : '';
     $('otbErr').textContent = ''; $('otbLook').textContent = '';
+    // link to a Zugzwang account (you or a friend): games against friends then appear for both
+    const fr = LS.get('sa_sync', null) && Friends.loaded ? [[Friends.me, `Ich (${Friends.myName()})`], ...Friends.friends.map(u => [u, (Friends.profs[u] || {}).name || '?'])] : [];
+    const cur = p ? p.fr || '' : '';
+    if (cur && !fr.some(x => x[0] === cur)) fr.push([cur, 'Verknüpft']);
+    $('otbFrRow').style.display = fr.length ? '' : 'none';
+    $('otbFr').innerHTML = '<option value="">Keins</option>' + fr.map(([u, n]) => `<option value="${u}"${u === cur ? ' selected' : ''}>${esc(n)}</option>`).join('');
     this.renderLevels();
     clkPage('clkNew');
   },
@@ -4466,8 +4476,10 @@ const Otb = {
       }
     }
     start = Math.max(100, Math.min(3000, Math.round(start)));
-    if (old) Object.assign(old, { name, cc, li, src, start, u: Date.now() });
-    else { const id = 'p' + Date.now().toString(36); d.p.push({ id, name, cc, li, src, start, t: Date.now(), u: Date.now() }); if (this.sel.length < 2) this.sel.push(id); LS.set('sa_otbsel', this.sel); }
+    const fr = $('otbFr').value || '';
+    if (fr && d.p.some(x => x.id !== this.editId && x.fr === fr)) return err('Dieses Konto ist schon mit einem anderen Profil verknüpft.');
+    if (old) Object.assign(old, { name, cc, li, src, start, fr, u: Date.now() });
+    else { const id = 'p' + Date.now().toString(36); d.p.push({ id, name, cc, li, src, start, fr, t: Date.now(), u: Date.now() }); if (this.sel.length < 2) this.sel.push(id); LS.set('sa_otbsel', this.sel); }
     otbSave(d);
     if (old && this.profId === old.id) this.openProf(old.id); else this.openWho();
   },
@@ -4998,7 +5010,7 @@ const Sync = {
       const m = syncMeta();
       const fresh = !prev || prev.uid !== u.uid || !m.full;
       this.run(fresh || Date.now() - m.full > 86400000);
-    } else { localStorage.removeItem('sa_sync'); }
+    } else { localStorage.removeItem('sa_sync'); Friends.reset(); }
     if (u && $('mLogin').classList.contains('open')) { $('mLogin').classList.remove('open'); $('loginBox').innerHTML = ''; if (Sync.fromSettings) { Sync.fromSettings = false; renderSettings(); openModal('mSettings'); } }
     this.render();
   },
@@ -5033,7 +5045,7 @@ const Sync = {
     try { await this.flush(); } catch (e) { /* ignore */ }
     try { await this.fb.signOut(this.auth); } catch (e) { /* ignore */ }
     localStorage.removeItem('sa_sync'); localStorage.removeItem('sa_syncmeta');
-    this.user = null; this.msg = ''; this.err = ''; this.render();
+    this.user = null; this.msg = ''; this.err = ''; Friends.reset(); this.render();
   },
   // ---------- local changes ----------
   touchKey(k) {
@@ -5129,7 +5141,7 @@ const Sync = {
   async run(full) {
     if (!this.user || this.busy) return;
     this.busy = true; this.err = ''; this.render();
-    try { await this.pull(full); await this.flush(); this.lastPull = Date.now(); }
+    try { await this.pull(full); await this.flush(); this.lastPull = Date.now(); Friends.publish().catch(e => console.warn('publish', e)); Friends.refresh(); }
     catch (e) { this.err = syncErrText(e); console.warn('sync', e); }
     this.busy = false; this.render();
   },
@@ -5211,6 +5223,7 @@ const Sync = {
       const f = this.fb, uid = this.user.uid, refs = [];
       for (const c of ['games', 'kv']) (await f.getDocs(f.collection(this.db, 'users', uid, c))).forEach(d => refs.push(d.ref));
       for (let i = 0; i < refs.length; i += 400) { const b = f.writeBatch(this.db); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
+      await Friends.wipe();
       await f.deleteUser(this.user);
       localStorage.removeItem('sa_sync'); localStorage.removeItem('sa_syncmeta');
       this.user = null; this.mode = null; this.msg = 'Konto gelöscht.';
@@ -5355,6 +5368,289 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { clearTimeout(Sync.timer); Sync.flush().catch(() => {}); }
   else if (Date.now() - Sync.lastPull > 30000) Sync.run(false);
 });
+
+// Friends (17.12.2026, wish of the user): add friends by their Zugzwang name, compare profile cards, send a task from your own
+// games now and then (small extra, not a big feature), and link clock profiles to friends so a game at the board appears
+// for both. Part of the app closure (runs after 07b-sync.js). Needs a signed-in account (Sync.user).
+// Firestore (besides the private users/{uid}/…):
+//   profiles/{uid}       public card: name, avatar, chess.com/Lichess names, trophies, accuracy, games, style – any signed-in user may read
+//   names/{lowercase}    { uid } – find a friend by name
+//   links/{uid}          { to: [uids I added], no: [uids whose request I declined] } – friends = both added each other
+//   inbox/{uid}/items/x  { type: 'task' | 'res' | 'otb', from, fromName, … } – only people the owner added may write here
+let trainFriend = null; // inbox item of a friend's task being solved in the trainer (see 11-training.js)
+const frAv = (src, name, px) => {
+  const st = `width:${px}px;height:${px}px;font-size:${Math.round(px * 0.44)}px`;
+  return src ? `<img class="avatar" src="${src}" style="${st}" alt="">` : `<span class="avatar" style="${st}">${esc((String(name || '?').trim()[0] || '?').toUpperCase())}</span>`;
+};
+const frId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+// trophies without side effects (achEval would swallow the unlock toasts)
+function frAchCounts() {
+  try {
+    const D = achData(), others = ACH.filter(a => !a.meta), done = others.filter(a => { const [c, g] = a.p(D); return c >= g; });
+    const plat = done.length === others.length ? 1 : 0, n = t => done.filter(a => a.t === t).length;
+    return { n: done.length + plat, tot: ACH.length, g: n('g'), s: n('s'), b: n('b'), p: plat };
+  } catch (e) { return null; }
+}
+function frMyStats() {
+  const own = storedGames().filter(g => g.st && g.st.me).sort((a, b) => gameTime(b) - gameTime(a));
+  const accs = own.slice(0, 30).map(g => (g.st.me === 'w' ? g.st.aw : g.st.ab)).filter(x => typeof x === 'number');
+  let style = '';
+  try { const st = Insights.styleStats(insGames(INS_STYLE_GAMES).map(r => r.gm), 15); if (st.enough) style = st.player.name; } catch (e) { /* ignore */ }
+  return { acc: accs.length >= 5 ? Math.round(accs.reduce((a, b) => a + b, 0) / accs.length * 10) / 10 : null, games: own.length, style };
+}
+// current online ratings (bullet, blitz, rapid) of a chess.com / Lichess name, cached for the session
+const frRatingCache = new Map();
+function frRatings(src, user) {
+  if (!user) return Promise.resolve(null);
+  const k = src + ':' + user.toLowerCase();
+  if (!frRatingCache.has(k)) {
+    const p = (src === 'cc'
+      ? getJson(`https://api.chess.com/pub/player/${encodeURIComponent(user.toLowerCase())}/stats`).then(s => ({ bullet: s.chess_bullet && s.chess_bullet.last && s.chess_bullet.last.rating, blitz: s.chess_blitz && s.chess_blitz.last && s.chess_blitz.last.rating, rapid: s.chess_rapid && s.chess_rapid.last && s.chess_rapid.last.rating }))
+      : getJson(`https://lichess.org/api/user/${encodeURIComponent(user)}`).then(u => { const r = k2 => (u.perfs && u.perfs[k2] && u.perfs[k2].games ? u.perfs[k2].rating : undefined); return { bullet: r('bullet'), blitz: r('blitz'), rapid: r('rapid') }; })
+    ).catch(() => null);
+    frRatingCache.set(k, p);
+  }
+  return frRatingCache.get(k);
+}
+
+const Friends = {
+  to: [], no: [], friends: [], incoming: [], sent: [], inbox: [], profs: {}, loaded: false, busy: false, view: null, err: '', msg: '', lastRefresh: 0,
+  get on() { return !!(Sync.user && Sync.db); },
+  get me() { return Sync.user ? Sync.user.uid : null; },
+  myName() { return syncName(Sync.user, LS.get('sa_sync', null)); },
+  ref(...p) { return Sync.fb.doc(Sync.db, ...p); },
+  // ---------- own public card ----------
+  async publish(force) {
+    if (!this.on) return;
+    const f = Sync.fb, uid = this.me, name = this.myName();
+    const prof = Object.assign({ name, n: name.toLowerCase(), av: LS.get('sa_avatar', '') || '', cc: S.ccUser || '', li: S.liUser || '', ach: frAchCounts() }, frMyStats());
+    const sig = JSON.stringify(prof), last = LS.get('sa_syncpub', {});
+    if (!force && last.sig === sig && Date.now() - (last.t || 0) < 7 * 86400000) return;
+    prof.t = Date.now();
+    await f.setDoc(this.ref('profiles', uid), prof);
+    // name for the search (first come; a name taken by someone else just isn't findable)
+    const nr = this.ref('names', prof.n), nd = await f.getDoc(nr);
+    if (!nd.exists() || nd.data().uid === uid) { if (!nd.exists()) await f.setDoc(nr, { uid }); }
+    if (last.n && last.n !== prof.n) { try { const od = await f.getDoc(this.ref('names', last.n)); if (od.exists() && od.data().uid === uid) await f.deleteDoc(this.ref('names', last.n)); } catch (e) { /* ignore */ } }
+    try { localStorage.setItem('sa_syncpub', JSON.stringify({ sig, t: Date.now(), n: prof.n })); } catch (e) { /* ignore */ }
+  },
+  // ---------- load friends, requests and inbox ----------
+  async refresh() {
+    if (!this.on || this.busy) return;
+    this.busy = true;
+    try {
+      const f = Sync.fb, uid = this.me;
+      const mine = await f.getDoc(this.ref('links', uid)), md = mine.exists() ? mine.data() : {};
+      this.to = md.to || []; this.no = md.no || [];
+      const inc = new Set(); (await f.getDocs(f.query(f.collection(Sync.db, 'links'), f.where('to', 'array-contains', uid)))).forEach(d => inc.add(d.id));
+      this.friends = this.to.filter(u => inc.has(u));
+      this.sent = this.to.filter(u => !inc.has(u));
+      this.incoming = [...inc].filter(u => !this.to.includes(u) && !this.no.includes(u));
+      const need = [...new Set([...this.to, ...this.incoming])];
+      await Promise.all(need.map(async u => { try { const d = await f.getDoc(this.ref('profiles', u)); this.profs[u] = d.exists() ? d.data() : { name: '?' }; } catch (e) { this.profs[u] = this.profs[u] || { name: '?' }; } }));
+      const items = []; (await f.getDocs(f.collection(Sync.db, 'inbox', uid, 'items'))).forEach(d => items.push(Object.assign({ id: d.id }, d.data())));
+      // games at the board are taken over right away; tasks and results wait in the list
+      for (const it of items.filter(x => x.type === 'otb')) { try { this.importOtb(it); await f.deleteDoc(this.ref('inbox', uid, 'items', it.id)); } catch (e) { console.warn('otb import', e); } }
+      this.inbox = items.filter(x => x.type !== 'otb' && this.friends.includes(x.from)).sort((a, b) => (b.sent || 0) - (a.sent || 0));
+      this.loaded = true; this.lastRefresh = Date.now();
+    } catch (e) { console.warn('friends', e); this.err = syncErrText(e); }
+    this.busy = false;
+    this.renderCard(); if ($('mFriends').classList.contains('open')) this.render();
+  },
+  async setLinks(to, no) {
+    this.to = [...new Set(to)]; this.no = [...new Set(no)].filter(u => !this.to.includes(u));
+    await Sync.fb.setDoc(this.ref('links', this.me), { to: this.to, no: this.no });
+  },
+  async add(name) {
+    this.err = ''; this.msg = '';
+    const n = (name || '').trim().toLowerCase();
+    if (!n) return;
+    try {
+      const d = await Sync.fb.getDoc(this.ref('names', n));
+      if (!d.exists()) { this.err = 'Kein Konto mit diesem Namen gefunden.'; this.render(); return; }
+      const uid = d.data().uid;
+      if (uid === this.me) { this.err = 'Das bist du selbst.'; this.render(); return; }
+      if (this.to.includes(uid)) { this.err = 'Schon hinzugefügt.'; this.render(); return; }
+      await this.setLinks(this.to.concat(uid), this.no);
+      await this.refresh();
+      this.msg = this.friends.includes(uid) ? '' : 'Anfrage gesendet.';
+    } catch (e) { this.err = syncErrText(e); }
+    this.render();
+  },
+  async accept(uid) { try { await this.setLinks(this.to.concat(uid), this.no); await this.refresh(); } catch (e) { this.err = syncErrText(e); this.render(); } },
+  async decline(uid) { try { await this.setLinks(this.to, this.no.concat(uid)); await this.refresh(); } catch (e) { this.err = syncErrText(e); this.render(); } },
+  async remove(uid) {
+    if (!window.confirm(`${this.profs[uid] ? this.profs[uid].name : 'Freund'} entfernen?`)) return;
+    try { await this.setLinks(this.to.filter(u => u !== uid), this.no.concat(uid)); this.view = null; await this.refresh(); } catch (e) { this.err = syncErrText(e); this.render(); }
+  },
+  async send(uid, item) {
+    const id = frId();
+    await Sync.fb.setDoc(this.ref('inbox', uid, 'items', id), Object.assign({ from: this.me, fromName: this.myName(), sent: Date.now() }, item));
+  },
+  // ---------- tasks ----------
+  async sendTask(uid) {
+    this.err = ''; this.msg = '';
+    const prog = trainProg(), sentTo = LS.get('sa_syncfrsent', {}), done = sentTo[uid] || [];
+    const all = buildTasks(true), solved = all.filter(t => prog[t.id] && prog[t.id].ok).sort((a, b) => prog[b.id].at - prog[a.id].at);
+    const t = solved.find(x => !done.includes(x.id)) || all.find(x => !done.includes(x.id));
+    if (!t) { this.err = 'Keine Aufgabe zum Schicken – analysiere zuerst ein paar eigene Partien.'; this.render(); return; }
+    try {
+      const task = JSON.parse(JSON.stringify(t)); delete task.gt;
+      await this.send(uid, { type: 'task', t: task });
+      done.push(t.id); sentTo[uid] = done.slice(-200);
+      try { localStorage.setItem('sa_syncfrsent', JSON.stringify(sentTo)); } catch (e) { /* ignore */ }
+      this.msg = 'Aufgabe geschickt.';
+    } catch (e) { this.err = syncErrText(e); }
+    this.render();
+  },
+  solve(itemId) {
+    const it = this.inbox.find(x => x.id === itemId); if (!it || !it.t) return;
+    trainTimed = false;
+    trainFriend = it;
+    trainTasks = [Object.assign({}, it.t, { id: 'fr:' + it.id, gt: it.sent, fromName: it.fromName })];
+    openTask(0);
+  },
+  // called by the trainer when a friend's task is finished (ok = without the solution)
+  async report(it, ok, tries) {
+    if (!it || it.reported) return; it.reported = true;
+    this.inbox = this.inbox.filter(x => x.id !== it.id); this.renderCard();
+    try {
+      await Sync.fb.deleteDoc(this.ref('inbox', this.me, 'items', it.id));
+      await this.send(it.from, { type: 'res', ok, tries });
+    } catch (e) { console.warn('report', e); }
+  },
+  async dismiss(itemId) {
+    this.inbox = this.inbox.filter(x => x.id !== itemId); this.render(); this.renderCard();
+    try { await Sync.fb.deleteDoc(this.ref('inbox', this.me, 'items', itemId)); } catch (e) { /* ignore */ }
+  },
+  // ---------- clock games at the board ----------
+  // after a game was entered: send it to every friend linked to one of the two profiles
+  sendOtb(g, d) {
+    if (!this.on) return;
+    const side = id => { const p = d.p.find(x => x.id === id) || {}; return { name: p.name, fr: p.fr || '', src: p.src, cc: p.cc || '', li: p.li || '', start: p.start }; };
+    const w = side(g.w), b = side(g.b);
+    for (const u of new Set([w.fr, b.fr])) if (u && u !== this.me && this.friends.includes(u)) this.send(u, { type: 'otb', g: { id: g.id, t: g.t, r: g.r, tc: g.tc }, w, b }).catch(e => console.warn('otb send', e));
+  },
+  importOtb(it) {
+    const d = otbData();
+    if (d.g.some(g => g.id === it.g.id) || d.x.includes(it.g.id)) return;
+    const find = s => {
+      let p = s.fr && d.p.find(x => x.fr === s.fr);
+      if (!p && s.fr === it.from) p = d.p.find(x => !x.fr && x.name.toLowerCase() === String(s.name).toLowerCase());
+      if (!p) {
+        let name = s.fr === this.me ? this.myName() : s.name || '?', k = 2;
+        while (d.p.some(x => x.name.toLowerCase() === name.toLowerCase())) name = `${s.name} (${k++})`;
+        p = { id: 'p' + frId(), name, cc: s.cc, li: s.li, src: s.src || 'est', start: s.start || 700, fr: s.fr || '', t: Date.now(), u: Date.now() };
+        d.p.push(p);
+      } else if (s.fr && !p.fr) { p.fr = s.fr; p.u = Date.now(); }
+      return p.id;
+    };
+    d.g.push({ id: it.g.id, t: it.g.t, w: find(it.w), b: find(it.b), r: it.g.r, tc: it.g.tc });
+    otbSave(d);
+  },
+  // clock record between me and a friend (both profiles linked)
+  boardRecord(uid) {
+    const d = otbData(), me = d.p.find(p => p.fr === this.me), fr = d.p.find(p => p.fr === uid);
+    if (!me || !fr) return null;
+    const v = otbCompute(d).P[me.id].vs[fr.id];
+    return v && v.w + v.d + v.l ? v : null;
+  },
+  // account deletion: remove the public card, name, links and inbox
+  async wipe() {
+    const f = Sync.fb, uid = this.me, last = LS.get('sa_syncpub', {});
+    const refs = [this.ref('profiles', uid), this.ref('links', uid)];
+    try { const n = this.myName().toLowerCase(), d = await f.getDoc(this.ref('names', n)); if (d.exists() && d.data().uid === uid) refs.push(this.ref('names', n)); } catch (e) { /* ignore */ }
+    if (last.n && last.n !== this.myName().toLowerCase()) refs.push(this.ref('names', last.n));
+    try { (await f.getDocs(f.collection(Sync.db, 'inbox', uid, 'items'))).forEach(d => refs.push(d.ref)); } catch (e) { /* ignore */ }
+    for (const r of refs) { try { await f.deleteDoc(r); } catch (e) { /* ignore */ } }
+    localStorage.removeItem('sa_syncpub');
+    this.reset();
+  },
+  reset() { this.to = []; this.no = []; this.friends = []; this.incoming = []; this.sent = []; this.inbox = []; this.profs = {}; this.loaded = false; this.view = null; this.renderCard(); },
+  // ---------- start screen card ----------
+  renderCard() {
+    const el = $('frCard'); if (!el) return;
+    if (!LS.get('sa_sync', null)) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    const n = this.friends.length, tasks = this.inbox.filter(x => x.type === 'task').length, req = this.incoming.length;
+    const extra = [req ? `${req} ${req === 1 ? 'Anfrage' : 'Anfragen'}` : '', tasks ? `${tasks} ${tasks === 1 ? 'Aufgabe' : 'Aufgaben'}` : ''].filter(Boolean).join(' · ');
+    el.innerHTML = `<span class="clkico"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.2c2.9.3 5 2.3 5 5.3"/></svg></span>` +
+      `<span><b>Freunde</b><small>${!this.loaded ? '…' : n ? `${n} ${n === 1 ? 'Freund' : 'Freunde'}` : 'Noch keine Freunde'}${extra ? ` · <span class="frnew">${extra}</span>` : ''}</small></span><span class="clkarr">›</span>`;
+  },
+  // ---------- window ----------
+  open() {
+    this.view = null; this.err = ''; this.msg = '';
+    openModal('mFriends'); this.render();
+    Sync.load().then(() => { if (this.on) { this.publish().catch(() => {}); this.refresh(); } }).catch(() => {});
+  },
+  render() {
+    const box = $('frBox'); if (!box) return;
+    const note = `${this.err ? `<div class="hint synerr">${esc(this.err)}</div>` : ''}${this.msg ? `<div class="hint">${esc(this.msg)}</div>` : ''}`;
+    if (!LS.get('sa_sync', null)) { $('frTitle').textContent = 'Freunde'; box.innerHTML = `<div class="hint">Für Freunde brauchst du ein Konto.</div><button class="primary" id="frLogin">Anmelden</button>`; return; }
+    if (this.view) { this.renderProfile(this.view, note); return; }
+    $('frTitle').textContent = 'Freunde';
+    const name = u => esc((this.profs[u] || {}).name || '…');
+    const row = (u, right, sub) => `<div class="frrow" ${right ? '' : `data-fprof="${u}"`}>${frAv((this.profs[u] || {}).av, (this.profs[u] || {}).name, 40)}<span class="frn"><b>${name(u)}</b>${sub ? `<small>${sub}</small>` : ''}</span>${right || '<span class="setarr">›</span>'}</div>`;
+    let h = `<div class="fradd"><input id="frName" placeholder="Name deines Freundes" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="iconbtn" id="frAdd">Hinzufügen</button></div>${note}`;
+    if (this.incoming.length) h += `<h4 class="seth">Anfragen</h4>` + this.incoming.map(u => row(u, `<button class="iconbtn primary frbtn" data-facc="${u}">Annehmen</button><button class="iconbtn frbtn" data-fdec="${u}">Ablehnen</button>`)).join('');
+    if (this.inbox.length) h += `<h4 class="seth">Neu</h4>` + this.inbox.map(it => it.type === 'task'
+      ? `<div class="frrow">${frAv((this.profs[it.from] || {}).av, it.fromName, 40)}<span class="frn"><b>Aufgabe von ${esc(it.fromName)}</b><small>${timeAgo(it.sent)}</small></span><button class="iconbtn primary frbtn" data-fsolve="${it.id}">Lösen</button></div>`
+      : `<div class="frrow">${frAv((this.profs[it.from] || {}).av, it.fromName, 40)}<span class="frn"><b>${esc(it.fromName)} hat deine Aufgabe ${it.ok ? 'gelöst' : 'mit Lösungshilfe geschafft'}</b><small>${it.ok ? (it.tries === 1 ? 'im ersten Versuch' : `im ${it.tries}. Versuch`) + ' · ' : ''}${timeAgo(it.sent)}</small></span><button class="otbdel" data-fdis="${it.id}" aria-label="Ausblenden">✕</button></div>`).join('');
+    h += `<h4 class="seth">Deine Freunde</h4>`;
+    h += this.friends.length ? this.friends.map(u => row(u, '', '')).join('') : `<div class="hint">${this.loaded ? 'Noch keine Freunde.' : 'Wird geladen …'}</div>`;
+    if (this.sent.length) h += this.sent.map(u => row(u, `<button class="otbdel" data-fwd="${u}" aria-label="Anfrage zurückziehen">✕</button>`, 'Anfrage gesendet')).join('');
+    box.innerHTML = h;
+  },
+  renderProfile(uid, note) {
+    const p = this.profs[uid] || { name: '?' }, box = $('frBox');
+    const mine = Object.assign({ name: this.myName(), av: LS.get('sa_avatar', '') || '', cc: S.ccUser, li: S.liUser, ach: frAchCounts() }, frMyStats());
+    $('frTitle').innerHTML = `<button class="iconbtn" id="frBack">‹</button><span>${esc(p.name)}</span>`;
+    const cell = v => (v === null || v === undefined || v === '' ? '–' : esc(String(v)));
+    const better = (a, b, hi = true) => (typeof a === 'number' && typeof b === 'number' && a !== b ? ((a > b) === hi ? 0 : 1) : -1);
+    const line = (label, a, b, cmp) => { const w = cmp === undefined ? -1 : cmp; return `<div class="frcmp"><span>${label}</span><span class="${w === 0 ? 'win' : ''}">${cell(a)}</span><span class="${w === 1 ? 'win' : ''}">${cell(b)}</span></div>`; };
+    const achTxt = a => (a ? `${a.n} von ${a.tot}` : null), achSub = a => (a ? `${a.g} G · ${a.s} S · ${a.b} B` : null);
+    const rec = this.boardRecord(uid);
+    let h = `<div class="frhead"><span></span><span>${frAv(mine.av, mine.name, 56)}<b>Du</b></span><span>${frAv(p.av, p.name, 56)}<b>${esc(p.name)}</b></span></div>`;
+    h += `<div id="frRatings">${['cc', 'li'].map(src => `<div class="frgroup" data-frsrc="${src}"></div>`).join('')}</div>`;
+    h += `<div class="frgroup"><div class="frgh">Zugzwang</div>` +
+      line('Trophäen', achTxt(mine.ach), achTxt(p.ach), better(mine.ach && mine.ach.n, p.ach && p.ach.n)) +
+      line('', achSub(mine.ach), achSub(p.ach)) +
+      line('Genauigkeit', mine.acc !== null ? `${String(mine.acc).replace('.', ',')} %` : null, p.acc !== null && p.acc !== undefined ? `${String(p.acc).replace('.', ',')} %` : null, better(mine.acc, p.acc)) +
+      line('Analysierte Partien', mine.games, p.games) +
+      line('Stil wie', mine.style || null, p.style || null) + `</div>`;
+    if (rec) h += `<div class="frgroup"><div class="frgh">Am Brett gegeneinander</div><div class="frrec">${otbRec(rec)}</div></div>`;
+    h += `${note}<div class="frbtns"><button class="primary" id="frSend" data-fsend="${uid}">Aufgabe schicken</button><button class="iconbtn danger" data-frem="${uid}">Entfernen</button></div>`;
+    box.innerHTML = h;
+    // online ratings load afterwards
+    const labels = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Schnellschach' };
+    for (const src of ['cc', 'li']) {
+      if (!mine[src] && !p[src]) continue;
+      Promise.all([frRatings(src, mine[src]), frRatings(src, p[src])]).then(([a, b]) => {
+        const g = box.querySelector(`[data-frsrc="${src}"]`); if (!g || this.view !== uid) return;
+        const rows = Object.keys(labels).filter(k => (a && a[k]) || (b && b[k]));
+        if (!rows.length) return;
+        g.innerHTML = `<div class="frgh">${src === 'cc' ? 'chess.com' : 'Lichess'}</div>` + rows.map(k => line(labels[k], a && a[k], b && b[k], better(a && a[k], b && b[k]))).join('');
+      });
+    }
+  },
+};
+$('frCard').addEventListener('click', () => Friends.open());
+$('frBox').addEventListener('click', e => {
+  const t = e.target, q = s => t.closest(s);
+  let b;
+  if (q('#frLogin')) { closeModals(); openLogin(); return; }
+  if (q('#frAdd')) { Friends.add($('frName').value); return; }
+  if ((b = q('[data-facc]'))) { Friends.accept(b.dataset.facc); return; }
+  if ((b = q('[data-fdec]'))) { Friends.decline(b.dataset.fdec); return; }
+  if ((b = q('[data-fwd]'))) { const u = b.dataset.fwd; Friends.setLinks(Friends.to.filter(x => x !== u), Friends.no).then(() => Friends.refresh()).catch(err => { Friends.err = syncErrText(err); Friends.render(); }); return; }
+  if ((b = q('[data-fsolve]'))) { Friends.solve(b.dataset.fsolve); return; }
+  if ((b = q('[data-fdis]'))) { Friends.dismiss(b.dataset.fdis); return; }
+  if ((b = q('[data-fsend]'))) { Friends.sendTask(b.dataset.fsend); return; }
+  if ((b = q('[data-frem]'))) { Friends.remove(b.dataset.frem); return; }
+  if ((b = q('[data-fprof]'))) { Friends.view = b.dataset.fprof; Friends.err = ''; Friends.msg = ''; Friends.render(); $('mFriends').querySelector('.sheet').scrollTop = 0; }
+});
+$('frTitle').addEventListener('click', e => { if (e.target.closest('#frBack')) { Friends.view = null; Friends.err = ''; Friends.msg = ''; Friends.render(); } });
+$('frBox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'frName') Friends.add(e.target.value); });
 
 // Review overview after the analysis.
 // Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
@@ -6356,7 +6652,7 @@ $('viewCrit').addEventListener('click', e => {
   if (e.target.closest('#critBack')) showView('home');
 });
 function startTraining(filter) {
-  trainTimed = false;
+  trainTimed = false; trainFriend = null;
   trainTasks = buildTasks();
   if (filter) trainTasks = trainTasks.filter(filter);
   if (!trainTasks.length) return;
@@ -6504,13 +6800,13 @@ function renderTrainCard0() {
     // best move only when it was not the player's own solution (solution shown, or a different equally good move)
     const alt = ok && /genauso gut/.test(trainSt.msg);
     const best = `${taskLine(t).length > 1 ? 'Beste Fortsetzung' : 'Bester Zug'}: ${solutionHtml(t)}`;
-    const sub = !ok ? `${best} · bleibt in deiner Liste` : alt ? `${esc(trainSt.msg.replace(/^Richtig!\s*/, ''))} ${best}` : esc(trainSt.msg.replace(/^Richtig!\s*/, '').replace(/^\S+ ist der beste Zug\.\s*/, '') || 'Gut gemacht.');
+    const sub = !ok ? `${best}${trainFriend ? '' : ' · bleibt in deiner Liste'}` : alt ? `${esc(trainSt.msg.replace(/^Richtig!\s*/, ''))} ${best}` : esc(trainSt.msg.replace(/^Richtig!\s*/, '').replace(/^\S+ ist der beste Zug\.\s*/, '') || 'Gut gemacht.');
     el.innerHTML = `<div class="tsolved"><div class="tsico">${ok ? '✓' : '!'}</div><div><div class="tst">${ok ? 'Aufgabe gelöst!' : 'Mit Lösungshilfe geschafft'}</div><div class="tss">${sub}</div></div></div>
       ${t.why ? `<div class="fbwhy">${esc(t.why)}</div>` : ''}
       <div class="row"><button class="primary" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
     return;
   }
-  el.innerHTML = `<div class="meta"><span>${trainTimed ? 'Unter Zeitdruck · ' : ''}Aufgabe ${trainIdx + 1} von ${trainTasks.length}${trainTimed ? '' : ` · gegen ${esc(opp || '?')}`}</span>${trainTimed ? `<span id="trTimer" class="trtimer">${timedLeft()} s</span>` : `<span>${t.gt ? timeAgo(t.gt) : ''}</span>`}</div>
+  el.innerHTML = `<div class="meta"><span>${trainTimed ? 'Unter Zeitdruck · ' : ''}${trainFriend ? `Aufgabe von ${esc(trainFriend.fromName)}` : `Aufgabe ${trainIdx + 1} von ${trainTasks.length}${trainTimed ? '' : ` · gegen ${esc(opp || '?')}`}`}</span>${trainTimed ? `<span id="trTimer" class="trtimer">${timedLeft()} s</span>` : `<span>${t.gt ? timeAgo(t.gt) : ''}</span>`}</div>
     <div class="ttask"><span class="ttxt">${nOwn > 1 ? `Beste Fortsetzung für ${side}` : `Finde den besten Zug für ${side}`}</span>${nOwn > 1 ? `<span class="tsteps">Zug ${Math.min(Math.floor(trainSt.step / 2) + 1, nOwn)} von ${nOwn}</span>` : ''}</div>
     <div class="tinfo">${trainSt.msg ? status : `<div class="tplayed" data-replay="1">Gespielt: <b>${esc(t.played)}</b>${badge(t.type)}<span>${esc(info.label)}</span><span class="treplay">nochmal zeigen</span></div>${t.bad ? `<div class="tbad">${esc(t.bad)}</div>` : ''}${status}`}</div>
     <div class="row">${trainSt.done ? '' : `${t.mo && !trainSt.tip ? '<button class="iconbtn" id="bTrTip">Tipp</button>' : ''}<button class="iconbtn" id="bTrHint">Lösung zeigen</button>`}<button class="${trainSt.done ? 'primary' : 'iconbtn'}" id="bTrNext">${trainIdx + 1 < trainTasks.length ? 'Nächste Aufgabe ›' : 'Fertig'}</button></div>`;
@@ -6520,7 +6816,7 @@ $('trainCard').onclick = e => {
   if (e.target.closest('#bTrNext')) {
     if (trainTimed && trainSt.done && !trainSt.shown) trainTimed.ok++;
     if (trainIdx + 1 < trainTasks.length) openTask(trainIdx + 1);
-    else { if (trainTimed) drillSave('timed', trainTimed.ok, trainTimed.n); trainTimed = false; showView('home'); }
+    else { if (trainTimed) drillSave('timed', trainTimed.ok, trainTimed.n); trainTimed = false; const fromFriend = !!trainFriend; trainFriend = null; showView('home'); if (fromFriend) Friends.open(); }
     return;
   }
   if (e.target.closest('#bTrTip')) { trainSt.tip = true; renderTrainCard(); return; }
@@ -6578,7 +6874,8 @@ function trainerMove(m) {
     if (finished) {
       trainSt.done = true;
       trainSt.msg = line.length > 1 && !isAlt ? `Richtig! ${mates ? 'Schachmatt.' : 'Alle Züge gefunden.'}` : `Richtig! ${san} ${isAlt ? 'ist genauso gut' : 'ist der beste Zug'}.`;
-      if (!trainSt.shown && !trainTimed) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
+      if (trainFriend) Friends.report(trainFriend, !trainSt.shown, trainSt.tries + 1);
+      else if (!trainSt.shown && !trainTimed) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
       renderBoardAndInfo(); renderTrainCard(); flashSolved();
       // single-move tasks: show the opponent's answer afterwards
       const reply = line.length === 1 && !isAlt && !mates && t.pv[1];
@@ -6613,7 +6910,8 @@ function trainerMove(m) {
       if (res.ok) {
         trainSt.done = true; trainSt.step = line.length;
         trainSt.msg = `Richtig! ${san} ist genauso gut.`;
-        if (!trainTimed) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
+        if (trainFriend) Friends.report(trainFriend, !trainSt.shown, trainSt.tries + 1);
+        else if (!trainTimed) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
         renderBoardAndInfo(); renderTrainCard(); flashSolved(); continueFromTask();
       } else wrongTrainMove(t, san, mv, true, null, res.line);
     });
@@ -7375,7 +7673,7 @@ function startTimedTraining() {
   const solved = shuffleArr(buildTasks(true).filter(t => pr[t.id] && pr[t.id].ok)).slice(0, DRILL_N);
   if (!solved.length) return;
   trainTimed = { ok: 0, n: solved.length, saved: false };
-  trainTasks = solved; openTask(0);
+  trainFriend = null; trainTasks = solved; openTask(0);
 }
 // seconds left (frozen once the task is over)
 function timedLeft() {
@@ -7688,7 +7986,7 @@ function oppHtml(name, games) {
 
 // Views (start screen / board / review), boot. Closes the app closure.
 // Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
-function renderHomeExtras() { renderTiles(); renderInsightCard(); renderTrainHome(); renderAchCard(); balanceHomeSoon(); }
+function renderHomeExtras() { renderTiles(); renderInsightCard(); renderTrainHome(); renderAchCard(); Friends.renderCard(); if (Friends.on && Date.now() - Friends.lastRefresh > 120000) Friends.refresh(); balanceHomeSoon(); }
 
 // ---------- views: start screen <-> board ----------
 let view = 'home';

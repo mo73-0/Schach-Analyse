@@ -1,6 +1,6 @@
 // Views (start screen / board / review), boot. Closes the app closure.
 // Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
-function renderHomeExtras() { renderTiles(); renderInsightCard(); renderTrainHome(); renderAchCard(); balanceHomeSoon(); }
+function renderHomeExtras() { renderTiles(); renderInsightCard(); renderTrainHome(); renderAchCard(); Friends.renderCard(); if (Friends.on && Date.now() - Friends.lastRefresh > 120000) Friends.refresh(); balanceHomeSoon(); }
 
 // ---------- views: start screen <-> board ----------
 let view = 'home';
