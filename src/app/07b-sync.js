@@ -302,14 +302,62 @@ function avatarHtml(name, px) {
   return img ? `<img class="avatar" src="${img}" style="${st}" alt="">` : `<span class="avatar" style="${st}">${esc((String(name).trim()[0] || '?').toUpperCase())}</span>`;
 }
 async function loadAvatar(file) {
-  try {
-    const im = await loadImageFile(file), n = 256, s = Math.min(im.width, im.height);
-    const cv = document.createElement('canvas'); cv.width = cv.height = n;
-    cv.getContext('2d').drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, n, n);
-    if (!LS.set('sa_avatar', cv.toDataURL('image/jpeg', 0.85))) throw new Error('Speichern fehlgeschlagen (zu wenig Speicher).');
-    Sync.err = '';
-  } catch (err) { Sync.err = err.message; }
-  Sync.render();
+  try { openCrop(await loadImageFile(file)); } catch (err) { Sync.err = err.message; Sync.render(); }
+}
+// crop window like the iPhone contacts (wish of the user 17.12.2026): picture large, round frame, move with one finger,
+// zoom with two fingers (or the mouse wheel), „Fertig“ top right stores the part inside the circle
+function openCrop(im) {
+  const v = document.createElement('div'); v.id = 'cropView';
+  v.innerHTML = '<div class="crophead"><button id="cropCancel">Abbrechen</button><button id="cropDone">Fertig</button></div><div class="cropstage"><img alt=""><div class="cropring"></div></div>';
+  document.body.appendChild(v);
+  const stage = v.querySelector('.cropstage'), img = v.querySelector('img'), ring = v.querySelector('.cropring');
+  img.src = im.src;
+  const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+  let D, min, s, tx = 0, ty = 0;
+  const layout = () => {
+    const r = stage.getBoundingClientRect();
+    D = Math.round(Math.min(r.width - 32, r.height - 32, 360));
+    ring.style.width = ring.style.height = D + 'px';
+    const m = D / Math.min(W, H); if (!min) s = m; else s = Math.max(m, s * m / min); min = m;
+    apply();
+  };
+  const clamp = () => {
+    s = Math.min(Math.max(s, min), min * 6);
+    const mx = Math.max(0, (W * s - D) / 2), my = Math.max(0, (H * s - D) / 2);
+    tx = Math.min(mx, Math.max(-mx, tx)); ty = Math.min(my, Math.max(-my, ty));
+  };
+  const apply = () => { clamp(); img.style.width = W * s + 'px'; img.style.height = H * s + 'px'; img.style.transform = `translate(-50%,-50%) translate(${tx}px,${ty}px)`; };
+  const pts = new Map(); let last = null;
+  const state = () => { const p = [...pts.values()]; if (p.length >= 2) { const [a, b] = p; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; } return p.length ? { x: p[0].x, y: p[0].y, d: 0 } : null; };
+  // zoom around a point (screen coordinates): the spot under the fingers stays put
+  const zoomAt = (f, x, y) => {
+    const r = stage.getBoundingClientRect(), cx = x - (r.left + r.width / 2), cy = y - (r.top + r.height / 2);
+    const ns = Math.min(Math.max(s * f, min), min * 6), k = ns / s;
+    tx = cx - (cx - tx) * k; ty = cy - (cy - ty) * k; s = ns;
+  };
+  stage.addEventListener('pointerdown', e => { stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = state(); e.preventDefault(); });
+  stage.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const now = state(); if (!now || !last) return;
+    tx += now.x - last.x; ty += now.y - last.y;
+    if (now.d && last.d) zoomAt(now.d / last.d, now.x, now.y);
+    last = now; apply();
+  });
+  const up = e => { pts.delete(e.pointerId); last = state(); };
+  stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+  stage.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY / 300), e.clientX, e.clientY); apply(); }, { passive: false });
+  const close = () => { window.removeEventListener('resize', layout); v.remove(); };
+  v.querySelector('#cropCancel').onclick = close;
+  v.querySelector('#cropDone').onclick = () => {
+    const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n;
+    const size = D / s, sx = W / 2 - tx / s - size / 2, sy = H / 2 - ty / s - size / 2;
+    cv.getContext('2d').drawImage(im, sx, sy, size, size, 0, 0, n, n);
+    if (!LS.set('sa_avatar', cv.toDataURL('image/jpeg', 0.85))) Sync.err = 'Speichern fehlgeschlagen (zu wenig Speicher).'; else Sync.err = '';
+    close(); Sync.render();
+  };
+  window.addEventListener('resize', layout);
+  requestAnimationFrame(layout);
 }
 function syncErrText(e) {
   const c = (e && e.code) || '';
