@@ -109,7 +109,7 @@ boardEl.addEventListener('pointerdown', e => {
   const p = C.parseFen(curFen());
   const piece = p.b[s];
   // second tap on a target square → move right away (on touch-down, feels instant)
-  if (selected != null && s !== selected && tryMoveTo(s)) { e.preventDefault(); return; }
+  if (selected != null && s !== selected && S.moveInput !== 'drag' && tryMoveTo(s)) { e.preventDefault(); return; }
   if (piece && C.colorOf(piece) === p.turn) {
     const was = selected === s;
     selected = s; renderBoard();
@@ -122,7 +122,7 @@ boardEl.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   const r = boardEl.getBoundingClientRect(), size = r.width / 8;
   if (!drag.moved) {
-    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < Math.max(6, size * 0.12)) return;
+    if (S.moveInput === 'tap' || Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < Math.max(6, size * 0.12)) return;
     drag.moved = true;
     const g = document.createElement('div');
     g.className = 'dragpc';
@@ -159,6 +159,7 @@ boardEl.addEventListener('pointerup', e => {
 });
 boardEl.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) endDrag(); });
 function askPromo(ms) {
+  if (S.autoQueen) { const q = ms.find(m => m.promo === 'q'); if (q) { doMove(q); return; } }
   pendingPromo = ms;
   const color = C.colorOf(ms[0].piece);
   $('promoChoices').innerHTML = ['q', 'r', 'b', 'n'].map(t => {
@@ -254,7 +255,7 @@ new MutationObserver(() => { fitTrainCard(); syncScrollLock(); }).observe(docume
 function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); }
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeModals(); }));
 function openPgnModal() { $('impErr').style.display = 'none'; $('multiPick').innerHTML = ''; openModal('mImport'); }
-$('btnSettings').onclick = () => { renderSettings(); renderArchiveInfo(); openModal('mSettings'); };
+$('btnSettings').onclick = () => { setPage = 'main'; renderSettings(); renderArchiveInfo(); openModal('mSettings'); };
 
 function showErr(msg) { const e = $('impErr'); e.textContent = msg; e.style.display = 'block'; }
 function importText(text) {

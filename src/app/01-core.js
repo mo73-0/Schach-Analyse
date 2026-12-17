@@ -26,7 +26,8 @@ const PIECE_SETS = {
 };
 const STRENGTH = { fast: { label: 'Schnell', ms: 250, depth: 18, game: 'ca. 20 s' }, std: { label: 'Standard', ms: 600, depth: 20, game: 'ca. 45 s' }, deep: { label: 'Gründlich', ms: 1500, depth: 22, game: 'ca. 2 Min.' } }; // game ≈ 70 Stellungen
 const DEFAULTS = { ccUser: '', liUser: '', autoAna: true, sound: true, anim: true, strength: 'std', liveDepth: 18, lines: 3, arrow: true, evalbar: true, badges: true, coords: true, theme: 'green',
-  pattern: 'none', pieces: 'cburnett', boardLight: '#eeeed2', boardDark: '#6f8f9e', soundSet: '' };
+  pattern: 'none', pieces: 'cburnett', boardLight: '#eeeed2', boardDark: '#6f8f9e', soundSet: '',
+  trainIntro: true, lastHl: true, hints: true, animSpeed: 'normal', notation: 'en', moveInput: 'both', autoQueen: false };
 let S = Object.assign({}, DEFAULTS, LS.get('sa_settings', {}));
 if (!S.soundSet) S.soundSet = LS.get('sa_snd_move', null) ? 'custom' : 'wood'; // keep own sounds for existing users
 let customPieces = LS.get('sa_pieces_custom', null) || {};
@@ -175,6 +176,47 @@ document.addEventListener('dblclick', e => e.preventDefault(), { passive: false 
 document.addEventListener('click', () => { if (S.sound) Sound.unlock(); });
 
 // ---------- piece animation ----------
+const ANIM_MS = { slow: 300, normal: 160, fast: 90 };
+// display preferences that only need a class on <body> (hide move dots / last-move highlight)
+function applyDisplayPrefs() { document.body.classList.toggle('nohints', !S.hints); document.body.classList.toggle('nolast', !S.lastHl); }
+// Notation: the app writes English SAN everywhere; a text pass converts what is shown to German letters or figurines.
+// Text nodes are rewritten in place (MutationObserver), inputs and scripts are left alone.
+const NOT_MAP = { de: { K: 'K', Q: 'D', R: 'T', B: 'L', N: 'S' }, fig: { K: '\u2654\uFE0E', Q: '\u2655\uFE0E', R: '\u2656\uFE0E', B: '\u2657\uFE0E', N: '\u2658\uFE0E' } };
+const SQ_AHEAD = '(?=[a-h]?[1-8]?x?[a-h][1-8])';
+let notShown = 'en';
+function notToEn(t, from) {
+  if (from === 'en') return t;
+  const m = NOT_MAP[from], back = {}; for (const k in m) back[m[k]] = k;
+  if (from === 'de') return t.replace(new RegExp('\\b([KDTLS])' + SQ_AHEAD, 'g'), (x, l) => back[l]).replace(/([a-h][18])=([DTLS])/g, (x, q, l) => q + '=' + back[l]);
+  return t.replace(new RegExp('(' + Object.keys(back).map(x => x.replace(/[\uFE0E]/g, '\\uFE0E')).join('|') + ')', 'g'), x => back[x]);
+}
+function notFromEn(t, to) {
+  if (to === 'en') return t;
+  const m = NOT_MAP[to];
+  return t.replace(new RegExp('\\b([KQRBN])' + SQ_AHEAD, 'g'), (x, l) => m[l]).replace(/([a-h][18])=([QRBN])/g, (x, q, l) => q + '=' + m[l]);
+}
+function notWalk(root, from, to) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    const pe = n.parentElement; if (!pe || /^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION)$/.test(pe.tagName)) continue;
+    const v = n.nodeValue; if (!/[A-Z\u2654-\u2658]/.test(v)) continue;
+    const nv = notFromEn(notToEn(v, from), to); if (nv !== v) n.nodeValue = nv;
+  }
+}
+const notObs = new MutationObserver(list => {
+  if (notShown === 'en') return;
+  for (const r of list) {
+    if (r.type === 'characterData') { const n = r.target, pe = n.parentElement; if (pe && !/^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION)$/.test(pe.tagName)) { const nv = notFromEn(n.nodeValue, notShown); if (nv !== n.nodeValue) n.nodeValue = nv; } }
+    else for (const n of r.addedNodes) { if (n.nodeType === 3) { const pe = n.parentElement; if (pe && !/^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION)$/.test(pe.tagName)) { const nv = notFromEn(n.nodeValue, notShown); if (nv !== n.nodeValue) n.nodeValue = nv; } } else if (n.nodeType === 1) notWalk(n, 'en', notShown); }
+  }
+});
+function applyNotation() {
+  const to = NOT_MAP[S.notation] ? S.notation : 'en';
+  if (to === notShown) return;
+  notWalk(document.body, notShown, to);
+  notShown = to;
+  if (to === 'en') notObs.disconnect(); else notObs.observe(document.body, { childList: true, subtree: true, characterData: true });
+}
 let pendingAnim = null; // {from, to} in board squares: piece now on `to` slides in from `from`
 let noAnimOnce = false; // set while a dragged piece is dropped: it is already on its square
 let animEnd = 0;          // time the current slide animation ends (re-renders wait for it)
@@ -192,7 +234,7 @@ function animMove(m, reverse) {
 function runAnim() {
   const list = pendingAnim; pendingAnim = null;
   if (!list) return;
-  animEnd = performance.now() + 170;
+  animEnd = performance.now() + (ANIM_MS[S.animSpeed] || 160) + 10;
   for (const a of list) {
     const el = boardEl.querySelector(`.sq[data-s="${a.to}"] .pc`);
     if (!el) continue;
@@ -201,7 +243,7 @@ function runAnim() {
     el.style.transition = 'none';
     el.style.transform = `translate(${(x1 - x2) * 100}%, ${(y1 - y2) * 100}%)`;
     void el.offsetWidth;
-    el.style.transition = 'transform 160ms cubic-bezier(.3,.7,.4,1)';
+    el.style.transition = `transform ${ANIM_MS[S.animSpeed] || 160}ms cubic-bezier(.3,.7,.4,1)`;
     el.style.transform = 'translate(0,0)';
     el.addEventListener('transitionend', () => el.classList.remove('moving'), { once: true });
   }

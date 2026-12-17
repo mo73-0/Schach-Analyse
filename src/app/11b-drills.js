@@ -298,7 +298,7 @@ function drillBoard(fen, me, o = {}) {
     if (o.good && o.good.includes(s)) cl.push('dgood');
     if (o.bad && o.bad.includes(s)) cl.push('dbad');
     let inner = '';
-    if (o.last && o.last.includes(s)) inner += `<div class="hl" style="background:rgba(255,255,51,.5)"></div>`;
+    if (o.last && o.last.includes(s)) inner += `<div class="hl lm" style="background:rgba(255,255,51,.5)"></div>`;
     if (o.sel === s) inner += `<div class="hl" style="background:rgba(255,255,51,.5)"></div>`;
     if (s === kingInCheck) inner += `<div class="hl" style="background:radial-gradient(circle, rgba(255,0,0,.85) 0%, rgba(231,0,0,.5) 35%, rgba(169,0,0,0) 75%)"></div>`;
     if (S.coords) {
@@ -477,6 +477,7 @@ $('viewDrill').addEventListener('click', async e => {
   }
   const sq = e.target.closest('.dboard .sq');
   if (!sq || Date.now() - drDragEnd < 400) return; // the click after a drag was already handled on drop
+  if (S.moveInput === 'drag' && MOVE_DRILLS.includes(drill.k) && drill.st.sel != null) { const p = C.parseFen(drill.items[drill.i].fen), q = p.b[+sq.dataset.s]; if (!q || C.colorOf(q) !== p.turn) return; } // drag only: no tap-to-move
   drillSquare(+sq.dataset.s);
 });
 const MOVE_DRILLS = ['predict', 'opening', 'cand', 'ab'];
@@ -515,7 +516,7 @@ $('viewDrill').addEventListener('pointerdown', e => {
   const x = drill.items[drill.i], st = drill.st; if (!x || st.done || st.busy || !MOVE_DRILLS.includes(drill.k)) return;
   const sqEl = e.target.closest('.dboard .sq'); if (!sqEl) return;
   const s = +sqEl.dataset.s, p = C.parseFen(x.fen);
-  if (!p.b[s] || C.colorOf(p.b[s]) !== p.turn) return;
+  if (!p.b[s] || C.colorOf(p.b[s]) !== p.turn || S.moveInput === 'tap') return;
   drDrag = { from: s, id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, piece: p.b[s], board: sqEl.closest('.dboard') };
 });
 $('viewDrill').addEventListener('pointermove', e => {

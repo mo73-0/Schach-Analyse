@@ -528,7 +528,14 @@ body.land.lockview #viewDrill .card>.mbwrap.big,body.land.lockview #viewCrit .ca
 .synopen{display:flex;align-items:center;gap:12px;width:100%;background:var(--panel2);border:0;border-radius:12px;padding:12px 14px;color:#fff;text-align:left}.synopen>span:first-child{flex:1}.synopen b{display:block;font-size:16px}.synopen small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.synopen .clkarr{font-size:26px;color:var(--muted)}
 #syncBox .synfields{margin-top:8px}
 .synbtn{display:block;width:100%;text-align:left;background:var(--panel2);border:0;border-radius:12px;padding:13px 14px;color:#fff;margin-bottom:8px}.synbtn b{display:block;font-size:16px}.synbtn small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.synbtn.danger b{color:#e07a5f}.synbtn:disabled{opacity:.5}
-.synout{width:100%;margin-top:8px}.setbtn{width:100%;background:none;border:0;border-top:1px solid #3a3733;color:#fff;font:inherit;text-align:left;cursor:pointer}.setbtn label{cursor:pointer}.setarr{font-size:24px;line-height:1;color:var(--muted)}.setred{color:#e06c5a}
+.synout{width:100%;margin-top:8px}.setbtn{width:100%;background:none;border:0;border-top:1px solid #3a3733;color:#fff;font:inherit;text-align:left;cursor:pointer}a.setbtn{text-decoration:none;color:#fff}.setval{margin-left:auto;color:var(--muted);font-size:14px;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%}.setbtn .setval+.setarr{margin-left:2px}.setgap{height:14px}#mSettings .sheet{min-height:min(85vh,700px)}#setList .set select{min-width:96px}
+.settl{display:flex;align-items:center;gap:4px;min-width:0}.setback{background:none;border:0;color:#fff;font-size:30px;line-height:1;padding:0 8px 4px 0;cursor:pointer}
+.setin{width:52%;background:var(--panel2);border:1px solid #3a3733;border-radius:8px;color:#fff;padding:8px 10px;font:inherit;font-size:15px}
+.set small.accok{color:#81b64c}.set small.accbad{color:#e06c5a}
+.setprev{width:200px;margin:4px auto 12px;aspect-ratio:1;border-radius:4px;overflow:hidden;position:relative}.setprev .board{position:relative}
+.about{text-align:center;padding:6px 0 4px}.abname{font-size:22px;font-weight:800;color:#81b64c}.abver{color:var(--muted);font-size:13px;margin-top:4px}.abtxt{font-size:14px;color:#ccc;line-height:1.45;margin:6px 0 4px}
+body.nohints .board .dot,body.nohints .board .ring,body.nohints .dboard .dot,body.nohints .dboard .ring{display:none}
+body.nolast .hl.lm{display:none}.setbtn label{cursor:pointer}.setarr{font-size:24px;line-height:1;color:var(--muted)}.setred{color:#e06c5a}
 .synrow{flex-wrap:nowrap}.synrow .iconbtn{flex:1 1 0}
 .synor{text-align:center;color:var(--muted);font-size:12px;margin:10px 0 6px}
 .synlink{background:none;border:0;color:var(--muted);font-size:13px;padding:8px 0 0;text-decoration:underline;text-underline-offset:3px}
@@ -745,14 +752,15 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div class="hint" id="loginNote" style="text-align:center;margin-top:0">Ein Konto kannst du später jederzeit in den Einstellungen anlegen.</div>
 </div></div>
 <div class="modal" id="mSettings"><div class="sheet">
-  <h2>Einstellungen <button class="iconbtn" data-close>✕</button></h2>
+  <h2><span class="settl"><button class="setback" id="setBack" aria-label="Zurück">‹</button><span id="setTitle">Einstellungen</span></span> <button class="iconbtn" data-close>✕</button></h2>
   <div id="setList"></div>
-  <div class="adv"><h4 class="seth">Daten</h4>
+  <div class="adv" id="setAdv"><h4 class="seth" style="margin-top:0">Sicherung</h4>
         <div class="row bkrow"><button class="iconbtn" id="bBackup">Daten sichern</button><label class="iconbtn">Wiederherstellen<input type="file" id="restoreIn" accept=".json,application/json" hidden></label></div>
     <div class="hint" id="advMsg"></div>
     <div class="hint" id="archInfo"></div>
-    <button class="iconbtn danger" id="bWipe" style="width:100%">Archiv endgültig löschen</button>
-    <div class="hint" id="verInfo" style="color:#777;text-align:center;font-size:12px;margin:12px 0 0;padding-top:8px;border-top:1px solid #3a3733"></div>
+    <h4 class="seth">Zurücksetzen</h4>
+    <button class="set setbtn" id="bResetSet"><label>Einstellungen zurücksetzen</label></button>
+    <button class="set setbtn" id="bWipe"><label class="setred">Archiv endgültig löschen</label></button>
   </div>
 </div></div>
 <div class="modal" id="mAccount"><div class="sheet">

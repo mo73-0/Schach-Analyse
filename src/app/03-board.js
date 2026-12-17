@@ -148,7 +148,7 @@ function renderBoard() {
     const r = s >> 3, f = s & 7;
     const isLight = (r + f) % 2 === 0;
     let inner = '';
-    if (lm && (s === lm.from || s === lm.to)) inner += `<div class="hl" style="background:${lmColor}"></div>`;
+    if (lm && (s === lm.from || s === lm.to)) inner += `<div class="hl${game && game.trainer && trainSt && trainSt.demo ? '' : ' lm'}" style="background:${lmColor}"></div>`;
     if (s === selected) inner += `<div class="hl" style="background:rgba(255,255,51,.5)"></div>`;
     if (s === kingInCheck) inner += `<div class="hl" style="background:radial-gradient(circle, rgba(255,0,0,.85) 0%, rgba(231,0,0,.5) 35%, rgba(169,0,0,0) 75%)"></div>`;
     if (S.coords) {

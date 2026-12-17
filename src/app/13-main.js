@@ -58,6 +58,7 @@ for (const mq of [LAND_MQ, DESK_MQ]) { if (mq.addEventListener) mq.addEventListe
 document.body.classList.toggle('desk', DESK_MQ.matches);
 document.body.classList.toggle('land', LAND_MQ.matches || DESK_MQ.matches);
 
+applyDisplayPrefs(); applyNotation();
 let archiveReady = false; // trophies are only evaluated once the archive is loaded (else everything would look „new“)
 // ---------- boot ----------
 async function boot() {

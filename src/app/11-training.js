@@ -136,6 +136,10 @@ function openTask(i) {
   // first show the opponent's move that led to the task position
   // then the move played in the game slides in and back once, so you see what went wrong
   trainSt.busy = true;
+  if (!S.trainIntro) { // setting „Partiezüge vor der Aufgabe zeigen“ off: start right in the task position
+    if (t.pre) { noAnimOnce = true; try { trainerApply(t.pre.uci); } finally { noAnimOnce = false; } }
+    trainSt.busy = false; renderBoardAndInfo(); renderTrainCard(); return;
+  }
   setTimeout(async () => {
     if (!game || !game.trainer || trainTasks[trainIdx] !== t) return;
     if (t.pre) { trainerApply(t.pre.uci); renderBoardAndInfo(); renderTrainCard(); await wait(650); }

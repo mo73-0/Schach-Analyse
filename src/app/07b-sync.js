@@ -307,7 +307,7 @@ function syncApply() {
   for (const k of Object.keys(s)) if (!SYNC_LOCAL_SETTINGS.includes(k)) S[k] = s[k];
   sortGames();
   if (typeof trainFocus !== 'undefined') { try { trainFocus = LS.get('sa_trainfocus', trainFocus); } catch (e) { /* ignore */ } }
-  preloadPieces();
+  preloadPieces(); applyDisplayPrefs(); applyNotation();
   if (view === 'home') { renderAccList(); renderHomeExtras(); }
   if (game) renderAll();
   if ($('mSettings').classList.contains('open')) renderSettings();
