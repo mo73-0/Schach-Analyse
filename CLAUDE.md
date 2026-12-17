@@ -92,7 +92,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   MutationObserver um (`notFromEn`/`notToEn`; Inputs/Textareas/Options ausgenommen; Figurensymbole ♔–♘ + U+FE0E).
   Vom Nutzer verworfen: Tipps-Schalter, Bildschirm-anlassen-Schalter, PGN-Export (vorerst), Unterseiten, „Über Zugzwang“.
   Test 17.12.2026 (Nutzer prüft noch, ggf. zurückbauen): Untertitel der Einstellungen ersetzt durch Info-Knopf „i“ (`.infob`, `data-info`, 13 px, leicht transparent (opacity .6), mit größerer Tippfläche; vom Nutzer behalten) – Info-Texte (vom Nutzer freigegeben 17.12.2026) bei Analyse-Stärke, Hintergrundanalyse, Pfeil, Leiste, Symbole, Engine-Linien, Tiefe, trainIntro, Blinde Selbsteinschätzung, lastHl, hints, Notation, Zugeingabe, autoQueen, Koordinaten, Animationen; bewusst ohne: Muster, Zug-/Schlaggeräusche, Klang, Konten. Sprechblase hat `.nonot` (Notation-Umschreibung überspringt sie, `notSkip`) → Sprechblase
-  `.infopop` unter dem Text (Tipp woanders schließt sie; rückt nach rechts, wenn das „i“ weit rechts steht, Spitze immer genau unter dem „i“); Kontofelder `.setin` kleiner (42 %, max. 180 px, 14 px).
+  `.infopop` unter dem Text (Tipp woanders schließt sie; rückt nach rechts, wenn das „i“ weit rechts steht, Spitze immer genau unter dem „i“); Kontofelder `.setin` genau wie das Auswahlfeld Analyse-Stärke (132×34 px, Schrift 14 px mit !important gegen die globale 16-px-Regel).
 - Optik an chess.com angelehnt (grünes Brett, dunkles UI), aber keine chess.com-Assets.
 - Keine Emojis in der Oberfläche (wirkt „nach KI“); Symbole höchstens schlicht (✓ ✗ ‹ ›) oder eigene einfarbige SVG-Icons.
 - Analyse wird beim Import komplett vorab berechnet (Ladeanzeige), danach beim Durchklicken keine Berechnung.
