@@ -87,7 +87,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Aufgabe zeigen“ – aus = Aufgabe startet direkt; Blinde Selbsteinschätzung) · Brett & Figuren (Live-Vorschau `previewBoardHtml`, Farben, Muster,
   Figuren; „Anzeige“: Koordinaten, `lastHl` (`body.nolast`, `.hl.lm`), `hints` (`body.nohints`), Animationen Aus/Langsam/Normal/Schnell
   (`S.anim` + `S.animSpeed`, `ANIM_MS`), `notation` Englisch/Deutsch/Figurensymbole; „Bedienung“: `moveInput` both/tap/drag, `autoQueen`) · Ton ·
-  Daten (statischer Block `#setAdv`: Sicherung, Archiv-Info, „Einstellungen zurücksetzen“ `#bResetSet` (behält Konten/eigene Töne),
+  Zurücksetzen (`#bResetSet`, eigener Abschnitt über Daten, behält Konten/eigene Töne) · Daten (statischer Block `#setAdv`, wie vor dem Umbau: Sicherung, Archiv-Info,
   „Archiv endgültig löschen“, Versionszeile). Notation: App erzeugt überall englische SAN; `applyNotation` (01-core) schreibt angezeigte Texte per
   MutationObserver um (`notFromEn`/`notToEn`; Inputs/Textareas/Options ausgenommen; Figurensymbole ♔–♘ + U+FE0E).
   Vom Nutzer verworfen: Tipps-Schalter, Bildschirm-anlassen-Schalter, PGN-Export (vorerst), Unterseiten, „Über Zugzwang“.

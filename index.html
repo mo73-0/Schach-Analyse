@@ -757,12 +757,12 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
 <div class="modal" id="mSettings"><div class="sheet">
   <h2>Einstellungen <button class="iconbtn" data-close>✕</button></h2>
   <div id="setList"></div>
-  <div class="adv" id="setAdv"><h4 class="seth">Daten</h4>
+  <div class="adv" id="setAdv"><h4 class="seth">Zurücksetzen</h4><button class="set setbtn" id="bResetSet"><label>Einstellungen zurücksetzen</label></button>
+  <h4 class="seth">Daten</h4>
         <div class="row bkrow"><button class="iconbtn" id="bBackup">Daten sichern</button><label class="iconbtn">Wiederherstellen<input type="file" id="restoreIn" accept=".json,application/json" hidden></label></div>
     <div class="hint" id="advMsg"></div>
     <div class="hint" id="archInfo"></div>
-    <button class="set setbtn" id="bResetSet"><label>Einstellungen zurücksetzen</label></button>
-    <button class="set setbtn" id="bWipe"><label class="setred">Archiv endgültig löschen</label></button>
+    <button class="iconbtn danger" id="bWipe" style="width:100%">Archiv endgültig löschen</button>
     <div class="hint" id="verInfo" style="color:#777;text-align:center;font-size:12px;margin:12px 0 0;padding-top:8px;border-top:1px solid #3a3733"></div>
   </div>
 </div></div>
@@ -782,7 +782,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="32576619";window.SA_BUILT="17.12.2026 01:56";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="95dca301";window.SA_BUILT="17.12.2026 02:02";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
