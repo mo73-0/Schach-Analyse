@@ -355,7 +355,14 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   (`#otbFr`: Keins / Ich / Freunde → `p.fr` = uid); eingetragene Partie mit verknüpftem Freund geht an ihn (`sendOtb`), seine App übernimmt sie beim nächsten
   Laden automatisch (`importOtb`: Profile per `fr`, sonst per Name, sonst neu angelegt; gleiche Partie-id, Löschmarken beachtet) – beide sehen Partie und Bilanz
   (Wertungen rechnet jede App selbst aus ihren Startwerten). Vom Nutzer verworfen: Wochenwettbewerb/Rangliste; „Partien gegeneinander“ erklärt, noch offen.
-  Firestore: `profiles/{uid}` (öffentliche Karte: name, n, av, cc, li, ach, acc, games, style, t – `Friends.publish` nach jedem Abgleich, nur bei Änderung, Merker
+  **Privatsphäre (18.12.2026):** Statistiken nur für Freunde – `profiles/{uid}` öffentlich nur {name, n, av, co, t} (Suche), Statistiken + chess.com/Lichess-Namen
+  in `cards/{uid}` (lesbar nur für sich selbst und gegenseitige Freunde, Regel `friends(a,b)`); `links` nur für den Besitzer und Leute in seinem `to` lesbar.
+  **Blockieren** (Profilkarte bzw. Anfrage antippen → „Blockieren“): Freundschaft endet, Person in `no`, Dokument `blocks/{ich_sie}` (sie wird in ihrer Suche
+  ausgeblendet: Suche prüft `blocks/{treffer_ich}`), ihre Anfragen/Brett-Partien werden ignoriert; Liste `sa_blocked` (synchronisiert), Kontoeinstellungen →
+  „Privatsphäre“ → „Blockierte Personen“ (Modus `blocked`, „Aufheben“). Anfragen stehen jetzt als Zeile „möchte mit dir befreundet sein“ – Tipp öffnet die
+  öffentliche Karte mit Annehmen/Ablehnen/Blockieren. Vollständige Regeln (vom Nutzer einzusetzen) liegen außerhalb des Repos in `/tmp/rules/firestore.rules`
+  (Inhalt: users, profiles, cards, names, links, blocks, inbox, logins wie beschrieben). Weitere Privatsphäre-Einstellungen wurden vorgeschlagen, Nutzer entscheidet noch.
+  Früher: `profiles/{uid}` (öffentliche Karte: name, n, av, cc, li, ach, acc, games, style, t – `Friends.publish` nach jedem Abgleich, nur bei Änderung, Merker
   `sa_syncpub`), `names/{name}` {uid}, `links/{uid}` {to, no} (Freund = beide haben sich in `to`), `inbox/{uid}/items/{id}` (nur otb). Konto löschen entfernt
   alles davon (`Friends.wipe`). **Firestore-Regeln** (vom Nutzer am 17.12.2026 in der Firebase-Konsole veröffentlicht):
   `profiles/{uid}`: read wenn angemeldet, write nur eigene · `names/{n}`: read wenn angemeldet, create wenn `request.resource.data.uid == auth.uid`, update/delete nur eigene ·

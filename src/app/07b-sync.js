@@ -13,7 +13,7 @@
 const FB_VER = '13.2.0';
 const FB_CFG = { apiKey: 'AIzaSyAPgetjtBuZLA0Wj-GVR3dmWIS1G7sf82Y', authDomain: 'zugzwang-22abd.firebaseapp.com', projectId: 'zugzwang-22abd',
   storageBucket: 'zugzwang-22abd.firebasestorage.app', messagingSenderId: '793987363452', appId: '1:793987363452:web:be12f4af587d29ccac0ff9' };
-const SYNC_KEYS = ['sa_settings', 'sa_train', 'sa_drills', 'sa_crit', 'sa_ach', 'sa_otb', 'sa_otbsel', 'sa_goals', 'sa_self', 'sa_trainfocus', 'sa_board_img', 'sa_avatar'];
+const SYNC_KEYS = ['sa_settings', 'sa_train', 'sa_drills', 'sa_crit', 'sa_ach', 'sa_otb', 'sa_otbsel', 'sa_goals', 'sa_self', 'sa_trainfocus', 'sa_board_img', 'sa_avatar', 'sa_blocked'];
 const SYNC_LOCAL_SETTINGS = ['soundSet']; // the custom sound files never leave the device, so the choice stays per device
 const syncMeta = () => { try { return Object.assign({ kv: {}, su: 0, q: [], kq: [], full: 0, last: 0 }, JSON.parse(localStorage.getItem('sa_syncmeta') || '{}')); } catch (e) { return { kv: {}, su: 0, q: [], kq: [], full: 0, last: 0 }; } };
 const syncMetaSave = m => { try { localStorage.setItem('sa_syncmeta', JSON.stringify(m)); } catch (e) { /* ignore */ } };
@@ -376,6 +376,8 @@ const Sync = {
       : `<button class="synbtn" id="syncMailOpen"${off}><b>E-Mail hinzufügen</b><small>Damit du dein Passwort zurücksetzen kannst</small></button>`;
     if (this.mode === 'name') return `<div class="synfields"><input id="syncNewName" type="text" placeholder="Neuer Benutzername" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" value="${name}"><input id="syncNamePw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
         <div class="row synrow"><button class="iconbtn" id="syncNameSave">Speichern</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
+    if (this.mode === 'blocked') { const bl = Friends.blocked(); return `<h4 class="seth">Blockierte Personen</h4>${bl.length ? bl.map(x => `<div class="frrow">${frAv('', x.name, 36)}<span class="frn"><b>${esc(x.name)}</b></span><button class="iconbtn frbtn" data-unblk="${x.uid}">Aufheben</button></div>`).join('') : '<div class="hint">Du hast niemanden blockiert.</div>'}
+        <div class="row synrow" style="margin-top:12px"><button class="iconbtn" id="syncCancel">Zurück</button></div>${note}`; }
     if (this.mode === 'pw') return `<div class="synfields"><input id="syncOldPw" type="password" placeholder="Aktuelles Passwort" autocomplete="current-password"><input id="syncNewPw" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"></div>
         <div class="row synrow"><button class="iconbtn" id="syncPwSave">Speichern</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
     if (this.mode === 'del') return `<div class="hint" style="margin:0 0 8px">Konto und alle Daten darin werden gelöscht. Die Daten auf diesem Gerät bleiben.</div>
@@ -389,6 +391,7 @@ const Sync = {
       <button class="synbtn" id="syncNameOpen"${off}><b>Benutzername ändern</b><small>${name}</small></button>
       <label class="synbtn accrow"><b>Land</b><select id="accCountry"><option value="">Keine Angabe</option>${COUNTRIES.map(([k, v]) => `<option value="${k}"${k === co ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
       <h4 class="seth">Sicherheit</h4>${mailRow}<button class="synbtn" id="syncPwOpen"${off}><b>Passwort ändern</b></button>
+      <h4 class="seth">Privatsphäre</h4><button class="synbtn" id="syncBlkOpen"${off}><b>Blockierte Personen</b><small>${Friends.blocked().length || 'Keine'}</small></button>
       <h4 class="seth">Konto</h4><div class="accinfo">${info}</div>
       <button class="synbtn danger" id="syncDelOpen"${off}><b>Konto löschen</b></button>`;
   },
@@ -538,6 +541,8 @@ function syncClick(e) {
   const mail = () => ($('syncMail') ? $('syncMail').value.trim() : ''), pw = () => ($('syncPw') ? $('syncPw').value : '');
   if (b.id === 'syncOpen') { openLogin(); return; }
   if (b.id === 'syncAcc') { Sync.mode = null; Sync.err = ''; Sync.msg = ''; $('mAccount').classList.add('open'); Sync.render(); Sync.refreshUser(); return; }
+  if (b.id === 'syncBlkOpen') { Sync.mode = 'blocked'; Sync.err = ''; Sync.msg = ''; Sync.render(); return; }
+  if (b.dataset.unblk) { Friends.unblock(b.dataset.unblk); return; }
   if (b.id === 'syncNameOpen') { Sync.mode = 'name'; Sync.err = ''; Sync.msg = ''; Sync.render(); return; }
   if (b.id === 'syncNameSave') { Sync.rename($('syncNewName').value, $('syncNamePw').value); return; }
   if (b.id === 'syncPwOpen' || b.id === 'syncDelOpen') { Sync.mode = b.id === 'syncPwOpen' ? 'pw' : 'del'; Sync.err = ''; Sync.msg = ''; Sync.render(); return; }

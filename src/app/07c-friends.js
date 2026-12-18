@@ -1,7 +1,9 @@
 // Friends (17.12.2026, wish of the user): add friends by their Zugzwang name, compare profile cards, and link clock profiles
 // to friends so a game at the board appears for both. Part of the app closure (runs after 07b-sync.js). Needs a signed-in account (Sync.user).
 // Firestore (besides the private users/{uid}/…):
-//   profiles/{uid}       public card: name, avatar, chess.com/Lichess names, trophies, accuracy, games, style – any signed-in user may read
+//   profiles/{uid}       public: name, n, avatar, country – any signed-in user may read (search)
+//   cards/{uid}          stats: chess.com/Lichess names, trophies, accuracy, games, style – only the owner and friends may read (18.12.2026)
+//   blocks/{a_b}         a blocked b (b's search hides a; b's requests are ignored) – readable by a and b only
 //   names/{lowercase}    { uid } – find a friend by name
 //   links/{uid}          { to: [uids I added], no: [uids whose request I declined] } – friends = both added each other
 //   inbox/{uid}/items/x  { type: 'otb', from, fromName, … } – only people the owner added may write here
@@ -51,16 +53,39 @@ const Friends = {
   async publish(force) {
     if (!this.on) return;
     const f = Sync.fb, uid = this.me, name = this.myName();
-    const prof = Object.assign({ name, n: name.toLowerCase(), av: LS.get('sa_avatar', '') || '', cc: S.ccUser || '', li: S.liUser || '', ach: frAchCounts(), co: S.country || '' }, frMyStats());
-    const sig = JSON.stringify(prof), last = LS.get('sa_syncpub', {});
-    if (!force && last.sig === sig && Date.now() - (last.t || 0) < 7 * 86400000) return;
-    prof.t = Date.now();
-    await f.setDoc(this.ref('profiles', uid), prof);
+    const pub = { name, n: name.toLowerCase(), av: LS.get('sa_avatar', '') || '', co: S.country || '' };
+    const card = Object.assign({ cc: S.ccUser || '', li: S.liUser || '', ach: frAchCounts() }, frMyStats());
+    const sig = JSON.stringify([pub, card]), last = LS.get('sa_syncpub', {});
+    if (!force && last.sig === sig && last.v === 2 && Date.now() - (last.t || 0) < 7 * 86400000) return;
+    pub.t = Date.now();
+    await f.setDoc(this.ref('profiles', uid), pub);
+    await f.setDoc(this.ref('cards', uid), card);
     // name for the search (first come; a name taken by someone else just isn't findable)
-    const nr = this.ref('names', prof.n), nd = await f.getDoc(nr);
+    const nr = this.ref('names', pub.n), nd = await f.getDoc(nr);
     if (!nd.exists() || nd.data().uid === uid) { if (!nd.exists()) await f.setDoc(nr, { uid }); }
-    if (last.n && last.n !== prof.n) { try { const od = await f.getDoc(this.ref('names', last.n)); if (od.exists() && od.data().uid === uid) await f.deleteDoc(this.ref('names', last.n)); } catch (e) { /* ignore */ } }
-    try { localStorage.setItem('sa_syncpub', JSON.stringify({ sig, t: Date.now(), n: prof.n })); } catch (e) { /* ignore */ }
+    if (last.n && last.n !== pub.n) { try { const od = await f.getDoc(this.ref('names', last.n)); if (od.exists() && od.data().uid === uid) await f.deleteDoc(this.ref('names', last.n)); } catch (e) { /* ignore */ } }
+    try { localStorage.setItem('sa_syncpub', JSON.stringify({ sig, t: Date.now(), n: pub.n, v: 2 })); } catch (e) { /* ignore */ }
+  },
+  // ---------- blocking (18.12.2026): ends the friendship, ignores their requests and games, hides me in their search ----------
+  blocked() { return LS.get('sa_blocked', []); },
+  isBlocked(u) { return this.blocked().some(b => b.uid === u); },
+  async block(uid) {
+    const nm = (this.profs[uid] || {}).name || 'Diese Person';
+    if (!window.confirm(`${nm} blockieren? Ihr seid dann keine Freunde mehr, ${nm} kann dir keine Anfragen schicken und findet dich nicht mehr in der Suche.`)) return;
+    try {
+      await this.setLinks(this.to.filter(u => u !== uid), this.no.concat(uid));
+      await Sync.fb.setDoc(this.ref('blocks', this.me + '_' + uid), { t: Date.now() });
+      LS.set('sa_blocked', this.blocked().filter(b => b.uid !== uid).concat({ uid, name: nm }));
+      this.view = null; await this.refresh();
+    } catch (e) { this.err = syncErrText(e); this.render(); }
+  },
+  async unblock(uid) {
+    try {
+      await Sync.fb.deleteDoc(this.ref('blocks', this.me + '_' + uid));
+      LS.set('sa_blocked', this.blocked().filter(b => b.uid !== uid));
+      await this.setLinks(this.to, this.no.filter(u => u !== uid));
+    } catch (e) { Sync.err = syncErrText(e); }
+    Sync.render();
   },
   // ---------- load friends, requests and inbox ----------
   async refresh() {
@@ -73,12 +98,14 @@ const Friends = {
       const inc = new Set(); (await f.getDocs(f.query(f.collection(Sync.db, 'links'), f.where('to', 'array-contains', uid)))).forEach(d => inc.add(d.id));
       this.friends = this.to.filter(u => inc.has(u));
       this.sent = this.to.filter(u => !inc.has(u));
-      this.incoming = [...inc].filter(u => !this.to.includes(u) && !this.no.includes(u));
+      this.incoming = [...inc].filter(u => !this.to.includes(u) && !this.no.includes(u) && !this.isBlocked(u));
       const need = [...new Set([...this.to, ...this.incoming])];
       await Promise.all(need.map(async u => { try { const d = await f.getDoc(this.ref('profiles', u)); this.profs[u] = d.exists() ? d.data() : { name: '?' }; } catch (e) { this.profs[u] = this.profs[u] || { name: '?' }; } }));
+      // statistics only for friends (the rules refuse them for everybody else)
+      await Promise.all(this.friends.map(async u => { try { const d = await f.getDoc(this.ref('cards', u)); if (d.exists()) Object.assign(this.profs[u], d.data()); } catch (e) { /* not (yet) friends on their side */ } }));
       const items = []; (await f.getDocs(f.collection(Sync.db, 'inbox', uid, 'items'))).forEach(d => items.push(Object.assign({ id: d.id }, d.data())));
       // games at the board are taken over right away
-      for (const it of items.filter(x => x.type === 'otb')) { try { this.importOtb(it); await f.deleteDoc(this.ref('inbox', uid, 'items', it.id)); } catch (e) { console.warn('otb import', e); } }
+      for (const it of items.filter(x => x.type === 'otb')) { try { if (!this.isBlocked(it.from)) this.importOtb(it); await f.deleteDoc(this.ref('inbox', uid, 'items', it.id)); } catch (e) { console.warn('otb import', e); } }
       this.loaded = true; this.lastRefresh = Date.now();
     } catch (e) { console.warn('friends', e); this.err = syncErrText(e); }
     this.busy = false;
@@ -100,7 +127,8 @@ const Friends = {
       const f = Sync.fb, col = f.collection(Sync.db, 'profiles'), out = [];
       const qq = f.query(col, f.where('n', '>=', q.toLowerCase()), f.where('n', '<=', q.toLowerCase() + '\uf8ff'), f.orderBy('n'), f.limit(FR_SEARCH_MAX));
       (await f.getDocs(qq)).forEach(d => { const v = d.data(); out.push({ uid: d.id, name: v.name, av: v.av }); this.profs[d.id] = Object.assign(this.profs[d.id] || {}, v); });
-      this.results = out;
+      const hide = await Promise.all(out.map(r => r.uid === this.me ? false : f.getDoc(this.ref('blocks', r.uid + '_' + this.me)).then(d => d.exists()).catch(() => false)));
+      this.results = out.filter((r, i) => !hide[i]);
     } catch (e) { this.results = null; this.err = syncErrText(e); }
     this.render();
   },
@@ -157,7 +185,7 @@ const Friends = {
   // account deletion: remove the public card, name, links and inbox
   async wipe() {
     const f = Sync.fb, uid = this.me, last = LS.get('sa_syncpub', {});
-    const refs = [this.ref('profiles', uid), this.ref('links', uid)];
+    const refs = [this.ref('profiles', uid), this.ref('cards', uid), this.ref('links', uid), ...this.blocked().map(b => this.ref('blocks', uid + '_' + b.uid))];
     try { const n = this.myName().toLowerCase(), d = await f.getDoc(this.ref('names', n)); if (d.exists() && d.data().uid === uid) refs.push(this.ref('names', n)); } catch (e) { /* ignore */ }
     if (last.n && last.n !== this.myName().toLowerCase()) refs.push(this.ref('names', last.n));
     try { (await f.getDocs(f.collection(Sync.db, 'inbox', uid, 'items'))).forEach(d => refs.push(d.ref)); } catch (e) { /* ignore */ }
@@ -197,7 +225,7 @@ const Friends = {
       else if (!this.results.length) h += `<div class="hint">Kein Konto gefunden.</div>`;
       else h += this.results.map(r => {
         const u = r.uid;
-        const right = u === this.me ? '<small class="frst">Du</small>' : this.friends.includes(u) ? '<small class="frst">Freund</small>'
+        const right = u === this.me ? '<small class="frst">Du</small>' : this.isBlocked(u) ? '<small class="frst">Blockiert</small>' : this.friends.includes(u) ? '<small class="frst">Freund</small>'
           : this.sent.includes(u) ? '<small class="frst">Angefragt</small>'
           : this.incoming.includes(u) ? `<button class="iconbtn primary frbtn" data-facc="${u}">Annehmen</button>`
           : `<button class="iconbtn primary frbtn" data-freq="${u}">Anfrage senden</button>`;
@@ -205,7 +233,7 @@ const Friends = {
       }).join('');
       box.innerHTML = h; return;
     }
-    if (this.incoming.length) h += `<h4 class="seth">Anfragen</h4>` + this.incoming.map(u => row(u, `<button class="iconbtn primary frbtn" data-facc="${u}">Annehmen</button><button class="iconbtn frbtn" data-fdec="${u}">Ablehnen</button>`)).join('');
+    if (this.incoming.length) h += `<h4 class="seth">Anfragen</h4>` + this.incoming.map(u => row(u, '', 'möchte mit dir befreundet sein')).join('');
     h += `<h4 class="seth">Deine Freunde</h4>`;
     h += this.friends.length ? this.friends.map(u => row(u, '', '')).join('') : `<div class="hint">${this.loaded ? 'Noch keine Freunde.' : 'Wird geladen …'}</div>`;
     if (this.sent.length) h += this.sent.map(u => row(u, `<button class="otbdel" data-fwd="${u}" aria-label="Anfrage zurückziehen">✕</button>`, 'Anfrage gesendet')).join('');
@@ -213,6 +241,13 @@ const Friends = {
   },
   renderProfile(uid, note) {
     const p = this.profs[uid] || { name: '?' }, box = $('frBox');
+    if (!this.friends.includes(uid)) {
+      // request from someone who isn't a friend yet: only the public card
+      $('frTitle').innerHTML = `<button class="iconbtn" id="frBack">‹</button><span>${esc(p.name)}</span>`;
+      box.innerHTML = `<div class="frsolo">${frAv(p.av, p.name, 84)}<b>${esc(p.name)}</b>${p.co ? `<small class="frco">${esc(countryName(p.co))}</small>` : ''}</div>${note}
+        <div class="frbtns">${this.incoming.includes(uid) ? `<button class="iconbtn primary" data-facc="${uid}">Annehmen</button><button class="iconbtn" data-fdec="${uid}">Ablehnen</button>` : ''}<button class="iconbtn danger" data-fblk="${uid}">Blockieren</button></div>`;
+      return;
+    }
     const mine = Object.assign({ name: this.myName(), av: LS.get('sa_avatar', '') || '', cc: S.ccUser, li: S.liUser, ach: frAchCounts() }, frMyStats());
     $('frTitle').innerHTML = `<button class="iconbtn" id="frBack">‹</button><span>${esc(p.name)}</span>`;
     const cell = v => (v === null || v === undefined || v === '' ? '–' : esc(String(v)));
@@ -230,7 +265,7 @@ const Friends = {
       line('Analysierte Partien', mine.games, p.games) +
       line('Stil wie', mine.style || null, p.style || null) + `</div>`;
     if (rec) h += `<div class="frgroup"><div class="frgh">Am Brett gegeneinander</div><div class="frrec">${otbRec(rec)}</div></div>`;
-    h += `${note}<div class="frbtns"><button class="iconbtn danger" data-frem="${uid}">Entfernen</button></div>`;
+    h += `${note}<div class="frbtns"><button class="iconbtn danger" data-frem="${uid}">Entfernen</button><button class="iconbtn danger" data-fblk="${uid}">Blockieren</button></div>`;
     box.innerHTML = h;
     // online ratings load afterwards
     const labels = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Schnellschach' };
@@ -253,10 +288,11 @@ $('frBox').addEventListener('click', e => {
   if (q('#frAdd')) { $('frName').blur(); Friends.search($('frName').value); return; }
   if (q('#frClear')) { Friends.results = null; Friends.query = ''; Friends.err = ''; Friends.msg = ''; Friends.render(); return; }
   if ((b = q('[data-freq]'))) { Friends.request(b.dataset.freq); return; }
-  if ((b = q('[data-facc]'))) { Friends.accept(b.dataset.facc); return; }
-  if ((b = q('[data-fdec]'))) { Friends.decline(b.dataset.fdec); return; }
+  if ((b = q('[data-facc]'))) { Friends.view = null; Friends.accept(b.dataset.facc); return; }
+  if ((b = q('[data-fdec]'))) { Friends.view = null; Friends.decline(b.dataset.fdec); return; }
   if ((b = q('[data-fwd]'))) { const u = b.dataset.fwd; Friends.setLinks(Friends.to.filter(x => x !== u), Friends.no).then(() => Friends.refresh()).catch(err => { Friends.err = syncErrText(err); Friends.render(); }); return; }
   if ((b = q('[data-frem]'))) { Friends.remove(b.dataset.frem); return; }
+  if ((b = q('[data-fblk]'))) { Friends.block(b.dataset.fblk); return; }
   if ((b = q('[data-fprof]'))) { Friends.view = b.dataset.fprof; Friends.err = ''; Friends.msg = ''; Friends.render(); $('mFriends').querySelector('.sheet').scrollTop = 0; }
 });
 $('frTitle').addEventListener('click', e => { if (e.target.closest('#frBack')) { Friends.view = null; Friends.err = ''; Friends.msg = ''; Friends.render(); } });
