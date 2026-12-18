@@ -542,7 +542,7 @@ body.nolast .hl.lm{display:none}.setbtn label{cursor:pointer}.setarr{font-size:2
 .synrow{flex-wrap:nowrap}.synrow .iconbtn{flex:1 1 0}
 .synor{text-align:center;color:var(--muted);font-size:12px;margin:10px 0 6px}
 .synlink{background:none;border:0;color:var(--muted);font-size:13px;padding:8px 0 0;text-decoration:underline;text-underline-offset:3px}
-.synerr{color:#e07a5f}
+.synerr{color:#e07a5f}.synmain{width:100%;padding:12px;font-size:16px;font-weight:700;background:#81b64c;color:#fff;border:0;margin-top:2px}.synhint{margin:0 0 12px}.synlinks{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 /* PC (body.desk, also has body.land): clock halves side by side like landscape */
 body.desk #clkPlay{flex-direction:row;padding:16px}
 body.desk .clkside.top{transform:none}
@@ -751,7 +751,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
     <button class="iconbtn" data-res="cancel">Weiterspielen</button></div></div>
 </div>
 <div class="modal" id="mLogin"><div class="sheet">
-  <h2>Anmelden</h2>
+  <h2 id="loginTitle">Anmelden</h2>
   <div id="loginBox"></div>
   <button class="otbskip" id="loginSkip">Ohne Konto weiter</button>
   <div class="hint" id="loginNote" style="text-align:center;margin-top:0">Ein Konto kannst du später jederzeit in den Einstellungen anlegen.</div>
@@ -785,7 +785,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="ab2bf6f8";window.SA_BUILT="17.12.2026 04:21";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="562ce71e";window.SA_BUILT="18.12.2026 16:21";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -4976,6 +4976,27 @@ const syncId = id => encodeURIComponent(id).replace(/\./g, '%2E');
 const SYNC_NAME_DOMAIN = '@nutzer.zugzwang';
 const syncLogin = v => { v = (v || '').trim(); return v.includes('@') ? v : v ? v.toLowerCase().replace(/[^a-z0-9._-]/g, '') + SYNC_NAME_DOMAIN : ''; };
 const syncShown = e => (e || '').endsWith(SYNC_NAME_DOMAIN) ? e.slice(0, -SYNC_NAME_DOMAIN.length) : e;
+// Account creation (wish of the user 18.12.2026): Benutzername + Passwort required, E-Mail optional. Every account starts on
+// name@nutzer.zugzwang (Firebase keeps user names unique); an e-mail is linked via verifyBeforeUpdateEmail (at creation or later in
+// „Kontoeinstellungen“) and becomes the sign-in address once confirmed. So the user name keeps working, logins/{name} holds
+// { uid, s, i, c }: the e-mail encrypted with a key derived from the password (PBKDF2 + AES-GCM) – readable by anyone (get only),
+// but only someone with the password learns the address. Without e-mail the doc is just { uid } (name taken).
+const SYNC_USER_RE = /^[a-z0-9._-]{3,20}$/;
+const syncUserKey = v => (v || '').trim().toLowerCase();
+const syncPend = () => { try { return JSON.parse(localStorage.getItem('sa_mailpend') || 'null'); } catch (e) { return null; } };
+const b64 = u => btoa(String.fromCharCode(...u)), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function mailKey(pw, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function mailEnc(pw, mail) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await mailKey(pw, salt), new TextEncoder().encode(mail)));
+  return { s: b64(salt), i: b64(iv), c: b64(c) };
+}
+async function mailDec(pw, d) {
+  try { return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(d.i) }, await mailKey(pw, unb64(d.s)), unb64(d.c))); } catch (e) { return ''; }
+}
 // shown name: the name as typed at sign-up/sign-in (displayName, e.g. „Mo“) – Firebase stores e-mail addresses in lower case
 const syncName = (u, st) => (u && u.displayName) || (st && st.name) || syncShown((u && u.email) || (st && st.email) || '') || 'Angemeldet';
 
@@ -5033,27 +5054,98 @@ const Sync = {
     this.render();
   },
   // ---------- sign in / out ----------
-  async signIn(kind, email, pw) {
+  async signIn(id, pw) {
     this.err = ''; this.msg = 'Anmeldung …'; this.render();
     try {
+      id = (id || '').trim();
+      if (!id) throw { code: 'auth/missing-email' };
+      if (!pw) throw { code: 'auth/missing-password' };
       await this.load();
       const f = this.fb;
-      if (kind === 'google') await f.signInWithPopup(this.auth, new f.GoogleAuthProvider());
+      if (id.includes('@')) await f.signInWithEmailAndPassword(this.auth, id, pw);
       else {
-        const login = syncLogin(email);
-        if (!login) throw { code: 'auth/missing-email' };
-        const cred = kind === 'new' ? await f.createUserWithEmailAndPassword(this.auth, login, pw) : await f.signInWithEmailAndPassword(this.auth, login, pw);
-        const shown = email.includes('@') ? '' : email.trim();
-        if (shown && cred && cred.user && cred.user.displayName !== shown) { try { await f.updateProfile(cred.user, { displayName: shown }); } catch (e) { /* only cosmetic */ } this.onUser(cred.user); }
+        // user name: linked (confirmed) e-mail from logins/{name} first, then the name address
+        const n = syncUserKey(id); let mail = '', cred = null, err = null;
+        try { const d = await f.getDoc(f.doc(this.db, 'logins', n)); if (d.exists() && d.data().c) mail = await mailDec(pw, d.data()); } catch (e) { /* rules missing / offline */ }
+        if (mail) { try { cred = await f.signInWithEmailAndPassword(this.auth, mail, pw); } catch (e) { err = e; } }
+        if (!cred) { try { cred = await f.signInWithEmailAndPassword(this.auth, n + SYNC_NAME_DOMAIN, pw); } catch (e) { throw (err && err.code !== 'auth/invalid-credential' && err.code !== 'auth/user-not-found') ? err : e; } }
+        if (cred.user.displayName !== id) { try { await f.updateProfile(cred.user, { displayName: id }); } catch (e) { /* only cosmetic */ } this.onUser(cred.user); }
       }
+      await this.saveLogin(pw);
       this.msg = '';
     } catch (e) { this.msg = ''; this.err = syncErrText(e); }
     this.render();
   },
+  async create(name, pw, mail) {
+    this.err = ''; this.msg = 'Konto wird erstellt …'; this.render();
+    try {
+      name = (name || '').trim(); mail = (mail || '').trim();
+      const n = syncUserKey(name);
+      if (!n) throw { code: 'zz/no-name' };
+      if (!SYNC_USER_RE.test(n)) throw { code: 'zz/bad-name' };
+      if (!pw) throw { code: 'auth/missing-password' };
+      if (pw.length < 6) throw { code: 'auth/weak-password' };
+      if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) throw { code: 'zz/bad-mail' };
+      await this.load();
+      const f = this.fb;
+      let taken = false;
+      try { taken = (await f.getDoc(f.doc(this.db, 'logins', n))).exists(); } catch (e) { /* rules missing / offline */ }
+      if (taken) throw { code: 'zz/name-taken' };
+      const cred = await f.createUserWithEmailAndPassword(this.auth, n + SYNC_NAME_DOMAIN, pw);
+      try { await f.updateProfile(cred.user, { displayName: name }); } catch (e) { /* only cosmetic */ }
+      this.onUser(cred.user);
+      this.msg = '';
+      if (mail) {
+        try { await this.sendMailLink(mail); this.msg = `Bestätigungslink an ${mail} geschickt.`; }
+        catch (e) { this.err = 'Konto erstellt, aber die E-Mail ließ sich nicht verknüpfen (' + syncErrText(e) + ') Du kannst sie in den Kontoeinstellungen hinzufügen.'; }
+      }
+      await this.saveLogin(pw);
+    } catch (e) { this.msg = ''; this.err = syncErrText(e.code === 'auth/email-already-in-use' ? { code: 'zz/name-taken' } : e); }
+    this.render();
+  },
+  // e-mail link: Firebase sends a confirmation link, the address becomes the sign-in address once confirmed
+  async sendMailLink(mail) {
+    const f = this.fb; this.auth.languageCode = 'de';
+    try { await f.verifyBeforeUpdateEmail(this.auth.currentUser, mail); }
+    catch (e) { throw e.code === 'auth/email-already-in-use' ? { code: 'zz/mail-used' } : e; }
+    try { localStorage.setItem('sa_mailpend', JSON.stringify({ e: mail, t: Date.now() })); } catch (e) { /* ignore */ }
+  },
+  async addMail(mail, pw) {
+    this.err = ''; this.msg = '';
+    try {
+      mail = (mail || '').trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) throw { code: 'zz/bad-mail' };
+      if (!pw) throw { code: 'auth/missing-password' };
+      await this.reauth(pw); await this.sendMailLink(mail); await this.saveLogin(pw);
+      this.mode = null; this.msg = `Bestätigungslink an ${mail} geschickt.`;
+    } catch (e) { this.err = syncErrText(e); }
+    this.render();
+  },
+  // logins/{name}: keep the encrypted e-mail in step (after sign-in, creation, e-mail link, new password)
+  async saveLogin(pw) {
+    const u = this.auth && this.auth.currentUser; if (!u || !pw) return;
+    const em = u.email || '', syn = em.endsWith(SYNC_NAME_DOMAIN);
+    const n = syn ? syncShown(em) : syncUserKey(u.displayName);
+    if (!syn) localStorage.removeItem('sa_mailpend');
+    if (!SYNC_USER_RE.test(n)) return; // old e-mail-only account
+    const p = syncPend(), mail = syn ? (p ? p.e : '') : em;
+    const d = { uid: u.uid }; if (mail) Object.assign(d, await mailEnc(pw, mail));
+    try { await this.fb.setDoc(this.fb.doc(this.db, 'logins', n), d); } catch (e) { /* rules missing: user name sign-in then only before an e-mail is confirmed */ }
+  },
+  // e-mail confirmed in the meantime? (opening „Kontoeinstellungen“)
+  async refreshUser() {
+    const u = this.auth && this.auth.currentUser; if (!u) return;
+    try { await u.reload(); } catch (e) { return; }
+    this.user = this.auth.currentUser;
+    const em = (this.user && this.user.email) || '';
+    if (em && !em.endsWith(SYNC_NAME_DOMAIN)) localStorage.removeItem('sa_mailpend');
+    const st = LS.get('sa_sync', null); if (st && st.email !== em) { st.email = em; try { localStorage.setItem('sa_sync', JSON.stringify(st)); } catch (e) { /* ignore */ } }
+    this.render();
+  },
   async resetPw(email) {
     this.err = ''; this.msg = '';
-    if (!email) { this.err = 'Gib zuerst deine E-Mail-Adresse ein.'; this.render(); return; }
-    if (!email.includes('@')) { this.err = 'Bei einem Benutzernamen lässt sich das Passwort leider nicht zurücksetzen (keine E-Mail hinterlegt).'; this.render(); return; }
+    if (!email) { this.err = 'Gib oben die E-Mail-Adresse ein, die mit deinem Konto verknüpft ist.'; this.render(); return; }
+    if (!email.includes('@')) { this.err = 'Gib die E-Mail-Adresse ein, die mit deinem Konto verknüpft ist. Ohne verknüpfte E-Mail lässt sich das Passwort nicht zurücksetzen.'; this.render(); return; }
     try { await this.load(); await this.fb.sendPasswordResetEmail(this.auth, email); this.msg = 'E-Mail zum Zurücksetzen ist unterwegs.'; }
     catch (e) { this.err = syncErrText(e); }
     this.render();
@@ -5176,11 +5268,16 @@ const Sync = {
   // ---------- settings UI (inside #setList, see renderSettings) ----------
   mode: null, // settings: null | 'pw' (change password) | 'del' (delete account)
   // login form – only in the login window (#loginBox)
+  form: 'in', // login window: 'in' (sign in) | 'new' (create account)
   formHtml(note) {
-    return `<div class="synfields"><input id="syncMail" type="text" placeholder="Benutzername oder E-Mail" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"><input id="syncPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
-      <div class="row synrow"><button class="iconbtn" id="syncIn">Anmelden</button><button class="iconbtn" id="syncNew">Konto erstellen</button></div>
-      <div class="hint" style="margin:6px 0 0">Passwort mind. 6 Zeichen. Ohne E-Mail lässt es sich nicht zurücksetzen.</div>
-      <button class="synlink" id="syncReset">Passwort vergessen? (nur mit E-Mail)</button>${note}`;
+    const inp = (id, ph, ac, type = 'text') => `<input id="${id}" type="${type}" placeholder="${ph}" autocomplete="${ac}" autocapitalize="off" autocorrect="off" spellcheck="false">`;
+    if (this.form === 'new') return `<div class="synfields">${inp('syncUser', 'Benutzername', 'username')}${inp('syncPw', 'Passwort (mind. 6 Zeichen)', 'new-password', 'password')}${inp('syncMailOpt', 'E-Mail (optional)', 'email', 'email')}</div>
+      <div class="hint synhint">Ohne E-Mail kannst du dein Passwort nicht zurücksetzen, falls du es vergisst. Du kannst sie jederzeit in den Kontoeinstellungen hinzufügen.</div>
+      <button class="iconbtn synmain" id="syncNew">Konto erstellen</button>${note}
+      <div class="synlinks"><button class="synlink" id="syncToIn">Schon ein Konto? Anmelden</button></div>`;
+    return `<div class="synfields">${inp('syncMail', 'Benutzername oder E-Mail', 'username')}${inp('syncPw', 'Passwort', 'current-password', 'password')}</div>
+      <button class="iconbtn synmain" id="syncIn">Anmelden</button>${note}
+      <div class="synlinks"><button class="synlink" id="syncToNew">Neues Konto erstellen</button><button class="synlink" id="syncReset">Passwort vergessen?</button></div>`;
   },
   // settings → „Konto“ (wish of the user 16.12.2026): not signed in = one row „Anmelden“ that opens the login window;
   // signed in = the usual account settings (who, last sync, sync now, change password, sign out, delete account)
@@ -5199,20 +5296,32 @@ const Sync = {
       <button class="set setbtn" id="syncOut"><label class="setred">Abmelden</label></button>${$('mAccount').classList.contains('open') ? '' : note}`;
     const pic = !!LS.get('sa_avatar', ''), prof = `<div class="accprof"><label class="accpic">${avatarHtml(name, 84)}<input type="file" accept="image/*" id="avatarFile" hidden></label><b>${name}</b>
       <div class="acclinks"><label class="acclink">${pic ? 'Profilbild ändern' : 'Profilbild wählen'}<input type="file" accept="image/*" id="avatarFile2" hidden></label>${pic ? '<button class="acclink" id="avatarDel">Entfernen</button>' : ''}</div></div>`;
+    const em = (this.user && this.user.email) || (st && st.email) || '', real = em && !em.endsWith(SYNC_NAME_DOMAIN), pend = !real && syncPend();
+    if (this.mode === 'mail') return `<div class="hint" style="margin:0 0 8px">Du bekommst einen Link zum Bestätigen. Danach kannst du dich auch mit der E-Mail anmelden und dein Passwort zurücksetzen.</div>
+        <div class="synfields"><input id="syncNewMail" type="email" placeholder="E-Mail" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false"${pend ? ` value="${esc(pend.e)}"` : ''}><input id="syncMailPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
+        <div class="row synrow"><button class="iconbtn" id="syncMailSave">Link senden</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
+    const mailRow = real ? `<button class="synbtn" id="syncMailOpen"${off}><b>E-Mail ändern</b><small>${esc(em)}</small></button>`
+      : pend ? `<button class="synbtn" id="syncMailOpen"${off}><b>E-Mail bestätigen</b><small>Link an ${esc(pend.e)} geschickt · erneut senden</small></button>`
+      : `<button class="synbtn" id="syncMailOpen"${off}><b>E-Mail hinzufügen</b><small>Damit du dein Passwort zurücksetzen kannst</small></button>`;
     if (this.mode === 'pw') return `<div class="synfields"><input id="syncOldPw" type="password" placeholder="Aktuelles Passwort" autocomplete="current-password"><input id="syncNewPw" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"></div>
         <div class="row synrow"><button class="iconbtn" id="syncPwSave">Speichern</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
     if (this.mode === 'del') return `<div class="hint" style="margin:0 0 8px">Konto und alle Daten darin werden gelöscht. Die Daten auf diesem Gerät bleiben.</div>
         <div class="synfields"><input id="syncDelPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
         <div class="row synrow"><button class="iconbtn danger" id="syncDelGo">Endgültig löschen</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
     return `${prof}<button class="synbtn" id="syncNow"${this.busy ? ' disabled' : off}><b>Jetzt abgleichen</b><small>${state}</small></button>
-      <button class="synbtn" id="syncPwOpen"${off}><b>Passwort ändern</b></button>
+      ${mailRow}<button class="synbtn" id="syncPwOpen"${off}><b>Passwort ändern</b></button>
       <button class="synbtn danger" id="syncDelOpen"${off}><b>Konto löschen</b></button>${note}`;
   },
   render() {
     // login form only in the login window, name + sign out in the settings, the rest in „Kontoeinstellungen“ (#accBox)
     const login = $('mLogin').classList.contains('open');
-    const mail = $('syncMail') ? $('syncMail').value : ''; // keep what was typed when the box is redrawn (e.g. after a wrong password)
-    if (login) { $('loginBox').innerHTML = this.html('login'); if (mail && $('syncMail')) $('syncMail').value = mail; }
+    if (login) {
+      // keep what was typed when the box is redrawn (e.g. after a wrong password)
+      const keep = {}; $('loginBox').querySelectorAll('input').forEach(i => { if (i.id) keep[i.id] = i.value; });
+      $('loginTitle').textContent = this.form === 'new' ? 'Konto erstellen' : 'Anmelden';
+      $('loginBox').innerHTML = this.html('login');
+      for (const id in keep) if ($(id)) $(id).value = keep[id];
+    }
     if ($('syncBox')) $('syncBox').innerHTML = this.html('settings');
     if ($('mAccount').classList.contains('open')) {
       if (!this.user && !LS.get('sa_sync', null)) { $('mAccount').classList.remove('open'); this.mode = null; } else {
@@ -5230,7 +5339,7 @@ const Sync = {
   },
   async changePw(oldPw, newPw) {
     this.err = ''; this.msg = '';
-    try { await this.reauth(oldPw); await this.fb.updatePassword(this.user, newPw); this.mode = null; this.msg = 'Passwort geändert.'; }
+    try { await this.reauth(oldPw); await this.fb.updatePassword(this.user, newPw); await this.saveLogin(newPw); this.mode = null; this.msg = 'Passwort geändert.'; }
     catch (e) { this.err = syncErrText(e); }
     this.render();
   },
@@ -5242,7 +5351,9 @@ const Sync = {
       for (const c of ['games', 'kv']) (await f.getDocs(f.collection(this.db, 'users', uid, c))).forEach(d => refs.push(d.ref));
       for (let i = 0; i < refs.length; i += 400) { const b = f.writeBatch(this.db); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
       await Friends.wipe();
+      try { const n = syncUserKey(this.user.displayName) || syncShown(this.user.email || ''), r = f.doc(this.db, 'logins', n), d = await f.getDoc(r); if (d.exists() && d.data().uid === uid) await f.deleteDoc(r); } catch (e) { /* ignore */ }
       await f.deleteUser(this.user);
+      localStorage.removeItem('sa_mailpend');
       localStorage.removeItem('sa_sync'); localStorage.removeItem('sa_syncmeta');
       this.user = null; this.mode = null; this.msg = 'Konto gelöscht.';
     } catch (e) { this.err = syncErrText(e); }
@@ -5316,9 +5427,11 @@ function openCrop(im) {
 function syncErrText(e) {
   const c = (e && e.code) || '';
   const T = {
-    'auth/invalid-credential': 'Name/E-Mail oder Passwort stimmt nicht – neu hier? Dann „Konto erstellen“.', 'auth/wrong-password': 'Name/E-Mail oder Passwort stimmt nicht.', 'auth/user-not-found': 'Dazu gibt es noch kein Konto.',
-    'auth/invalid-email': 'Ungültiger Benutzername bzw. E-Mail-Adresse (Name: nur Buchstaben, Zahlen, . _ -).', 'auth/missing-email': 'Bitte Benutzername oder E-Mail eingeben.', 'auth/missing-password': 'Bitte ein Passwort eingeben.', 'auth/weak-password': 'Das Passwort braucht mindestens 6 Zeichen.',
-    'auth/email-already-in-use': 'Diesen Namen bzw. diese E-Mail gibt es schon – bitte anmelden oder einen anderen wählen.', 'auth/too-many-requests': 'Zu viele Versuche – bitte kurz warten.',
+    'auth/invalid-credential': 'Benutzername/E-Mail oder Passwort stimmt nicht.', 'auth/wrong-password': 'Benutzername/E-Mail oder Passwort stimmt nicht.', 'auth/user-not-found': 'Dazu gibt es noch kein Konto.',
+    'auth/invalid-email': 'Ungültige E-Mail-Adresse.', 'zz/bad-mail': 'Ungültige E-Mail-Adresse.', 'zz/no-name': 'Bitte einen Benutzernamen eingeben.',
+    'zz/bad-name': 'Benutzername: 3–20 Zeichen, nur Buchstaben (ohne Umlaute), Zahlen und . _ -', 'zz/name-taken': 'Diesen Benutzernamen gibt es schon – bitte einen anderen wählen.',
+    'zz/mail-used': 'Diese E-Mail gehört schon zu einem anderen Konto.', 'auth/requires-recent-login': 'Bitte melde dich einmal neu an und versuch es dann nochmal.', 'auth/missing-email': 'Bitte Benutzername oder E-Mail eingeben.', 'auth/missing-password': 'Bitte ein Passwort eingeben.', 'auth/weak-password': 'Das Passwort braucht mindestens 6 Zeichen.',
+    'auth/email-already-in-use': 'Diesen Benutzernamen gibt es schon – bitte einen anderen wählen.', 'auth/too-many-requests': 'Zu viele Versuche – bitte kurz warten.',
     'auth/popup-closed-by-user': 'Anmeldung abgebrochen.', 'auth/cancelled-popup-request': 'Anmeldung abgebrochen.', 'auth/popup-blocked': 'Das Anmeldefenster wurde blockiert. Versuch es nochmal oder nimm E-Mail und Passwort.',
     'auth/network-request-failed': 'Keine Verbindung – bitte später nochmal.', 'auth/unauthorized-domain': 'Diese Adresse ist in Firebase noch nicht freigegeben (Authentication → Settings → Authorized domains).',
     'auth/operation-not-allowed': 'Diese Anmeldeart ist in Firebase noch nicht eingeschaltet (Authentication → Sign-in method).',
@@ -5344,15 +5457,18 @@ function syncClick(e) {
   const b = e.target.closest('button'); if (!b || !b.closest('#syncBox, #loginBox, #accBox')) return;
   const mail = () => ($('syncMail') ? $('syncMail').value.trim() : ''), pw = () => ($('syncPw') ? $('syncPw').value : '');
   if (b.id === 'syncOpen') { openLogin(); return; }
-  if (b.id === 'syncAcc') { Sync.mode = null; Sync.err = ''; Sync.msg = ''; $('mAccount').classList.add('open'); Sync.render(); return; }
+  if (b.id === 'syncAcc') { Sync.mode = null; Sync.err = ''; Sync.msg = ''; $('mAccount').classList.add('open'); Sync.render(); Sync.refreshUser(); return; }
   if (b.id === 'syncPwOpen' || b.id === 'syncDelOpen') { Sync.mode = b.id === 'syncPwOpen' ? 'pw' : 'del'; Sync.err = ''; Sync.msg = ''; Sync.render(); return; }
   if (b.id === 'avatarDel') { LS.set('sa_avatar', ''); Sync.render(); return; }
   if (b.id === 'syncCancel') { Sync.mode = null; Sync.err = ''; Sync.render(); return; }
   if (b.id === 'syncPwSave') { Sync.changePw($('syncOldPw').value, $('syncNewPw').value); return; }
   if (b.id === 'syncDelGo') { if (window.confirm('Konto und alle Daten darin wirklich löschen?')) Sync.deleteAccount($('syncDelPw').value); return; }
-  if (b.id === 'syncGoogle') Sync.signIn('google');
-  else if (b.id === 'syncIn') Sync.signIn('mail', mail(), pw());
-  else if (b.id === 'syncNew') Sync.signIn('new', mail(), pw());
+  const val = id => ($(id) ? $(id).value : '');
+  if (b.id === 'syncToNew' || b.id === 'syncToIn') { Sync.form = b.id === 'syncToNew' ? 'new' : 'in'; Sync.err = ''; Sync.msg = ''; $('loginBox').innerHTML = ''; Sync.render(); return; }
+  if (b.id === 'syncMailOpen') { Sync.mode = 'mail'; Sync.err = ''; Sync.msg = ''; Sync.render(); return; }
+  if (b.id === 'syncMailSave') { Sync.addMail(val('syncNewMail'), val('syncMailPw')); return; }
+  if (b.id === 'syncIn') Sync.signIn(mail(), pw());
+  else if (b.id === 'syncNew') Sync.create(val('syncUser'), pw(), val('syncMailOpt'));
   else if (b.id === 'syncReset') Sync.resetPw(mail());
   else if (b.id === 'syncNow') Sync.run(true);
   else if (b.id === 'syncOut') Sync.signOut();
@@ -5372,7 +5488,7 @@ function syncLoginPrompt() {
 }
 // first = automatic window at start-up („Ohne Konto weiter“), otherwise opened from the settings („Abbrechen“)
 function openLogin(first) {
-  closeModals(); Sync.err = ''; Sync.msg = '';
+  closeModals(); Sync.err = ''; Sync.msg = ''; Sync.form = 'in'; $('loginBox').innerHTML = '';
   Sync.fromSettings = !first;
   $('loginSkip').textContent = first ? 'Ohne Konto weiter' : 'Abbrechen';
   $('loginNote').style.display = first ? '' : 'none';

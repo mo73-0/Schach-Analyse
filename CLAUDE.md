@@ -323,11 +323,21 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   „Zuletzt abgeglichen …“), „Passwort ändern“ (aktuelles + neues, `reauth` + `updatePassword`), „Konto löschen“ (Passwort, löscht `users/{uid}/games` + `kv`
   und das Firebase-Konto; Gerätedaten bleiben). Angezeigter Name = `displayName` (so geschrieben wie bei Anmeldung/Erstellung eingegeben, z. B. „Mo“;
   Firebase speichert E-Mails klein; `updateProfile` beim Anmelden, `syncName`).
+  **Konto erstellen mit optionaler E-Mail** (Wunsch 18.12.2026): Anmeldefenster hat zwei Ansichten (`Sync.form` 'in'/'new', Titel `#loginTitle`):
+  Anmelden = „Benutzername oder E-Mail“ + Passwort, grüner Knopf, Links „Neues Konto erstellen“ / „Passwort vergessen?“; Konto erstellen = Benutzername
+  (Pflicht, 3–20 Zeichen a–z 0–9 . _ -, `SYNC_USER_RE`), Passwort (Pflicht), „E-Mail (optional)“ + Hinweis (ohne E-Mail kein Zurücksetzen, später in den
+  Kontoeinstellungen hinzufügen). Jedes Konto startet auf `name@nutzer.zugzwang`; eine E-Mail wird per `verifyBeforeUpdateEmail` verknüpft (Bestätigungslink,
+  danach ist sie die Anmeldeadresse; ausstehend in `sa_mailpend`). Damit der Benutzername weiter funktioniert: Firestore `logins/{name}` = { uid, s, i, c } –
+  E-Mail verschlüsselt mit einem aus dem Passwort abgeleiteten Schlüssel (PBKDF2 150k + AES-GCM, `mailEnc`/`mailDec`), ohne E-Mail nur { uid } (Name belegt);
+  Anmeldung per Name: erst entschlüsselte E-Mail, dann Namensadresse. `saveLogin(pw)` nach Anmelden/Erstellen/Verknüpfen/Passwortänderung; Konto löschen entfernt
+  den Eintrag. Kontoeinstellungen: Zeile „E-Mail hinzufügen“ / „E-Mail bestätigen · erneut senden“ / „E-Mail ändern“ (Modus `mail`: E-Mail + Passwort);
+  beim Öffnen `refreshUser` (erkennt Bestätigung). **Firestore-Regel nötig:** `match /logins/{n} { allow get: if true; allow create: if request.auth != null &&
+  request.resource.data.uid == request.auth.uid; allow update, delete: if request.auth != null && resource.data.uid == request.auth.uid; }` (ohne Regel
+  klappt der Name nach bestätigter E-Mail nicht mehr). Google-Anmeldung aus dem Code entfernt. Test mit Konten-Nachbau `/tmp/sync2/`.
   Die chess.com/Lichess-Namen stehen darunter unter „chess.com & Lichess“ (vorher „Deine Konten“). Anmeldeformular (`Sync.formHtml`) nur im
   Anmeldefenster `#loginBox`: Felder „Benutzername oder E-Mail“ + Passwort untereinander (`.synfields`; im Anmeldefenster ohne Einleitungstext, Wunsch 16.12.2026), „Anmelden“/„Konto erstellen“. **Benutzername
   ohne E-Mail** (Wunsch 16.12.2026): Eingabe ohne @ wird intern zu `name@nutzer.zugzwang` (`syncLogin`, Anzeige ohne Zusatz `syncShown`) –
-  kein Passwort-Zurücksetzen möglich (nur bei echter E-Mail). In Firebase ist nur „E-Mail-Adresse/Passwort“ aktiviert; Google-Anmeldung
-  ist im Code noch vorhanden (`signIn('google')`), der Knopf aber entfernt (Nutzer hat Google nicht aktiviert). Angemeldet: „Jetzt abgleichen“, „Abmelden“.
+  kein Passwort-Zurücksetzen möglich (nur bei echter E-Mail). In Firebase ist nur „E-Mail-Adresse/Passwort“ aktiviert. Angemeldet: „Jetzt abgleichen“, „Abmelden“.
   **Anmeldefenster beim Start** (`#mLogin`, `syncLoginPrompt`, Wunsch 16.12.2026): solange nicht angemeldet, mit „Ohne Konto weiter“ (oder Schließen) →
   `sa_nologin`, danach nie wieder (Anmelden weiter in den Einstellungen). Formular steht dann in `#loginBox` statt `#syncBox` (`Sync.render`).
   Tests setzen `sa_nologin`, sonst verdeckt das Fenster den Startbildschirm.

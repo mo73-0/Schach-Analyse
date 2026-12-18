@@ -539,7 +539,7 @@ body.nolast .hl.lm{display:none}.setbtn label{cursor:pointer}.setarr{font-size:2
 .synrow{flex-wrap:nowrap}.synrow .iconbtn{flex:1 1 0}
 .synor{text-align:center;color:var(--muted);font-size:12px;margin:10px 0 6px}
 .synlink{background:none;border:0;color:var(--muted);font-size:13px;padding:8px 0 0;text-decoration:underline;text-underline-offset:3px}
-.synerr{color:#e07a5f}
+.synerr{color:#e07a5f}.synmain{width:100%;padding:12px;font-size:16px;font-weight:700;background:#81b64c;color:#fff;border:0;margin-top:2px}.synhint{margin:0 0 12px}.synlinks{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 /* PC (body.desk, also has body.land): clock halves side by side like landscape */
 body.desk #clkPlay{flex-direction:row;padding:16px}
 body.desk .clkside.top{transform:none}
@@ -748,7 +748,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
     <button class="iconbtn" data-res="cancel">Weiterspielen</button></div></div>
 </div>
 <div class="modal" id="mLogin"><div class="sheet">
-  <h2>Anmelden</h2>
+  <h2 id="loginTitle">Anmelden</h2>
   <div id="loginBox"></div>
   <button class="otbskip" id="loginSkip">Ohne Konto weiter</button>
   <div class="hint" id="loginNote" style="text-align:center;margin-top:0">Ein Konto kannst du später jederzeit in den Einstellungen anlegen.</div>
