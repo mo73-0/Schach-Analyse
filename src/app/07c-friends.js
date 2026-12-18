@@ -190,7 +190,7 @@ const Friends = {
     $('frTitle').textContent = 'Freunde';
     const name = u => esc((this.profs[u] || {}).name || '…');
     const row = (u, right, sub) => `<div class="frrow" ${right ? '' : `data-fprof="${u}"`}>${frAv((this.profs[u] || {}).av, (this.profs[u] || {}).name, 40)}<span class="frn"><b>${name(u)}</b>${sub ? `<small>${sub}</small>` : ''}</span>${right || '<span class="setarr">›</span>'}</div>`;
-    let h = `<div class="fradd"><input id="frName" type="text" enterkeyhint="search" placeholder="Benutzername" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(this.query)}"><button class="iconbtn" id="frAdd">Suchen</button></div>${note}`;
+    let h = `<div class="fradd"><input id="frName" type="text" enterkeyhint="search" placeholder="Benutzername eingeben" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(this.query)}"><button class="iconbtn" id="frAdd">Suchen</button></div>${note}`;
     if (this.results) {
       h += `<h4 class="seth frresh"><span>Suchergebnisse</span><button class="synlink" id="frClear">Schließen</button></h4>`;
       if (this.results === 'busy') h += `<div class="hint">Suche …</div>`;
