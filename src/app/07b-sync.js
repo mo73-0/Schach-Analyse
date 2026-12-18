@@ -391,7 +391,7 @@ const Sync = {
       <button class="synbtn" id="syncNameOpen"${off}><b>Benutzername ändern</b><small>${name}</small></button>
       <label class="synbtn accrow"><b>Land</b><select id="accCountry"><option value="">Keine Angabe</option>${COUNTRIES.map(([k, v]) => `<option value="${k}"${k === co ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
       <h4 class="seth">Sicherheit</h4>${mailRow}<button class="synbtn" id="syncPwOpen"${off}><b>Passwort ändern</b></button>
-      <h4 class="seth">Privatsphäre</h4><button class="synbtn" id="syncBlkOpen"${off}><b>Blockierte Personen</b><small>${Friends.blocked().length || 'Keine'}</small></button>
+      <h4 class="seth">Privatsphäre</h4><label class="synbtn accrow"><b>Profilbild sichtbar für</b><select id="accAvVis"><option value="all"${S.avVis !== 'friends' ? ' selected' : ''}>Alle</option><option value="friends"${S.avVis === 'friends' ? ' selected' : ''}>Nur Freunde</option></select></label><button class="synbtn" id="syncBlkOpen"${off}><b>Blockierte Personen</b><small>${Friends.blocked().length || 'Keine'}</small></button>
       <h4 class="seth">Konto</h4><div class="accinfo">${info}</div>
       <button class="synbtn danger" id="syncDelOpen"${off}><b>Konto löschen</b></button>`;
   },
@@ -563,7 +563,12 @@ function syncClick(e) {
 $('setList').addEventListener('click', syncClick);
 $('loginBox').addEventListener('click', syncClick);
 $('accBox').addEventListener('click', syncClick);
-$('accBox').addEventListener('change', e => { if (e.target.id !== 'accCountry') return; S.country = e.target.value; saveSettings(); Friends.publish(true).catch(() => {}); });
+$('accBox').addEventListener('change', e => {
+  if (e.target.id === 'accCountry') S.country = e.target.value;
+  else if (e.target.id === 'accAvVis') S.avVis = e.target.value;
+  else return;
+  saveSettings(); Friends.publish(true).catch(() => {});
+});
 // country on the profile card (no flags: those would be emoji)
 const COUNTRIES = [['DE', 'Deutschland'], ['AT', 'Österreich'], ['CH', 'Schweiz'], ['LI', 'Liechtenstein'], ['LU', 'Luxemburg'], ['BE', 'Belgien'], ['NL', 'Niederlande'],
   ['FR', 'Frankreich'], ['IT', 'Italien'], ['ES', 'Spanien'], ['PT', 'Portugal'], ['GB', 'Vereinigtes Königreich'], ['IE', 'Irland'], ['DK', 'Dänemark'], ['SE', 'Schweden'],

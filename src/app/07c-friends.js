@@ -53,8 +53,10 @@ const Friends = {
   async publish(force) {
     if (!this.on) return;
     const f = Sync.fb, uid = this.me, name = this.myName();
-    const pub = { name, n: name.toLowerCase(), av: LS.get('sa_avatar', '') || '', co: S.country || '' };
-    const card = Object.assign({ cc: S.ccUser || '', li: S.liUser || '', ach: frAchCounts() }, frMyStats());
+    // profile picture for everybody or friends only (setting „Profilbild sichtbar für“, wish 18.12.2026)
+    const av = LS.get('sa_avatar', '') || '', avAll = S.avVis !== 'friends';
+    const pub = { name, n: name.toLowerCase(), av: avAll ? av : '', co: S.country || '' };
+    const card = Object.assign({ cc: S.ccUser || '', li: S.liUser || '', ach: frAchCounts(), av }, frMyStats());
     const sig = JSON.stringify([pub, card]), last = LS.get('sa_syncpub', {});
     if (!force && last.sig === sig && last.v === 2 && Date.now() - (last.t || 0) < 7 * 86400000) return;
     pub.t = Date.now();

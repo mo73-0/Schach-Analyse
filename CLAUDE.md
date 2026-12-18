@@ -361,7 +361,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   ausgeblendet: Suche prüft `blocks/{treffer_ich}`), ihre Anfragen/Brett-Partien werden ignoriert; Liste `sa_blocked` (synchronisiert), Kontoeinstellungen →
   „Privatsphäre“ → „Blockierte Personen“ (Modus `blocked`, „Aufheben“). Anfragen stehen jetzt als Zeile „möchte mit dir befreundet sein“ – Tipp öffnet die
   öffentliche Karte mit Annehmen/Ablehnen/Blockieren. Vollständige Regeln (vom Nutzer einzusetzen) liegen außerhalb des Repos in `/tmp/rules/firestore.rules`
-  (Inhalt: users, profiles, cards, names, links, blocks, inbox, logins wie beschrieben). Weitere Privatsphäre-Einstellungen wurden vorgeschlagen, Nutzer entscheidet noch.
+  (Inhalt: users, profiles, cards, names, links, blocks, inbox, logins wie beschrieben). Einstellung „Profilbild sichtbar für“ Alle/Nur Freunde (`S.avVis`, Kontoeinstellungen → Privatsphäre; bei „Nur Freunde“ steht das Bild nur in `cards`, `profiles.av` leer). Vom Nutzer abgelehnt (18.12.2026): Anfragen pausieren, Brett-Partien bestätigen, Daten herunterladen.
   Früher: `profiles/{uid}` (öffentliche Karte: name, n, av, cc, li, ach, acc, games, style, t – `Friends.publish` nach jedem Abgleich, nur bei Änderung, Merker
   `sa_syncpub`), `names/{name}` {uid}, `links/{uid}` {to, no} (Freund = beide haben sich in `to`), `inbox/{uid}/items/{id}` (nur otb). Konto löschen entfernt
   alles davon (`Friends.wipe`). **Firestore-Regeln** (vom Nutzer am 17.12.2026 in der Firebase-Konsole veröffentlicht):
