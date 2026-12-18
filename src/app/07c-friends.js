@@ -41,10 +41,6 @@ function frRatings(src, user) {
 }
 
 const FR_SEARCH_MAX = 15;
-async function frMailHash(m) {
-  const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('zugzwang:' + m.trim().toLowerCase())));
-  return [...b].map(x => x.toString(16).padStart(2, '0')).join('');
-}
 const Friends = {
   to: [], no: [], friends: [], incoming: [], sent: [], profs: {}, loaded: false, busy: false, view: null, err: '', msg: '', lastRefresh: 0,
   get on() { return !!(Sync.user && Sync.db); },
@@ -56,9 +52,6 @@ const Friends = {
     if (!this.on) return;
     const f = Sync.fb, uid = this.me, name = this.myName();
     const prof = Object.assign({ name, n: name.toLowerCase(), av: LS.get('sa_avatar', '') || '', cc: S.ccUser || '', li: S.liUser || '', ach: frAchCounts() }, frMyStats());
-    // confirmed e-mail only as a hash: a friend who types the exact address finds the account, nobody can read the address
-    const em = (Sync.user && Sync.user.email) || '';
-    if (em && !em.endsWith(SYNC_NAME_DOMAIN)) prof.mh = await frMailHash(em);
     const sig = JSON.stringify(prof), last = LS.get('sa_syncpub', {});
     if (!force && last.sig === sig && Date.now() - (last.t || 0) < 7 * 86400000) return;
     prof.t = Date.now();
@@ -95,7 +88,7 @@ const Friends = {
     this.to = [...new Set(to)]; this.no = [...new Set(no)].filter(u => !this.to.includes(u));
     await Sync.fb.setDoc(this.ref('links', this.me), { to: this.to, no: this.no });
   },
-  // search (wish of the user 18.12.2026): user name = all accounts starting with it (like Instagram), e-mail = exact match;
+  // search (wish of the user 18.12.2026): by user name only – all accounts whose name starts with the input (like Instagram);
   // then the user picks whom to send a request
   results: null, query: '',
   async search(q) {
@@ -105,8 +98,7 @@ const Friends = {
     this.results = 'busy'; this.render();
     try {
       const f = Sync.fb, col = f.collection(Sync.db, 'profiles'), out = [];
-      const qq = q.includes('@') ? f.query(col, f.where('mh', '==', await frMailHash(q)), f.limit(5))
-        : f.query(col, f.where('n', '>=', q.toLowerCase()), f.where('n', '<=', q.toLowerCase() + '\uf8ff'), f.orderBy('n'), f.limit(FR_SEARCH_MAX));
+      const qq = f.query(col, f.where('n', '>=', q.toLowerCase()), f.where('n', '<=', q.toLowerCase() + '\uf8ff'), f.orderBy('n'), f.limit(FR_SEARCH_MAX));
       (await f.getDocs(qq)).forEach(d => { const v = d.data(); out.push({ uid: d.id, name: v.name, av: v.av }); this.profs[d.id] = Object.assign(this.profs[d.id] || {}, v); });
       this.results = out;
     } catch (e) { this.results = null; this.err = syncErrText(e); }
@@ -198,7 +190,7 @@ const Friends = {
     $('frTitle').textContent = 'Freunde';
     const name = u => esc((this.profs[u] || {}).name || '…');
     const row = (u, right, sub) => `<div class="frrow" ${right ? '' : `data-fprof="${u}"`}>${frAv((this.profs[u] || {}).av, (this.profs[u] || {}).name, 40)}<span class="frn"><b>${name(u)}</b>${sub ? `<small>${sub}</small>` : ''}</span>${right || '<span class="setarr">›</span>'}</div>`;
-    let h = `<div class="fradd"><input id="frName" type="text" enterkeyhint="search" placeholder="Benutzername oder E-Mail" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(this.query)}"><button class="iconbtn" id="frAdd">Suchen</button></div>${note}`;
+    let h = `<div class="fradd"><input id="frName" type="text" enterkeyhint="search" placeholder="Benutzername" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(this.query)}"><button class="iconbtn" id="frAdd">Suchen</button></div>${note}`;
     if (this.results) {
       h += `<h4 class="seth frresh"><span>Suchergebnisse</span><button class="synlink" id="frClear">Schließen</button></h4>`;
       if (this.results === 'busy') h += `<div class="hint">Suche …</div>`;
