@@ -28,8 +28,10 @@ const syncShown = e => (e || '').endsWith(SYNC_NAME_DOMAIN) ? e.slice(0, -SYNC_N
 // „Kontoeinstellungen“) and becomes the sign-in address once confirmed. So the user name keeps working, logins/{name} holds
 // { uid, s, i, c }: the e-mail encrypted with a key derived from the password (PBKDF2 + AES-GCM) – readable by anyone (get only),
 // but only someone with the password learns the address. Without e-mail the doc is just { uid } (name taken).
-const SYNC_USER_RE = /^[a-z0-9._-]{3,20}$/;
+const SYNC_USER_RE = /^[a-z0-9._-]{2,20}$/;
 const syncUserKey = v => (v || '').trim().toLowerCase();
+// the account's user name: display name if it is a valid user name, else the name address (old accounts like „Mo“: none)
+const syncUserName = u => { const d = syncUserKey(u && u.displayName), e = (u && u.email) || ''; return SYNC_USER_RE.test(d) ? d : e.endsWith(SYNC_NAME_DOMAIN) && SYNC_USER_RE.test(syncShown(e)) ? syncShown(e) : ''; };
 const syncPend = () => { try { return JSON.parse(localStorage.getItem('sa_mailpend') || 'null'); } catch (e) { return null; } };
 const b64 = u => btoa(String.fromCharCode(...u)), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 async function mailKey(pw, salt) {
@@ -112,9 +114,9 @@ const Sync = {
       if (id.includes('@')) await f.signInWithEmailAndPassword(this.auth, id, pw);
       else {
         // user name: linked (confirmed) e-mail from logins/{name} first, then the name address
-        const n = syncUserKey(id); let mail = '', cred = null, err = null;
-        try { const d = await f.getDoc(f.doc(this.db, 'logins', n)); if (d.exists() && d.data().c) mail = await mailDec(pw, d.data()); } catch (e) { /* rules missing / offline */ }
-        if (mail) { try { cred = await f.signInWithEmailAndPassword(this.auth, mail, pw); } catch (e) { err = e; } }
+        const n = syncUserKey(id); let addrs = [], cred = null, err = null;
+        try { const d = await f.getDoc(f.doc(this.db, 'logins', n)); if (d.exists() && d.data().c) addrs = (await mailDec(pw, d.data())).split('\n').filter(Boolean); } catch (e) { /* rules missing / offline */ }
+        for (const a of addrs) { if (cred) break; try { cred = await f.signInWithEmailAndPassword(this.auth, a, pw); } catch (e) { err = e; } }
         if (!cred) { try { cred = await f.signInWithEmailAndPassword(this.auth, n + SYNC_NAME_DOMAIN, pw); } catch (e) { throw (err && err.code !== 'auth/invalid-credential' && err.code !== 'auth/user-not-found') ? err : e; } }
         if (cred.user.displayName !== id) { try { await f.updateProfile(cred.user, { displayName: id }); } catch (e) { /* only cosmetic */ } this.onUser(cred.user); }
       }
@@ -172,12 +174,35 @@ const Sync = {
   async saveLogin(pw) {
     const u = this.auth && this.auth.currentUser; if (!u || !pw) return;
     const em = u.email || '', syn = em.endsWith(SYNC_NAME_DOMAIN);
-    const n = syn ? syncShown(em) : syncUserKey(u.displayName);
     if (!syn) localStorage.removeItem('sa_mailpend');
-    if (!SYNC_USER_RE.test(n)) return; // old e-mail-only account
-    const p = syncPend(), mail = syn ? (p ? p.e : '') : em;
-    const d = { uid: u.uid }; if (mail) Object.assign(d, await mailEnc(pw, mail));
+    const n = syncUserName(u);
+    if (!n) return; // old e-mail-only account
+    const p = syncPend(), addrs = [...new Set([syn ? (p ? p.e : '') : '', em].filter(Boolean))];
+    // the name address alone needs no entry content (signing in by name finds it directly)
+    const d = { uid: u.uid }; if (addrs.length && !(addrs.length === 1 && addrs[0] === n + SYNC_NAME_DOMAIN)) Object.assign(d, await mailEnc(pw, addrs.join('\n')));
     try { await this.fb.setDoc(this.fb.doc(this.db, 'logins', n), d); } catch (e) { /* rules missing: user name sign-in then only before an e-mail is confirmed */ }
+  },
+  // change the user name (wish 18.12.2026): free name (logins + names), display name, logins entry, public card
+  async rename(name, pw) {
+    this.err = ''; this.msg = '';
+    try {
+      name = (name || '').trim(); const nn = syncUserKey(name), u = this.auth.currentUser, old = syncUserName(u);
+      if (!nn) throw { code: 'zz/no-name' };
+      if (!SYNC_USER_RE.test(nn)) throw { code: 'zz/bad-name' };
+      if (!pw) throw { code: 'auth/missing-password' };
+      await this.reauth(pw);
+      const f = this.fb, uid = u.uid;
+      if (nn !== old) {
+        for (const c of ['logins', 'names']) { const d = await f.getDoc(f.doc(this.db, c, nn)); if (d.exists() && d.data().uid !== uid) throw { code: 'zz/name-taken' }; }
+      }
+      await f.updateProfile(u, { displayName: name });
+      if (old && old !== nn) { try { const r = f.doc(this.db, 'logins', old), d = await f.getDoc(r); if (d.exists() && d.data().uid === uid) await f.deleteDoc(r); } catch (e) { /* ignore */ } }
+      await this.saveLogin(pw);
+      this.onUser(u);
+      try { await Friends.publish(true); } catch (e) { /* next sync */ }
+      this.mode = null; this.msg = 'Benutzername geändert.';
+    } catch (e) { this.err = syncErrText(e); }
+    this.render();
   },
   // e-mail confirmed in the meantime? (opening „Kontoeinstellungen“)
   async refreshUser() {
@@ -349,14 +374,23 @@ const Sync = {
     const mailRow = real ? `<button class="synbtn" id="syncMailOpen"${off}><b>E-Mail ändern</b><small>${esc(em)}</small></button>`
       : pend ? `<button class="synbtn" id="syncMailOpen"${off}><b>E-Mail bestätigen</b><small>Link an ${esc(pend.e)} geschickt · erneut senden</small></button>`
       : `<button class="synbtn" id="syncMailOpen"${off}><b>E-Mail hinzufügen</b><small>Damit du dein Passwort zurücksetzen kannst</small></button>`;
+    if (this.mode === 'name') return `<div class="synfields"><input id="syncNewName" type="text" placeholder="Neuer Benutzername" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" value="${name}"><input id="syncNamePw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
+        <div class="row synrow"><button class="iconbtn" id="syncNameSave">Speichern</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
     if (this.mode === 'pw') return `<div class="synfields"><input id="syncOldPw" type="password" placeholder="Aktuelles Passwort" autocomplete="current-password"><input id="syncNewPw" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"></div>
         <div class="row synrow"><button class="iconbtn" id="syncPwSave">Speichern</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
     if (this.mode === 'del') return `<div class="hint" style="margin:0 0 8px">Konto und alle Daten darin werden gelöscht. Die Daten auf diesem Gerät bleiben.</div>
         <div class="synfields"><input id="syncDelPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
         <div class="row synrow"><button class="iconbtn danger" id="syncDelGo">Endgültig löschen</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
     // no „Jetzt abgleichen“ (wish 18.12.2026): sync runs on its own (changes after 4 s, start/return, daily full sync)
-    return `${prof}${mailRow}<button class="synbtn" id="syncPwOpen"${off}><b>Passwort ändern</b></button>
-      <button class="synbtn danger" id="syncDelOpen"${off}><b>Konto löschen</b></button>${note}`;
+    // sections like the normal settings (wish 18.12.2026): Profil · Sicherheit · Konto
+    const co = S.country || '', since = this.user && this.user.metadata && this.user.metadata.creationTime ? new Date(this.user.metadata.creationTime) : null;
+    const info = [since && !isNaN(since) ? `Mitglied seit ${since.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}` : '', `${gamesCache.length} ${gamesCache.length === 1 ? 'Partie' : 'Partien'} im Konto`].filter(Boolean).join(' · ');
+    return `${prof}${note}<h4 class="seth">Profil</h4>
+      <button class="synbtn" id="syncNameOpen"${off}><b>Benutzername ändern</b><small>${name}</small></button>
+      <label class="synbtn accrow"><b>Land</b><select id="accCountry"><option value="">Keine Angabe</option>${COUNTRIES.map(([k, v]) => `<option value="${k}"${k === co ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+      <h4 class="seth">Sicherheit</h4>${mailRow}<button class="synbtn" id="syncPwOpen"${off}><b>Passwort ändern</b></button>
+      <h4 class="seth">Konto</h4><div class="accinfo">${info}</div>
+      <button class="synbtn danger" id="syncDelOpen"${off}><b>Konto löschen</b></button>`;
   },
   render() {
     // login form only in the login window, name + sign out in the settings, the rest in „Kontoeinstellungen“ (#accBox)
@@ -397,7 +431,7 @@ const Sync = {
       for (const c of ['games', 'kv']) (await f.getDocs(f.collection(this.db, 'users', uid, c))).forEach(d => refs.push(d.ref));
       for (let i = 0; i < refs.length; i += 400) { const b = f.writeBatch(this.db); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
       await Friends.wipe();
-      try { const n = syncUserKey(this.user.displayName) || syncShown(this.user.email || ''), r = f.doc(this.db, 'logins', n), d = await f.getDoc(r); if (d.exists() && d.data().uid === uid) await f.deleteDoc(r); } catch (e) { /* ignore */ }
+      try { const n = syncUserName(this.user) || syncShown(this.user.email || ''), r = f.doc(this.db, 'logins', n), d = await f.getDoc(r); if (d.exists() && d.data().uid === uid) await f.deleteDoc(r); } catch (e) { /* ignore */ }
       await f.deleteUser(this.user);
       localStorage.removeItem('sa_mailpend');
       localStorage.removeItem('sa_sync'); localStorage.removeItem('sa_syncmeta');
@@ -475,7 +509,7 @@ function syncErrText(e) {
   const T = {
     'auth/invalid-credential': 'Benutzername/E-Mail oder Passwort stimmt nicht.', 'auth/wrong-password': 'Benutzername/E-Mail oder Passwort stimmt nicht.', 'auth/user-not-found': 'Dazu gibt es noch kein Konto.',
     'auth/invalid-email': 'Ungültige E-Mail-Adresse.', 'zz/bad-mail': 'Ungültige E-Mail-Adresse.', 'zz/no-name': 'Bitte einen Benutzernamen eingeben.',
-    'zz/bad-name': 'Benutzername: 3–20 Zeichen, nur Buchstaben (ohne Umlaute), Zahlen und . _ -', 'zz/name-taken': 'Diesen Benutzernamen gibt es schon – bitte einen anderen wählen.',
+    'zz/bad-name': 'Benutzername: 2–20 Zeichen, nur Buchstaben (ohne Umlaute), Zahlen und . _ -', 'zz/name-taken': 'Diesen Benutzernamen gibt es schon – bitte einen anderen wählen.',
     'zz/mail-used': 'Diese E-Mail gehört schon zu einem anderen Konto.', 'auth/requires-recent-login': 'Bitte melde dich einmal neu an und versuch es dann nochmal.', 'auth/missing-email': 'Bitte Benutzername oder E-Mail eingeben.', 'auth/missing-password': 'Bitte ein Passwort eingeben.', 'auth/weak-password': 'Das Passwort braucht mindestens 6 Zeichen.',
     'auth/email-already-in-use': 'Diesen Benutzernamen gibt es schon – bitte einen anderen wählen.', 'auth/too-many-requests': 'Zu viele Versuche – bitte kurz warten.',
     'auth/popup-closed-by-user': 'Anmeldung abgebrochen.', 'auth/cancelled-popup-request': 'Anmeldung abgebrochen.', 'auth/popup-blocked': 'Das Anmeldefenster wurde blockiert. Versuch es nochmal oder nimm E-Mail und Passwort.',
@@ -504,6 +538,8 @@ function syncClick(e) {
   const mail = () => ($('syncMail') ? $('syncMail').value.trim() : ''), pw = () => ($('syncPw') ? $('syncPw').value : '');
   if (b.id === 'syncOpen') { openLogin(); return; }
   if (b.id === 'syncAcc') { Sync.mode = null; Sync.err = ''; Sync.msg = ''; $('mAccount').classList.add('open'); Sync.render(); Sync.refreshUser(); return; }
+  if (b.id === 'syncNameOpen') { Sync.mode = 'name'; Sync.err = ''; Sync.msg = ''; Sync.render(); return; }
+  if (b.id === 'syncNameSave') { Sync.rename($('syncNewName').value, $('syncNamePw').value); return; }
   if (b.id === 'syncPwOpen' || b.id === 'syncDelOpen') { Sync.mode = b.id === 'syncPwOpen' ? 'pw' : 'del'; Sync.err = ''; Sync.msg = ''; Sync.render(); return; }
   if (b.id === 'avEdit') { openAvMenu(); return; }
   if (b.id === 'syncCancel') { Sync.mode = null; Sync.err = ''; Sync.render(); return; }
@@ -522,6 +558,15 @@ function syncClick(e) {
 $('setList').addEventListener('click', syncClick);
 $('loginBox').addEventListener('click', syncClick);
 $('accBox').addEventListener('click', syncClick);
+$('accBox').addEventListener('change', e => { if (e.target.id !== 'accCountry') return; S.country = e.target.value; saveSettings(); Friends.publish(true).catch(() => {}); });
+// country on the profile card (no flags: those would be emoji)
+const COUNTRIES = [['DE', 'Deutschland'], ['AT', 'Österreich'], ['CH', 'Schweiz'], ['LI', 'Liechtenstein'], ['LU', 'Luxemburg'], ['BE', 'Belgien'], ['NL', 'Niederlande'],
+  ['FR', 'Frankreich'], ['IT', 'Italien'], ['ES', 'Spanien'], ['PT', 'Portugal'], ['GB', 'Vereinigtes Königreich'], ['IE', 'Irland'], ['DK', 'Dänemark'], ['SE', 'Schweden'],
+  ['NO', 'Norwegen'], ['FI', 'Finnland'], ['PL', 'Polen'], ['CZ', 'Tschechien'], ['SK', 'Slowakei'], ['HU', 'Ungarn'], ['SI', 'Slowenien'], ['HR', 'Kroatien'],
+  ['BA', 'Bosnien und Herzegowina'], ['RS', 'Serbien'], ['AL', 'Albanien'], ['XK', 'Kosovo'], ['MK', 'Nordmazedonien'], ['GR', 'Griechenland'], ['BG', 'Bulgarien'],
+  ['RO', 'Rumänien'], ['UA', 'Ukraine'], ['RU', 'Russland'], ['TR', 'Türkei'], ['SY', 'Syrien'], ['IR', 'Iran'], ['AF', 'Afghanistan'], ['IN', 'Indien'],
+  ['UZ', 'Usbekistan'], ['CN', 'China'], ['US', 'USA'], ['CA', 'Kanada'], ['BR', 'Brasilien'], ['AR', 'Argentinien'], ['XX', 'Anderes Land']];
+const countryName = k => (COUNTRIES.find(c => c[0] === k) || [])[1] || '';
 // small menu for the profile picture, in the style of the other sheets
 function openAvMenu() {
   const pic = !!LS.get('sa_avatar', ''), m = document.createElement('div');

@@ -51,7 +51,7 @@ const Friends = {
   async publish(force) {
     if (!this.on) return;
     const f = Sync.fb, uid = this.me, name = this.myName();
-    const prof = Object.assign({ name, n: name.toLowerCase(), av: LS.get('sa_avatar', '') || '', cc: S.ccUser || '', li: S.liUser || '', ach: frAchCounts() }, frMyStats());
+    const prof = Object.assign({ name, n: name.toLowerCase(), av: LS.get('sa_avatar', '') || '', cc: S.ccUser || '', li: S.liUser || '', ach: frAchCounts(), co: S.country || '' }, frMyStats());
     const sig = JSON.stringify(prof), last = LS.get('sa_syncpub', {});
     if (!force && last.sig === sig && Date.now() - (last.t || 0) < 7 * 86400000) return;
     prof.t = Date.now();
@@ -220,7 +220,8 @@ const Friends = {
     const line = (label, a, b, cmp) => { const w = cmp === undefined ? -1 : cmp; return `<div class="frcmp"><span>${label}</span><span class="${w === 0 ? 'win' : ''}">${cell(a)}</span><span class="${w === 1 ? 'win' : ''}">${cell(b)}</span></div>`; };
     const achTxt = a => (a ? `${a.n} von ${a.tot}` : null), achSub = a => (a ? `${a.g} G · ${a.s} S · ${a.b} B` : null);
     const rec = this.boardRecord(uid);
-    let h = `<div class="frhead"><span></span><span>${frAv(mine.av, mine.name, 56)}<b>Du</b></span><span>${frAv(p.av, p.name, 56)}<b>${esc(p.name)}</b></span></div>`;
+    const co = k => (k ? `<small class="frco">${esc(countryName(k))}</small>` : '');
+    let h = `<div class="frhead"><span></span><span>${frAv(mine.av, mine.name, 56)}<b>Du</b>${co(S.country)}</span><span>${frAv(p.av, p.name, 56)}<b>${esc(p.name)}</b>${co(p.co)}</span></div>`;
     h += `<div id="frRatings">${['cc', 'li'].map(src => `<div class="frgroup" data-frsrc="${src}"></div>`).join('')}</div>`;
     h += `<div class="frgroup"><div class="frgh">Zugzwang</div>` +
       line('Trophäen', achTxt(mine.ach), achTxt(p.ach), better(mine.ach && mine.ach.n, p.ach && p.ach.n)) +
