@@ -371,9 +371,9 @@ const Sync = {
     if (this.mode === 'mail') return `<div class="hint" style="margin:0 0 8px">Du bekommst einen Link zum Bestätigen. Danach kannst du dich auch mit der E-Mail anmelden und dein Passwort zurücksetzen.</div>
         <div class="synfields"><input id="syncNewMail" type="email" placeholder="E-Mail" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false"${pend ? ` value="${esc(pend.e)}"` : ''}><input id="syncMailPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
         <div class="row synrow"><button class="iconbtn" id="syncMailSave">Link senden</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
-    const mailRow = real ? `<button class="synbtn" id="syncMailOpen"${off}><b>E-Mail ändern</b><small>${esc(em)}</small></button>`
-      : pend ? `<button class="synbtn" id="syncMailOpen"${off}><b>E-Mail bestätigen</b><small>Link an ${esc(pend.e)} geschickt · erneut senden</small></button>`
-      : `<button class="synbtn" id="syncMailOpen"${off}><b>E-Mail hinzufügen</b><small>Damit du dein Passwort zurücksetzen kannst</small></button>`;
+    // rows like the normal settings (label left, value right, ›) – wish 18.12.2026
+    const row = (id, label, val, red) => `<button class="set setbtn" id="${id}"${off}><label${red ? ' class="setred"' : ''}>${label}</label>${val ? `<span class="setval">${val}</span>` : ''}${red ? '' : '<span class="setarr">›</span>'}</button>`;
+    const mailRow = row('syncMailOpen', 'E-Mail', real ? esc(em) : pend ? 'Bestätigung offen' : 'Hinzufügen');
     if (this.mode === 'name') return `<div class="synfields"><input id="syncNewName" type="text" placeholder="Neuer Benutzername" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" value="${name}"><input id="syncNamePw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
         <div class="row synrow"><button class="iconbtn" id="syncNameSave">Speichern</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
     if (this.mode === 'blocked') { const bl = Friends.blocked(); return `<h4 class="seth">Blockierte Personen</h4>${bl.length ? bl.map(x => `<div class="frrow">${frAv('', x.name, 36)}<span class="frn"><b>${esc(x.name)}</b></span><button class="iconbtn frbtn" data-unblk="${x.uid}">Aufheben</button></div>`).join('') : '<div class="hint">Du hast niemanden blockiert.</div>'}
@@ -384,16 +384,20 @@ const Sync = {
         <div class="synfields"><input id="syncDelPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
         <div class="row synrow"><button class="iconbtn danger" id="syncDelGo">Endgültig löschen</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
     // no „Jetzt abgleichen“ (wish 18.12.2026): sync runs on its own (changes after 4 s, start/return, daily full sync)
-    // sections like the normal settings (wish 18.12.2026): Profil · Sicherheit · Konto
+    // sections like the normal settings (wish 18.12.2026): Profil · Sicherheit · Privatsphäre · Konto
     const co = S.country || '', since = this.user && this.user.metadata && this.user.metadata.creationTime ? new Date(this.user.metadata.creationTime) : null;
-    const info = [since && !isNaN(since) ? `Mitglied seit ${since.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}` : '', `${gamesCache.length} ${gamesCache.length === 1 ? 'Partie' : 'Partien'} im Konto`].filter(Boolean).join(' · ');
+    const sel = (id, opts, cur) => `<select id="${id}">${opts.map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
+    const info = (l, v) => `<div class="set"><label>${l}</label><span class="setval">${v}</span></div>`;
     return `${prof}${note}<h4 class="seth">Profil</h4>
-      <button class="synbtn" id="syncNameOpen"${off}><b>Benutzername ändern</b><small>${name}</small></button>
-      <label class="synbtn accrow"><b>Land</b><select id="accCountry"><option value="">Keine Angabe</option>${COUNTRIES.map(([k, v]) => `<option value="${k}"${k === co ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
-      <h4 class="seth">Sicherheit</h4>${mailRow}<button class="synbtn" id="syncPwOpen"${off}><b>Passwort ändern</b></button>
-      <h4 class="seth">Privatsphäre</h4><label class="synbtn accrow"><b>Profilbild sichtbar für</b><select id="accAvVis"><option value="all"${S.avVis !== 'friends' ? ' selected' : ''}>Alle</option><option value="friends"${S.avVis === 'friends' ? ' selected' : ''}>Nur Freunde</option></select></label><button class="synbtn" id="syncBlkOpen"${off}><b>Blockierte Personen</b><small>${Friends.blocked().length || 'Keine'}</small></button>
-      <h4 class="seth">Konto</h4><div class="accinfo">${info}</div>
-      <button class="synbtn danger" id="syncDelOpen"${off}><b>Konto löschen</b></button>`;
+      ${row('syncNameOpen', 'Benutzername', name)}
+      <div class="set"><label>Land</label>${sel('accCountry', [['', 'Keine Angabe'], ...COUNTRIES], co)}</div>
+      <h4 class="seth">Sicherheit</h4>${mailRow}${row('syncPwOpen', 'Passwort ändern')}
+      <h4 class="seth">Privatsphäre</h4>
+      <div class="set"><label>Profilbild sichtbar für</label>${sel('accAvVis', [['all', 'Alle'], ['friends', 'Nur Freunde']], S.avVis === 'friends' ? 'friends' : 'all')}</div>
+      ${row('syncBlkOpen', 'Blockierte Personen', String(Friends.blocked().length || 'Keine'))}
+      <h4 class="seth">Konto</h4>
+      ${since && !isNaN(since) ? info('Mitglied seit', since.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })) : ''}${info('Partien im Konto', gamesCache.length)}
+      ${row('syncDelOpen', 'Konto löschen', '', true)}`;
   },
   render() {
     // login form only in the login window, name + sign out in the settings, the rest in „Kontoeinstellungen“ (#accBox)
@@ -412,6 +416,7 @@ const Sync = {
         const keep = {}; $('accBox').querySelectorAll('input:not([type=file])').forEach(i => { if (i.id) keep[i.id] = i.value; });
         $('accBox').innerHTML = this.html('account');
         for (const id in keep) if ($(id)) $(id).value = keep[id];
+        $('accBox').querySelectorAll('.set select').forEach(fitSetIn);
       }
     }
   },
@@ -564,6 +569,7 @@ $('setList').addEventListener('click', syncClick);
 $('loginBox').addEventListener('click', syncClick);
 $('accBox').addEventListener('click', syncClick);
 $('accBox').addEventListener('change', e => {
+  if (e.target.tagName === 'SELECT') fitSetIn(e.target);
   if (e.target.id === 'accCountry') S.country = e.target.value;
   else if (e.target.id === 'accAvVis') S.avVis = e.target.value;
   else return;

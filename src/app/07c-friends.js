@@ -257,7 +257,8 @@ const Friends = {
     const line = (label, a, b, cmp) => { const w = cmp === undefined ? -1 : cmp; return `<div class="frcmp"><span>${label}</span><span class="${w === 0 ? 'win' : ''}">${cell(a)}</span><span class="${w === 1 ? 'win' : ''}">${cell(b)}</span></div>`; };
     const achTxt = a => (a ? `${a.n} von ${a.tot}` : null), achSub = a => (a ? `${a.g} G · ${a.s} S · ${a.b} B` : null);
     const rec = this.boardRecord(uid);
-    const co = k => (k ? `<small class="frco">${esc(countryName(k))}</small>` : '');
+    // same height in both columns, so the pictures stay level even if only one has a country
+    const anyCo = S.country || p.co, co = k => (anyCo ? `<small class="frco">${k ? esc(countryName(k)) : '&nbsp;'}</small>` : '');
     let h = `<div class="frhead"><span></span><span>${frAv(mine.av, mine.name, 56)}<b>Du</b>${co(S.country)}</span><span>${frAv(p.av, p.name, 56)}<b>${esc(p.name)}</b>${co(p.co)}</span></div>`;
     h += `<div id="frRatings">${['cc', 'li'].map(src => `<div class="frgroup" data-frsrc="${src}"></div>`).join('')}</div>`;
     h += `<div class="frgroup"><div class="frgh">Zugzwang</div>` +
