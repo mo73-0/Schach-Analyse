@@ -40,6 +40,11 @@ function frRatings(src, user) {
   return frRatingCache.get(k);
 }
 
+const FR_SEARCH_MAX = 15;
+async function frMailHash(m) {
+  const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('zugzwang:' + m.trim().toLowerCase())));
+  return [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+}
 const Friends = {
   to: [], no: [], friends: [], incoming: [], sent: [], profs: {}, loaded: false, busy: false, view: null, err: '', msg: '', lastRefresh: 0,
   get on() { return !!(Sync.user && Sync.db); },
@@ -51,6 +56,9 @@ const Friends = {
     if (!this.on) return;
     const f = Sync.fb, uid = this.me, name = this.myName();
     const prof = Object.assign({ name, n: name.toLowerCase(), av: LS.get('sa_avatar', '') || '', cc: S.ccUser || '', li: S.liUser || '', ach: frAchCounts() }, frMyStats());
+    // confirmed e-mail only as a hash: a friend who types the exact address finds the account, nobody can read the address
+    const em = (Sync.user && Sync.user.email) || '';
+    if (em && !em.endsWith(SYNC_NAME_DOMAIN)) prof.mh = await frMailHash(em);
     const sig = JSON.stringify(prof), last = LS.get('sa_syncpub', {});
     if (!force && last.sig === sig && Date.now() - (last.t || 0) < 7 * 86400000) return;
     prof.t = Date.now();
@@ -87,19 +95,28 @@ const Friends = {
     this.to = [...new Set(to)]; this.no = [...new Set(no)].filter(u => !this.to.includes(u));
     await Sync.fb.setDoc(this.ref('links', this.me), { to: this.to, no: this.no });
   },
-  async add(name) {
+  // search (wish of the user 18.12.2026): user name = all accounts starting with it (like Instagram), e-mail = exact match;
+  // then the user picks whom to send a request
+  results: null, query: '',
+  async search(q) {
     this.err = ''; this.msg = '';
-    const n = (name || '').trim().toLowerCase();
-    if (!n) return;
+    q = (q || '').trim(); this.query = q;
+    if (!q) { this.results = null; this.render(); return; }
+    this.results = 'busy'; this.render();
     try {
-      const d = await Sync.fb.getDoc(this.ref('names', n));
-      if (!d.exists()) { this.err = 'Kein Konto mit diesem Namen gefunden.'; this.render(); return; }
-      const uid = d.data().uid;
-      if (uid === this.me) { this.err = 'Das bist du selbst.'; this.render(); return; }
-      if (this.to.includes(uid)) { this.err = 'Schon hinzugefügt.'; this.render(); return; }
+      const f = Sync.fb, col = f.collection(Sync.db, 'profiles'), out = [];
+      const qq = q.includes('@') ? f.query(col, f.where('mh', '==', await frMailHash(q)), f.limit(5))
+        : f.query(col, f.where('n', '>=', q.toLowerCase()), f.where('n', '<=', q.toLowerCase() + '\uf8ff'), f.orderBy('n'), f.limit(FR_SEARCH_MAX));
+      (await f.getDocs(qq)).forEach(d => { const v = d.data(); out.push({ uid: d.id, name: v.name, av: v.av }); this.profs[d.id] = Object.assign(this.profs[d.id] || {}, v); });
+      this.results = out;
+    } catch (e) { this.results = null; this.err = syncErrText(e); }
+    this.render();
+  },
+  async request(uid) {
+    this.err = ''; this.msg = '';
+    try {
       await this.setLinks(this.to.concat(uid), this.no);
       await this.refresh();
-      this.msg = this.friends.includes(uid) ? '' : 'Anfrage gesendet.';
     } catch (e) { this.err = syncErrText(e); }
     this.render();
   },
@@ -169,7 +186,7 @@ const Friends = {
   },
   // ---------- window ----------
   open() {
-    this.view = null; this.err = ''; this.msg = '';
+    this.view = null; this.err = ''; this.msg = ''; this.results = null; this.query = '';
     openModal('mFriends'); this.render();
     Sync.load().then(() => { if (this.on) { this.publish().catch(() => {}); this.refresh(); } }).catch(() => {});
   },
@@ -181,7 +198,21 @@ const Friends = {
     $('frTitle').textContent = 'Freunde';
     const name = u => esc((this.profs[u] || {}).name || '…');
     const row = (u, right, sub) => `<div class="frrow" ${right ? '' : `data-fprof="${u}"`}>${frAv((this.profs[u] || {}).av, (this.profs[u] || {}).name, 40)}<span class="frn"><b>${name(u)}</b>${sub ? `<small>${sub}</small>` : ''}</span>${right || '<span class="setarr">›</span>'}</div>`;
-    let h = `<div class="fradd"><input id="frName" placeholder="Name deines Freundes" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="iconbtn" id="frAdd">Hinzufügen</button></div>${note}`;
+    let h = `<div class="fradd"><input id="frName" type="text" enterkeyhint="search" placeholder="Benutzername oder E-Mail" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(this.query)}"><button class="iconbtn" id="frAdd">Suchen</button></div>${note}`;
+    if (this.results) {
+      h += `<h4 class="seth frresh"><span>Suchergebnisse</span><button class="synlink" id="frClear">Schließen</button></h4>`;
+      if (this.results === 'busy') h += `<div class="hint">Suche …</div>`;
+      else if (!this.results.length) h += `<div class="hint">Kein Konto gefunden.</div>`;
+      else h += this.results.map(r => {
+        const u = r.uid;
+        const right = u === this.me ? '<small class="frst">Du</small>' : this.friends.includes(u) ? '<small class="frst">Freund</small>'
+          : this.sent.includes(u) ? '<small class="frst">Angefragt</small>'
+          : this.incoming.includes(u) ? `<button class="iconbtn primary frbtn" data-facc="${u}">Annehmen</button>`
+          : `<button class="iconbtn primary frbtn" data-freq="${u}">Anfrage senden</button>`;
+        return `<div class="frrow">${frAv(r.av, r.name, 40)}<span class="frn"><b>${esc(r.name || '?')}</b></span>${right}</div>`;
+      }).join('');
+      box.innerHTML = h; return;
+    }
     if (this.incoming.length) h += `<h4 class="seth">Anfragen</h4>` + this.incoming.map(u => row(u, `<button class="iconbtn primary frbtn" data-facc="${u}">Annehmen</button><button class="iconbtn frbtn" data-fdec="${u}">Ablehnen</button>`)).join('');
     h += `<h4 class="seth">Deine Freunde</h4>`;
     h += this.friends.length ? this.friends.map(u => row(u, '', '')).join('') : `<div class="hint">${this.loaded ? 'Noch keine Freunde.' : 'Wird geladen …'}</div>`;
@@ -226,7 +257,9 @@ $('frBox').addEventListener('click', e => {
   const t = e.target, q = s => t.closest(s);
   let b;
   if (q('#frLogin')) { closeModals(); openLogin(); return; }
-  if (q('#frAdd')) { Friends.add($('frName').value); return; }
+  if (q('#frAdd')) { $('frName').blur(); Friends.search($('frName').value); return; }
+  if (q('#frClear')) { Friends.results = null; Friends.query = ''; Friends.err = ''; Friends.msg = ''; Friends.render(); return; }
+  if ((b = q('[data-freq]'))) { Friends.request(b.dataset.freq); return; }
   if ((b = q('[data-facc]'))) { Friends.accept(b.dataset.facc); return; }
   if ((b = q('[data-fdec]'))) { Friends.decline(b.dataset.fdec); return; }
   if ((b = q('[data-fwd]'))) { const u = b.dataset.fwd; Friends.setLinks(Friends.to.filter(x => x !== u), Friends.no).then(() => Friends.refresh()).catch(err => { Friends.err = syncErrText(err); Friends.render(); }); return; }
@@ -234,4 +267,4 @@ $('frBox').addEventListener('click', e => {
   if ((b = q('[data-fprof]'))) { Friends.view = b.dataset.fprof; Friends.err = ''; Friends.msg = ''; Friends.render(); $('mFriends').querySelector('.sheet').scrollTop = 0; }
 });
 $('frTitle').addEventListener('click', e => { if (e.target.closest('#frBack')) { Friends.view = null; Friends.err = ''; Friends.msg = ''; Friends.render(); } });
-$('frBox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'frName') Friends.add(e.target.value); });
+$('frBox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'frName') { e.target.blur(); Friends.search(e.target.value); } });
