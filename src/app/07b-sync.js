@@ -337,12 +337,11 @@ const Sync = {
     const m = syncMeta(), name = esc(syncName(this.user, st));
     const off = !this.user ? ' disabled' : '';
     // settings: name row (opens „Kontoeinstellungen“) + sign out (wish of the user 16.12.2026)
-    const state = this.busy ? 'Abgleich läuft …' : !this.user ? 'Verbinde …' : m.last ? `Zuletzt abgeglichen ${ago(m.last)}` : 'Noch nicht abgeglichen';
     // settings: profile row like the iPhone settings (picture, name; opens „Kontoeinstellungen“) + sign out (wish 17.12.2026)
     if (where !== 'account') return `<button class="set setbtn setprof" id="syncAcc">${avatarHtml(name, 46)}<span class="profname"><b>${name}</b></span><span class="setarr">›</span></button>
       <button class="set setbtn" id="syncOut"><label class="setred">Abmelden</label></button>${$('mAccount').classList.contains('open') ? '' : note}`;
-    const pic = !!LS.get('sa_avatar', ''), prof = `<div class="accprof"><label class="accpic">${avatarHtml(name, 84)}<input type="file" accept="image/*" id="avatarFile" hidden></label><b>${name}</b>
-      <div class="acclinks"><label class="acclink">${pic ? 'Profilbild ändern' : 'Profilbild wählen'}<input type="file" accept="image/*" id="avatarFile2" hidden></label>${pic ? '<button class="acclink" id="avatarDel">Entfernen</button>' : ''}</div></div>`;
+    // profile picture with a small pencil like WhatsApp (wish 18.12.2026): tap opens a small menu (change / remove)
+    const prof = `<div class="accprof"><button class="accpic" id="avEdit" aria-label="Profilbild bearbeiten">${avatarHtml(name, 84)}<span class="accpen"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg></span></button><b>${name}</b></div>`;
     const em = (this.user && this.user.email) || (st && st.email) || '', real = em && !em.endsWith(SYNC_NAME_DOMAIN), pend = !real && syncPend();
     if (this.mode === 'mail') return `<div class="hint" style="margin:0 0 8px">Du bekommst einen Link zum Bestätigen. Danach kannst du dich auch mit der E-Mail anmelden und dein Passwort zurücksetzen.</div>
         <div class="synfields"><input id="syncNewMail" type="email" placeholder="E-Mail" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false"${pend ? ` value="${esc(pend.e)}"` : ''}><input id="syncMailPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
@@ -355,8 +354,8 @@ const Sync = {
     if (this.mode === 'del') return `<div class="hint" style="margin:0 0 8px">Konto und alle Daten darin werden gelöscht. Die Daten auf diesem Gerät bleiben.</div>
         <div class="synfields"><input id="syncDelPw" type="password" placeholder="Passwort" autocomplete="current-password"></div>
         <div class="row synrow"><button class="iconbtn danger" id="syncDelGo">Endgültig löschen</button><button class="iconbtn" id="syncCancel">Abbrechen</button></div>${note}`;
-    return `${prof}<button class="synbtn" id="syncNow"${this.busy ? ' disabled' : off}><b>Jetzt abgleichen</b><small>${state}</small></button>
-      ${mailRow}<button class="synbtn" id="syncPwOpen"${off}><b>Passwort ändern</b></button>
+    // no „Jetzt abgleichen“ (wish 18.12.2026): sync runs on its own (changes after 4 s, start/return, daily full sync)
+    return `${prof}${mailRow}<button class="synbtn" id="syncPwOpen"${off}><b>Passwort ändern</b></button>
       <button class="synbtn danger" id="syncDelOpen"${off}><b>Konto löschen</b></button>${note}`;
   },
   render() {
@@ -506,7 +505,7 @@ function syncClick(e) {
   if (b.id === 'syncOpen') { openLogin(); return; }
   if (b.id === 'syncAcc') { Sync.mode = null; Sync.err = ''; Sync.msg = ''; $('mAccount').classList.add('open'); Sync.render(); Sync.refreshUser(); return; }
   if (b.id === 'syncPwOpen' || b.id === 'syncDelOpen') { Sync.mode = b.id === 'syncPwOpen' ? 'pw' : 'del'; Sync.err = ''; Sync.msg = ''; Sync.render(); return; }
-  if (b.id === 'avatarDel') { LS.set('sa_avatar', ''); Sync.render(); return; }
+  if (b.id === 'avEdit') { openAvMenu(); return; }
   if (b.id === 'syncCancel') { Sync.mode = null; Sync.err = ''; Sync.render(); return; }
   if (b.id === 'syncPwSave') { Sync.changePw($('syncOldPw').value, $('syncNewPw').value); return; }
   if (b.id === 'syncDelGo') { if (window.confirm('Konto und alle Daten darin wirklich löschen?')) Sync.deleteAccount($('syncDelPw').value); return; }
@@ -523,7 +522,20 @@ function syncClick(e) {
 $('setList').addEventListener('click', syncClick);
 $('loginBox').addEventListener('click', syncClick);
 $('accBox').addEventListener('click', syncClick);
-$('accBox').addEventListener('change', e => { if (!/^avatarFile/.test(e.target.id)) return; const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) loadAvatar(f); });
+// small menu for the profile picture, in the style of the other sheets
+function openAvMenu() {
+  const pic = !!LS.get('sa_avatar', ''), m = document.createElement('div');
+  m.className = 'avmenu';
+  m.innerHTML = `<div class="avsheet"><label class="synbtn"><b>${pic ? 'Profilbild ändern' : 'Profilbild wählen'}</b><input type="file" accept="image/*" id="avFile" hidden></label>
+    ${pic ? '<button class="synbtn danger" id="avDel"><b>Profilbild entfernen</b></button>' : ''}<button class="synbtn avcancel" id="avCancel"><b>Abbrechen</b></button></div>`;
+  document.body.appendChild(m);
+  const close = () => m.remove();
+  m.addEventListener('click', e => {
+    if (e.target === m || e.target.closest('#avCancel')) { close(); return; }
+    if (e.target.closest('#avDel')) { LS.set('sa_avatar', ''); close(); Sync.render(); }
+  });
+  m.querySelector('#avFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; close(); if (f) loadAvatar(f); });
+}
 // „Kontoeinstellungen“ lies on top of the settings: closing it must not close the settings too
 function closeAccount() { $('mAccount').classList.remove('open'); Sync.mode = null; Sync.err = ''; Sync.msg = ''; Sync.render(); }
 $('mAccount').addEventListener('click', e => { if (e.target === $('mAccount') || e.target.closest('#accClose')) { e.stopImmediatePropagation(); closeAccount(); } }, true);
