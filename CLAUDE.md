@@ -187,7 +187,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   erst ein Brett (`drillBoard`, **ohne** Symbole/Leiste/Pfeile/Engine) zum Durchklicken (gleiche SVG-Icons wie die Steuerleiste), bei eigenen Zügen „Als Fehler markieren“,
   bei markierten optional „Besseren Zug eingeben“ (auf dem Brett tippen; Zustand `selfSt`, `selfHtml`/`selfRender`); „Auswerten“ (`selfFinish`) bewertet die
   Vorschläge wie Variantenzüge (`evalFen` + `A.classify`) und speichert `sa_self[id]` = { marked, actual, alts: {i: {u, san, t}} }; Karte
-  „Deine Selbsteinschätzung“ zeigt zusätzlich „Deine Vorschläge“ mit Symbol + Kategorie; Gegner-Profil (`openOpponent`, Modal `#mOpp`, Knopf in der Übersicht: letzte ≤ 60 öffentliche Partien
+  „Deine Selbsteinschätzung“ erscheint nur direkt nach dem Auswerten, bis eine andere Partie geöffnet wird (`selfShowId`, Wunsch 21.12.2026), und zeigt zusätzlich „Deine Vorschläge“ mit Symbol + Kategorie; Gegner-Profil (`openOpponent`, Modal `#mOpp`, Knopf in der Übersicht: letzte ≤ 60 öffentliche Partien
   über `loadChesscom`/`loadLichess`, Bilanz, Wertung, Eröffnungen je Farbe, Niederlagen auf Zeit/Matt, Bilanz gegen dich).
   **Umbau 09.12.2026 (Wunsch: übersichtlicher, klarer Fokus auf Weiterentwicklung; Weltmeister-Vergleich bleibt, weil er das eigene Spiel
   näherbringt und unterhält):** oben Karte „Das Wichtigste“ (`keyFindings`: 3–5 Sätze mit Punkt grün/rot/blau – größte Ursache + Figur,

@@ -38,7 +38,7 @@ function renderReview() {
     return;
   }
   const kp = currentKeyPoints();
-  const self = selfAll[game.id];
+  const self = selfShowId === game.id ? selfAll[game.id] : null;
   const sq = i => `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'} ${esc(game.moves[i] ? game.moves[i].san : '')}`;
   const selfCard = self && self.actual ? (() => {
     const hit = self.actual.filter(i => self.marked.includes(i)), miss = self.actual.filter(i => !self.marked.includes(i)), fa = self.marked.filter(i => !self.actual.includes(i));
@@ -70,6 +70,8 @@ function renderReview() {
 // mark suspected mistakes and optionally play the move you would rather have played; „Auswerten“ rates the suggestions
 // with the engine (same classification as variation moves) and stores { marked, actual, alts } in sa_self.
 const selfSkip = new Set();
+// the result card is shown only right after the self-assessment, until another game is opened
+var selfShowId = null;
 let selfSt = null; // { id, ply, marks: Map(moveIndex -> alt uci | null), alt: moveIndex | null, sel: square | null, busy }
 const selfMine = (mine, i) => positions[i].split(' ')[1] === mine;
 function selfHtml(mine) {
@@ -119,7 +121,7 @@ async function selfFinish() {
   const all = LS.get('sa_self', {});
   all[game.id] = { t: Date.now(), marked: [...st.marks.keys()], actual: ownErrors(mine), alts };
   const keys = Object.keys(all); if (keys.length > 300) keys.sort((a, b) => all[a].t - all[b].t).slice(0, keys.length - 300).forEach(k => delete all[k]);
-  LS.set('sa_self', all); selfSt = null; renderReview(); window.scrollTo(0, 0);
+  LS.set('sa_self', all); selfShowId = game.id; selfSt = null; renderReview(); window.scrollTo(0, 0);
 }
 // own errors for the self assessment: mistakes, blunders, missed wins
 function ownErrors(mine) {

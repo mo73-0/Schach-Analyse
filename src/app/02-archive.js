@@ -322,6 +322,7 @@ function unslim(ev) {
 
 // ---------- load ----------
 function loadGame(parsed, pgnText, cached) {
+  selfShowId = null;
   document.body.classList.remove('traindone');
   cancelAll();
   analysisToken++;
