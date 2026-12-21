@@ -257,7 +257,7 @@ const Insights = (() => {
         out.push({ text, ply: t.i + 1, kind: 'turn', w: 100, before, skip: t.missNext ? t.i + 1 : -1 });
         if (me && winner === me) {
           const later = mvs.filter(m => m.side === me && m.i > t.i && m.loss >= 0.15);
-          if (!later.length) out.push({ text: 'Danach hast du den Vorteil sicher nach Hause gebracht.', ply: null, kind: 'convert', w: 45 });
+          if (!later.length) out.push({ text: `Nach dem Fehler in ${zug(t.i)} hast du den Vorteil sicher nach Hause gebracht.`, ply: null, kind: 'convert', w: 45 });
         }
       }
     }
@@ -298,7 +298,11 @@ const Insights = (() => {
       }
     }
     out.sort((a, b) => b.w - a.w);
-    return out.slice(0, 3);
+    const top = out.slice(0, 3);
+    // "convert" belongs to the turning point – show it right after it
+    const ci = top.findIndex(o => o.kind === 'convert'), ti = top.findIndex(o => o.kind === 'turn');
+    if (ci > ti + 1 && ti >= 0) top.splice(ti + 1, 0, top.splice(ci, 1)[0]);
+    return top;
   }
 
   // ---------- aggregate: causes over many games ----------
