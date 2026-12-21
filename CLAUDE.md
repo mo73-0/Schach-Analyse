@@ -170,7 +170,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Mindestens 5 eigene Partien. Ursachen: Matt übersehen, Figur eingestellt, Drohung übersehen (Nullzug-Test: Widerlegung ging schon
   vor dem Zug), Rechenfehler (Materialgewinn erst ab Halbzug 4 der Widerlegung), Chance verpasst (eigene Taktik nicht gespielt
   oder Typ „Verpasst“), Stellungsfehler (Rest). Feedback-Karte zeigt „Ursache: …“. Übersicht zeigt „Das Wichtigste“ (1–3 Sätze aus
-  `keyPoints`; „Nach dem Fehler in Zug N hast du den Vorteil sicher nach Hause gebracht“ steht immer direkt unter dem Wendepunkt (21.12.2026): Wendepunkt, Aufholjagd/verschenkter Vorteil, verpasste Chance, Zeitnot, Phase/saubere Partie; Tipp → Zug).
+  `keyPoints`; „Nach dem Fehler in Zug N hast du den Vorteil sicher nach Hause gebracht“ steht direkt unter dem Wendepunkt; Reihenfolge (21.12.2026, Wunsch): die 3 wichtigsten Punkte, dann Züge chronologisch (`at`), allgemeine (Zeitnot/Phase/saubere Partie) danach; „saubere Partie“ nicht, wenn man zwischendurch ≤ −3 stand; „klar auf Gewinn – trotzdem verloren“ nicht, wenn der Wendepunkt schon „Bis dahin standest du klar besser“ sagt. Arten: Wendepunkt, Aufholjagd/verschenkter Vorteil, verpasste Chance, Zeitnot, Phase/saubere Partie; Tipp → Zug).
   Seit 09.12.2026 in Alltagssprache ohne Notation/Fachbegriffe („Zug 11: Du hast deinen Springer hängen lassen – dein Gegner hat ihn sofort
   geschlagen. Bis dahin war die Partie ausgeglichen.“): `ownErrorText`, `oppErrorText`, `missedText`, Figurennamen über `PW`.
   Seit 01.12.2026 abends: Ansicht mit Reitern (`insTab`): **Fehler** (Ursachen, „Welche Figuren du verlierst“ + Gefahrenfelder-Brett

@@ -785,7 +785,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="8a286fa0";window.SA_BUILT="21.12.2026 03:11";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="617ad028";window.SA_BUILT="21.12.2026 03:18";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -1683,10 +1683,10 @@ const Insights = (() => {
           const what = r.kind === 'mate' ? 'ließ ein Matt zu' : p ? `ließ ${(PW[p].g === 'f' ? 'die ' : 'den ') + PW[p].a} hängen` : 'spielte einen schweren Fehler';
           text = `${zug(t.i)}: ${sideName(t.side)} ${what} – das hat die Partie entschieden.`;
         }
-        out.push({ text, ply: t.i + 1, kind: 'turn', w: 100, before, skip: t.missNext ? t.i + 1 : -1 });
+        out.push({ text, ply: t.i + 1, at: t.i, kind: 'turn', w: 100, before, skip: t.missNext ? t.i + 1 : -1 });
         if (me && winner === me) {
           const later = mvs.filter(m => m.side === me && m.i > t.i && m.loss >= 0.15);
-          if (!later.length) out.push({ text: `Nach dem Fehler in ${zug(t.i)} hast du den Vorteil sicher nach Hause gebracht.`, ply: null, kind: 'convert', w: 45 });
+          if (!later.length) out.push({ text: `Nach dem Fehler in ${zug(t.i)} hast du den Vorteil sicher nach Hause gebracht.`, ply: null, at: t.i + 0.5, kind: 'convert', w: 45 });
         }
       }
     }
@@ -1695,8 +1695,9 @@ const Insights = (() => {
       let lo = { v: 1e9, i: 0 }, hi = { v: -1e9, i: 0 };
       for (let i = 0; i < f.e.length; i++) { const v = sgn(me) * evalAt(i); if (v < lo.v) lo = { v, i }; if (v > hi.v) hi = { v, i }; }
       const turn = out.find(o => o.kind === 'turn');
-      if ((winner === me || draw) && lo.v <= -300 && !(turn && turn.before <= -250)) out.push({ text: `${zug(lo.i)}: Du standest schon klar auf Verlust – hast aber weitergekämpft und trotzdem ${winner === me ? 'gewonnen' : 'ein Remis geholt'}.`, ply: lo.i, kind: 'comeback', w: 85 });
-      if ((loser === me || draw) && hi.v >= 300) out.push({ text: `${zug(hi.i)}: Du standest klar auf Gewinn – ${loser === me ? 'am Ende hast du die Partie trotzdem verloren' : 'am Ende wurde es nur ein Remis'}.`, ply: hi.i, kind: 'thrown', w: 80 });
+      if ((winner === me || draw) && lo.v <= -300 && !(turn && turn.before <= -250)) out.push({ text: `${zug(lo.i)}: Du standest schon klar auf Verlust – hast aber weitergekämpft und trotzdem ${winner === me ? 'gewonnen' : 'ein Remis geholt'}.`, ply: lo.i, at: lo.i, kind: 'comeback', w: 85 });
+      // lost game: the turning point already says "Bis dahin standest du klar besser" → don't repeat it
+      if ((loser === me || draw) && hi.v >= 300 && !(turn && loser === me && turn.before >= 250)) out.push({ text: `${zug(hi.i)}: Du standest klar auf Gewinn – ${loser === me ? 'am Ende hast du die Partie trotzdem verloren' : 'am Ende wurde es nur ein Remis'}.`, ply: hi.i, at: hi.i, kind: 'thrown', w: 80 });
     }
     // 3) biggest missed chance
     const sides = me ? [me] : ['w', 'b'];
@@ -1704,7 +1705,7 @@ const Insights = (() => {
       const miss = mvs.filter(m => m.side === s && m.cause === 'missed' && m.loss >= 0.1 && m.best && m.best.kind).sort((a, b) => b.loss - a.loss)[0];
       if (miss && !out.some(o => o.ply === miss.i + 1 || o.skip === miss.i)) {
         const txt = me ? missedText(miss, true) : `${sideName(s)}: ${missedText(miss, false)}`;
-        out.push({ text: `${zug(miss.i)}: ${txt}`, ply: miss.i, kind: 'missed', w: 60 + 40 * Math.min(1, miss.loss) });
+        out.push({ text: `${zug(miss.i)}: ${txt}`, ply: miss.i, at: miss.i, kind: 'missed', w: 60 + 40 * Math.min(1, miss.loss) });
       }
     }
     // 4) time trouble
@@ -1717,7 +1718,9 @@ const Insights = (() => {
     if (me) {
       const own = errs(me);
       const big = own.filter(m => ['mistake', 'blunder', 'miss'].includes(m.type));
-      if (!big.length && mvs.filter(m => m.side === me).length >= 10) out.push({ text: 'Keine groben Fehler – eine saubere Partie von dir.', ply: null, kind: 'clean', w: 55 });
+      // no "clean game" if you were clearly lost at some point
+      const wasLost = f.e.some(v => v != null && sgn(me) * Math.max(-2000, Math.min(2000, v)) <= -300);
+      if (!big.length && !wasLost && mvs.filter(m => m.side === me).length >= 10) out.push({ text: 'Keine groben Fehler – eine saubere Partie von dir.', ply: null, kind: 'clean', w: 55 });
       else if (own.length >= 2) {
         const by = { open: 0, mid: 0, end: 0 };
         own.forEach(m => { by[m.phase] += m.loss; });
@@ -1727,11 +1730,8 @@ const Insights = (() => {
       }
     }
     out.sort((a, b) => b.w - a.w);
-    const top = out.slice(0, 3);
-    // "convert" belongs to the turning point – show it right after it
-    const ci = top.findIndex(o => o.kind === 'convert'), ti = top.findIndex(o => o.kind === 'turn');
-    if (ci > ti + 1 && ti >= 0) top.splice(ti + 1, 0, top.splice(ci, 1)[0]);
-    return top;
+    // pick the 3 most important, then show them in game order: moves chronologically, general points (time, phase, clean) after
+    return out.slice(0, 3).sort((a, b) => (a.at == null ? 1e9 : a.at) - (b.at == null ? 1e9 : b.at));
   }
 
   // ---------- aggregate: causes over many games ----------
