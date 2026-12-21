@@ -69,6 +69,11 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - Live-Spielen auf Lichess (Board-API: nur Schnell/Klassisch, Blitz nur bei Herausforderungen; keine Engine-Hilfe) / chess.com (nicht möglich,
   API nur lesend) – vom Nutzer am 12.12.2026 verworfen, nur als Info.
 
+- **Wochenrückblick** (besprochen 21.12.2026, vom Nutzer zurückgestellt – „im Hinterkopf behalten“): wöchentliche Zusammenfassung (Partien, Entwicklung,
+  häufigster Fehler, passende Übung). Sorge des Nutzers: App überladen. Vorschlag war: als Abschnitt in „Dein Spiel“ statt eigener Startkarte.
+- **App-Symbol** (21.12.2026): Nutzer gefällt das alte nicht mehr ganz; Konzepte A (Bewertungsverlauf), B (Z mit Zugpfeil), C (Brettausschnitt) gezeigt,
+  Entscheidung vertagt.
+
 ## Wichtige Entscheidungen / Wünsche des Nutzers
 - **Grundregel Texte in der App (Wunsch des Nutzers 16.12.2026, gilt für alle künftigen Änderungen):** die App soll so intuitiv wie möglich sein
   (nicht „möglichst wenig Text“, sondern nichts Unnötiges). Nichts erklären, was offensichtlich ist, und keine Hintergründe aus unseren Gesprächen in die App schreiben
@@ -178,8 +183,11 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   eigener Fehler in ≥ 2 Partien, mit Mini-Brett `miniBoard`), **Stil**. Pro Partie `Insights.summary` (in `recFacts` als `s`).
   Weitere Funktionen: Training „Kritische Momente erkennen“ (`#viewCrit`, Knopf in „Aus Fehlern lernen“, `criticalCandidates`:
   kritisch = Abstand bester/zweitbester Zug ≥ 150 cp, Routine ≤ 25 cp, 10 Stellungen aus den letzten 30 Partien);
-  blinde Selbsteinschätzung (Einstellung `S.blindReview`: Übersicht zeigt erst Zug-Chips zum Markieren, Ergebnis `sa_self`, Karte
-  „Deine Selbsteinschätzung“); Gegner-Profil (`openOpponent`, Modal `#mOpp`, Knopf in der Übersicht: letzte ≤ 60 öffentliche Partien
+  blinde Selbsteinschätzung (Einstellung `S.blindReview`; **seit 21.12.2026 mit Brett**, Wunsch: vorher nur Zug-Chips ohne Brett, zu schwer): Übersicht zeigt
+  erst ein Brett (`drillBoard`, **ohne** Symbole/Leiste/Pfeile/Engine) zum Durchklicken (gleiche SVG-Icons wie die Steuerleiste), bei eigenen Zügen „Als Fehler markieren“,
+  bei markierten optional „Besseren Zug eingeben“ (auf dem Brett tippen; Zustand `selfSt`, `selfHtml`/`selfRender`); „Auswerten“ (`selfFinish`) bewertet die
+  Vorschläge wie Variantenzüge (`evalFen` + `A.classify`) und speichert `sa_self[id]` = { marked, actual, alts: {i: {u, san, t}} }; Karte
+  „Deine Selbsteinschätzung“ zeigt zusätzlich „Deine Vorschläge“ mit Symbol + Kategorie; Gegner-Profil (`openOpponent`, Modal `#mOpp`, Knopf in der Übersicht: letzte ≤ 60 öffentliche Partien
   über `loadChesscom`/`loadLichess`, Bilanz, Wertung, Eröffnungen je Farbe, Niederlagen auf Zeit/Matt, Bilanz gegen dich).
   **Umbau 09.12.2026 (Wunsch: übersichtlicher, klarer Fokus auf Weiterentwicklung; Weltmeister-Vergleich bleibt, weil er das eigene Spiel
   näherbringt und unterhält):** oben Karte „Das Wichtigste“ (`keyFindings`: 3–5 Sätze mit Punkt grün/rot/blau – größte Ursache + Figur,
@@ -227,7 +235,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - Startbildschirm (`#viewHome`): beim Öffnen der App kein Brett, sondern „Zuletzt gespielt“ mit Plattform (chess.com/Lichess),
   Ergebnis, Gegner und „vor X Std.“; Tipp → Analyse (`#viewBoard`), „‹ Start“ führt zurück. Darunter: PGN einfügen,
   gespeicherte Analysen, Analysebrett. Konten (Benutzernamen): beim ersten Start auf dem Startbildschirm, danach in den Einstellungen.
-- Startbildschirm-Extras: Wertungs-Kacheln (chess.com `/stats`, Lichess `/api/user`; feste Reihenfolge seit 17.12.2026: erst chess.com, dann Lichess, je nur Bullet → Blitz → Schnell (Täglich/Klassisch/Fernschach bewusst nicht, Wunsch 17.12.2026), vorher je nach Antwortzeit; Tipp → Verlaufsdiagramm mit Insights, Zeiträume 1 Tag/1 Woche/1 Monat/3 Monate/1 Jahr,
+- Startbildschirm-Extras: Wertungs-Kacheln (chess.com `/stats`, Lichess `/api/user`; feste Reihenfolge seit 17.12.2026: erst chess.com, dann Lichess, je nur Bullet → Blitz → Schnell (Täglich/Klassisch/Fernschach bewusst nicht, Wunsch 17.12.2026), vorher je nach Antwortzeit; Veränderung unter der Wertung = letzte 10 Partien dieser Plattform + Bedenkzeit: aktuelle Wertung minus Wertung **vor** der 10.-letzten Partie (`tileChange`, seit 21.12.2026 – vorher hinkte sie eine Partie hinterher, weil PGNs die Wertung vor der Partie enthalten); ohne Partien Lichess-`prog`; Tipp → Verlaufsdiagramm mit Insights, Zeiträume 1 Tag/1 Woche/1 Monat/3 Monate/1 Jahr,
   Daten 12 Monate: chess.com-Monatsarchive, abgeschlossene Monate kompakt in `localStorage` `sa_cch_*` gecacht, nicht in Sicherung;
   Lichess `/api/games/user?perfType=…`), Bilanz (heute / letzte 10 / Serie), Filter nach Zeitkontrolle und Plattform,
   Liste zeigt 10 Partien + „Mehr anzeigen“, Karten „Dein Spiel“, „Aus Fehlern lernen“. Seit 09.12.2026 aufgeräumt: Karten „Deine Genauigkeit“

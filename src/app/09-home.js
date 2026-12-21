@@ -106,7 +106,9 @@ async function fetchRatings() {
 }
 function tileChange(r) {
   const gl = accGames.filter(g => srcKey(g) === r.src && g.tc === r.tc && g.myElo != null);
-  if (gl.length >= 2) { const k = Math.min(10, gl.length - 1); return gl[0].myElo - gl[k].myElo; }
+  // change over the last 10 games: current rating (tile) minus the rating going into the 10th-last game
+  // (PGNs carry the rating *before* each game – using gl[0] would leave out the newest result)
+  if (gl.length >= 1) { const k = Math.min(10, gl.length) - 1; return r.rating - gl[k].myElo; }
   return r.src === 'li' ? r.prog : null;
 }
 function renderTiles() {
