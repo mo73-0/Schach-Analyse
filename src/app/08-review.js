@@ -1,14 +1,17 @@
 // Review overview after the analysis.
 // Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
 // ---------- review overview (shown after the analysis) ----------
-// Rough playing-strength estimate from one game's accuracy (own heuristic, not chess.com's formula).
-// Playing-strength estimate from one game's accuracy, fitted to chess.com's "Game Rating" on the user's games (~700 Elo).
-function estRating(acc, nMoves) {
+// Playing-strength estimate for one game (own formula, fitted to chess.com's "Game Rating" on the user's games, ~700 Elo):
+// accuracy curve from 14.11.2026 + result (win/draw/loss) and blunders (23.12.2026: RMSE 257 → 114, leave-one-out 153).
+// score = 1 / 0.5 / 0 from the player's view (null = unknown → 0.5).
+function estRating(acc, nMoves, score, blunders) {
   if (acc == null || nMoves < 8) return null;
-  return Math.max(100, Math.min(3000, Math.round((-364 + 0.2 * acc * acc) / 50) * 50));
+  const s = score == null ? 0.5 : score;
+  const r = -364 + 0.2 * acc * acc - 110 + 410 * s - 105 * (blunders || 0);
+  return Math.max(100, Math.min(3000, Math.round(r / 50) * 50));
 }
 let rvOpenCat = null;
-const REVIEW_ROWS = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+const REVIEW_ROWS = ['brilliant', 'great', 'tricky', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
 function renderReview() {
   const el = $('viewReview');
   if (!game || game.free) { el.innerHTML = ''; return; }
@@ -16,8 +19,10 @@ function renderReview() {
   const wl = [], bl = [];
   cls.forEach((c, i) => { if (c) (C.parseFen(positions[i]).turn === 'w' ? wl : bl).push(c); });
   const aw = A.accuracy(wl), ab = A.accuracy(bl);
-  const rw = estRating(aw, wl.length), rb = estRating(ab, bl.length);
   const res = h.Result || '';
+  const scW = res === '1-0' ? 1 : res === '0-1' ? 0 : res === '1/2-1/2' ? 0.5 : null;
+  const nBl = l => l.filter(c => c.type === 'blunder').length;
+  const rw = estRating(aw, wl.length, scW, nBl(wl)), rb = estRating(ab, bl.length, scW == null ? null : 1 - scW, nBl(bl));
   const winW = res === '1-0', winB = res === '0-1';
   const me = LS.get('sa_me', null);
   const nameCell = (name, color, win) => `<div class="rvp"><div class="rvn${me && name && name.toLowerCase() === me ? ' me' : ''}">${esc(name || (color === 'w' ? 'Weiß' : 'Schwarz'))}</div><div class="rva ${color}${win ? ' win' : ''}" style="background-image:url('${PIECE_SVG[color === 'w' ? 'K' : 'k']}')"></div></div>`;

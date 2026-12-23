@@ -19,6 +19,7 @@ const Analysis = (() => {
   const CLASSES = {
     book:       { desc: 'Ein bekannter Eröffnungszug aus der Theorie – so spielen ihn auch starke Spieler.', label: 'Theoriezug',     sym: '<svg viewBox="0 0 24 24" width="64%" height="64%" aria-hidden="true"><path fill="#fff" d="M3 5.2C3 4.5 3.6 4 4.3 4c2.6 0 5 .6 6.7 1.9V20c-1.7-1.2-4.1-1.8-6.7-1.8-.7 0-1.3-.5-1.3-1.2zm18 0V17c0 .7-.6 1.2-1.3 1.2-2.6 0-5 .6-6.7 1.8V5.9C14.7 4.6 17.1 4 19.7 4c.7 0 1.3.5 1.3 1.2z"/></svg>', color: '#a88865', phrase: 'ist ein Theoriezug' },
     brilliant:  { desc: 'Ein starkes Figurenopfer: Du gibst Material her, und die Stellung bleibt trotzdem gut. Selten und schwer zu finden.', label: 'Brillant',       sym: gSvg(gEx(9.1) + gEx(14.9)), color: '#1baca6', phrase: 'ist brillant' },
+    tricky:     { desc: 'Ein Zug mit Hintergedanken: nicht ganz der beste, aber er stellt deinem Gegner eine Falle – nur ein einziger Zug hält seine Stellung.', label: 'Trickreich',     sym: gSvg(gEx(8.6) + gQ(15.3)), color: '#9a72d6', phrase: 'ist trickreich' },
     great:      { desc: 'Der einzige wirklich gute Zug: Fast jeder andere Zug hätte die Stellung deutlich verschlechtert.', label: 'Großartig',      sym: gSvg(gEx(12)),  color: '#5b8baf', phrase: 'ist ein großartiger Zug' },
     best:       { desc: 'Der Zug, den die Engine in dieser Stellung als besten bewertet.', label: 'Bester Zug',     sym: gSvg(`<path d="${gStar}" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>`),  color: '#81b64c', phrase: 'ist der beste Zug' },
     excellent:  { desc: 'Fast so gut wie der beste Zug – der Unterschied ist kaum messbar.', label: 'Exzellent',      sym: gCheck, color: '#81b64c', phrase: 'ist exzellent' },
@@ -29,7 +30,7 @@ const Analysis = (() => {
     miss:       { desc: 'Der Gegner hatte gerade einen Fehler gemacht, und du hast die Gelegenheit, ihn zu bestrafen, nicht genutzt.', label: 'Verpasst',       sym: '<svg viewBox="0 0 24 24" width="66%" height="66%" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>', color: '#ff7769', phrase: 'verpasst eine Chance' },
     blunder:    { desc: 'Ein schwerer Fehler, der die Partie kippen kann – meist wird eine Figur, die Dame oder ein Matt übersehen.', label: 'Patzer',         sym: gSvg(gQ(8.2) + gQ(15.6)), color: '#fa412d', phrase: 'ist ein Patzer' },
   };
-  const ORDER = ['book', 'brilliant', 'great', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+  const ORDER = ['book', 'brilliant', 'great', 'tricky', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'miss', 'blunder'];
 
   // Did the move leave a piece en prise for a net material loss of >= 2?
   function isSacrifice(move, fenAfter) {
@@ -75,8 +76,10 @@ const Analysis = (() => {
     bril2Tol: 0.02, bril2Max2nd: 700,        // 2nd brilliant rule: new unsafe piece, best/nearly best, not winning anyway, not worse after
     greatGap: 0.10, greatMinWin: 0.30,
     missOpp: 0.12, missMin: 0.05,            // opponent just lost >= 0.12 and this move gives >= 0.05 back
-    accA: 16, accP: 0.7, accMin: -100,       // move accuracy = max(accMin, 100 - accA * (100*loss)^accP), book = 100, game accuracy = mean (clamped)
-    bookExt: 10, bookLoss: 0.03,             // theory continues up to ply 10 while moves stay near-perfect
+    accA: 16, accP: 0.7, accMin: -40,        // move accuracy = max(accMin, 100 - accA * (100*loss)^accP), book = 100, game accuracy = mean (clamped)
+    bookExt: 6, bookLoss: 0.03,              // theory continues up to ply 6 while moves stay near-perfect
+    // 23.12.2026 recalibrated on 5 new games (accuracy RMSE 5.3 → 3.1, leave-one-game-out 5.3 → 4.2): accMin −100 → −40, bookExt 10 → 6
+    trickGap: 0.15, trickMaxWin: 0.90, trickMinWin: 0.15, // tricky: opponent has only one good answer (gap best/2nd ≥ trickGap for him)
     defaultElo: 1000, liOffset: 400,
     mateBl: 0, mateMi: 0,                    // allowing a forced mate in <= mateBl: blunder, <= mateMi: mistake (0 = off)
   };
@@ -131,6 +134,21 @@ const Analysis = (() => {
     else if (loss < EP.tM) res.type = 'mistake';
     else res.type = 'blunder';
     if (prevCls && prevCls.loss >= EP.missOpp && loss >= EP.missMin && ['inaccuracy', 'mistake', 'blunder'].includes(res.type)) res.type = 'miss';
+    // Tricky (own rule, idea after chess.com's description): a good move or small inaccuracy that sets a problem –
+    // a sacrifice, a check or a new attack on a piece – after which the opponent has exactly one move that holds.
+    // Not when escaping check, recapturing, retreating or when the game is decided anyway. No effect on accuracy.
+    if ((res.type === 'good' || res.type === 'inaccuracy') && !inCheck && !isRecapture && eb <= EP.trickMaxWin && ea >= EP.trickMinWin && e1.lines[1]) {
+      const fwd = m.piece.toLowerCase() === 'p' || (p0.turn === 'w' ? (m.to >> 3) <= (m.from >> 3) : (m.to >> 3) >= (m.from >> 3));
+      const o0 = e1.lines[0], o1 = e1.lines[1], opp = p0.turn === 'w' ? 'b' : 'w', Ro = ratingOf(game, opp);
+      const gapOpp = expPts(-sgn * o0.cpw, Ro) - expPts(-sgn * o1.cpw, Ro);
+      const takesIt = o0.pv && o0.pv[0] && C.sqIdx(o0.pv[0].slice(2, 4)) === m.to;
+      if (fwd && gapOpp >= EP.trickGap && !takesIt) {
+        const p1 = C.parseFen(positions[i + 1]);
+        // a check with hardly any replies leaves no room for a mistake – not tricky
+        const threat = (C.inCheck(p1) && C.legal(p1).length >= 4) || isSacrifice(m, positions[i + 1]) || unsafePieces(p1, opp).length > unsafePieces(p0, opp).length;
+        if (threat) res.type = 'tricky';
+      }
+    }
     // Walking into a forced mate is at least a mistake (blunder for a short mate) even when the game was already lost
     // (chess.com does this; expected points barely change there).
     if (EP.mateBl) {

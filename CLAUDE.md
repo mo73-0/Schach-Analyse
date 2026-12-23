@@ -60,12 +60,6 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   schickt nur „.“ (oder geplante Aufgabe, z. B. täglich). Besprochen: Notizdateien im Repo als Gedächtnis (Regeln, Ideenliste, Änderungsprotokoll),
   je Runde eine Verbesserung + regelmäßige Aufräumrunden, Selbsttest in iPhone-Größe, Lizenzregeln wörtlich übernehmen.
   Der Nutzer sammelt Inhalte für den Startprompt und meldet sich, dann **den Prompt gemeinsam ausarbeiten**.
-- **„Tricky“-Zug** (chess.com, neu Dez. 2026, Symbol „!?“): offiziell = „Gut“ oder „Ungenauigkeit“, die den Gegner in eine schwierige Lage
-  bringt – Opfer oder taktische Drohung (Gabel, Mattdrohung), die die meisten Spieler dieser Wertung nicht spielen würden; der beste Zug ist
-  eine andere Art Drohung; keine Rückzüge/kein Zurückschlagen. Geplante Annäherung: Opfer-/Motiv-Erkennung + Gegner hat danach nur einen
-  haltbaren Zug (`pf.g` des Folgezugs), als Zusatz-Auszeichnung ohne Einfluss auf Genauigkeit, eigener Name („Trickreich“/„Knifflig“) und
-  eigenes „!?“-Abzeichen (kein chess.com-Icon). Nutzer will am 16.12.2026 **noch warten**; zum Kalibrieren 3–5 Partien mit chess.com-
-  Tricky-Zügen + Zugnummern vom Nutzer anfordern.
 - Live-Spielen auf Lichess (Board-API: nur Schnell/Klassisch, Blitz nur bei Herausforderungen; keine Engine-Hilfe) / chess.com (nicht möglich,
   API nur lesend) – vom Nutzer am 12.12.2026 verworfen, nur als Info.
 
@@ -99,6 +93,13 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Test 17.12.2026 (Nutzer prüft noch, ggf. zurückbauen): Untertitel der Einstellungen ersetzt durch Info-Knopf „i“ (`.infob`, `data-info`, 13 px, leicht transparent (opacity .6), mit größerer Tippfläche; vom Nutzer behalten) – Info-Texte (vom Nutzer freigegeben 17.12.2026) bei Analyse-Stärke, Hintergrundanalyse, Pfeil, Leiste, Symbole, Engine-Linien, Tiefe, trainIntro, Blinde Selbsteinschätzung, lastHl, hints, Notation, Zugeingabe, autoQueen, Koordinaten, Animationen; bewusst ohne: Muster, Zug-/Schlaggeräusche, Klang, Konten. Sprechblase hat `.nonot` (Notation-Umschreibung überspringt sie, `notSkip`) → Sprechblase
   `.infopop` unter dem Text (Tipp woanders schließt sie; rückt nach rechts, wenn das „i“ weit rechts steht, Spitze immer genau unter dem „i“); Kontofelder `.setin` und alle Auswahlfelder der Einstellungen einheitlich (17.12.2026, `#setList .set select`): eigene Optik statt iOS-Standard, 34 px hoch, Schrift 14 px (!important gegen die globale 16-px-Regel), rechtsbündig, heller Winkelpfeil (SVG-Hintergrund; bei `.selshow` aus dem Overlay). **Breite nur vom Text abhängig, keine Mindestbreite** (Wunsch 17.12.2026): `fitSetIn` misst den gewählten Optionstext bzw. den Namen (leer: Platzhalter) per Canvas, bei Eingabe/Änderung neu; `.selshow` = Beschriftung im Fluss bestimmt die Breite, Select liegt transparent darüber.
 - Optik an chess.com angelehnt (grünes Brett, dunkles UI), aber keine chess.com-Assets.
+- **Trickreich** (seit 23.12.2026, Wunsch des Nutzers; Gegenstück zu chess.com „Tricky“, aber eigener Name + eigenes „!?“-Zeichen `gEx`+`gQ`, Farbe `#9a72d6`):
+  Typ `tricky` in `A.classify` (nach „Verpasst“): nur Züge, die sonst „Gut“ oder „Ungenauigkeit“ wären; kein Schach-Ausweichen, kein Zurückschlagen,
+  kein Rückzug (Figur zieht nicht Richtung eigene Grundreihe), Partie nicht entschieden (vorher ≤ 0.90, danach ≥ 0.15 EP); der Zug stellt ein Problem
+  (Opfer `isSacrifice`, Schach mit ≥ 4 Antworten oder neue angegriffene Figur des Gegners `unsafePieces`) und der Gegner hat nur **eine** haltbare
+  Antwort (Abstand seines besten zum zweitbesten Zug ≥ `EP.trickGap` 0.15 EP), die nicht einfach die gezogene Figur schlägt. Kein Einfluss auf die
+  Genauigkeit (die rechnet über `acc`). In `ORDER`/`REVIEW_ROWS` nach Großartig. Noch **nicht kalibriert**: in den 5 Partien vom 23.12. hatte
+  chess.com 0 Tricky, wir auch 0; im Seed 1 Treffer in 12 Partien. Zum Kalibrieren Partien mit chess.com-Tricky-Zügen + Zugnummern vom Nutzer anfordern.
 - Bewertungssymbole (17.12.2026, Wunsch: professioneller): **eigene** SVG-Zeichen in `analysis.js` (`gEx`/`gQ`/`gStar`/`gCheck`, je Kategorie `sym`),
   einfarbiger Kreis ohne Glanz und ohne dunklen Rand unten (Wunsch 17.12.2026), nur feiner heller Ring und kleiner Schatten (CSS `.badge`); Farbe als `background-color` in `badge()`. Der Nutzer fragte, ob man
   die chess.com-Symbole kopieren kann – **nein** (Lizenz), nur eigene Zeichnungen.
@@ -272,9 +273,16 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   2–3 Partien + chess.com-Review-Screenshots (Genauigkeit, Anzahl je Bewertung). Daten sammeln (außerhalb des Repos),
   bei genügend neuen Partien `EP` in `analysis.js` neu fitten (Kreuzvalidierung, nur übernehmen wenn besser), danach
   `st.v` erhöhen, damit gespeicherte Statistiken neu berechnet werden.
+  **Nachkalibrierung 23.12.2026** (5 neue chess.com-Partien, Blitz 3+2, ~700; Daten `/home/claude/calib/dec23` – `export.json`, `truth.json` = Werte aus den
+  Screenshots, `cmp.js`/`fit.js`/`cv.js`, Nachbau der App-Bewertung `calib/tools/model.js`; die alten Kalibrierdaten aus November waren nicht mehr vorhanden):
+  `accMin` −100 → −40 (sehr schwere Fehler zogen die Genauigkeit zu stark nach unten), `bookExt` 10 → 6 (wir zählten mehr Theoriezüge als chess.com);
+  Genauigkeit RMSE 5,3 → 3,1, Leave-one-game-out 5,3 → 4,2. Getestet, nicht übernommen: Grenzen tE/tG/tI/tM, greatGap, missOpp, bestRaw, k,
+  „gleich gute Züge zählen als Bester Zug“ (wurde schlechter). `st.v = 11`.
+  **Spielstärke** (`estRating` in `08-review.js`): −364 + 0,2·Genauigkeit² − 110 + 410·Ergebnis (1/0,5/0) − 105·Patzer, gerundet auf 50, min. 100
+  (23.12.2026: chess.com bewertet bei gleicher Genauigkeit Sieger deutlich höher; RMSE 257 → 106 auf den 10 Spielerwerten, Leave-one-out 153).
 - Übersicht (`#viewReview`) nach jeder Analyse bzw. beim Öffnen einer analysierten Partie: Spieler, Genauigkeit,
   Bewertungsverlauf, Anzahl je Bewertung (alle Kategorien immer sichtbar, Reihenfolge wie chess.com: Brillant … Patzer), geschätzte Spielstärke (eigene Heuristik; alle Zahlen, Symbole und die Zugliste im selben Raster: Spalte Weiß | Symbol | Schwarz)
-  aus der Genauigkeit, `estRating`), Zugliste; Knopf „Partieanalyse starten“ ist unten am Bildschirm fixiert (`.rvfoot`, position:fixed – sticky funktioniert wegen overflow-x auf body nicht). Im Brett führt „Übersicht“ zurück.
+  aus Genauigkeit, Ergebnis und Patzern, `estRating`), Zugliste; Knopf „Partieanalyse starten“ ist unten am Bildschirm fixiert (`.rvfoot`, position:fixed – sticky funktioniert wegen overflow-x auf body nicht). Im Brett führt „Übersicht“ zurück.
 - Ergebnis-/Abschlusstext (Übersicht-Kopf, Startkarte im Brett) immer Deutsch über `resultText(h, letzteFen)`: übersetzt
   chess.com-`Termination` („X won by checkmate/on time/…“, „Game drawn by …“) und Lichess („Normal“ → aus Endstellung
   Matt/Patt/sonst Aufgabe, „Time forfeit“ → auf Zeit).
