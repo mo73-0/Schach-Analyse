@@ -279,8 +279,15 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   `accMin` −100 → −40 (sehr schwere Fehler zogen die Genauigkeit zu stark nach unten), `bookExt` 10 → 6 (wir zählten mehr Theoriezüge als chess.com);
   Genauigkeit RMSE 5,3 → 3,1, Leave-one-game-out 5,3 → 4,2. Getestet, nicht übernommen: Grenzen tE/tG/tI/tM, greatGap, missOpp, bestRaw, k,
   „gleich gute Züge zählen als Bester Zug“ (wurde schlechter). `st.v = 11`.
-  **Spielstärke** (`estRating` in `08-review.js`): −364 + 0,2·Genauigkeit² − 110 + 410·Ergebnis (1/0,5/0) − 105·Patzer, gerundet auf 50, min. 100
-  (23.12.2026: chess.com bewertet bei gleicher Genauigkeit Sieger deutlich höher; RMSE 257 → 106 auf den 10 Spielerwerten, Leave-one-out 153).
+  **Spielstärke** (`estRating` in `08-review.js`): −364 + 0,2·Genauigkeit² − 8 + 334·Ergebnis (1/0,5/0) − 65·Patzer, gerundet auf 50, min. 100
+  (23.12.2026 eingeführt: chess.com bewertet bei gleicher Genauigkeit Sieger deutlich höher; 24.12.2026 auf 15 Partien/30 Werten neu gefittet, Leave-one-out 211
+  gegen 270 nur mit Genauigkeit – chess.com-Spielbewertung streut stark).
+  **Nachkalibrierung 24.12.2026** (10 weitere Partien, Daten `/home/claude/calib/dec24`, gemeinsame Auswertung `calib/tools/fitall.js` über dec23+dec24):
+  Parameter vom 23.12. auf den neuen Partien bestätigt (Genauigkeit RMSE dort 4,6 alt → 3,6, alle 15: 3,35); `tM` 0,30 → 0,22 (Patzer 15 → 32 bei chess.com 39,
+  Fehler 86 → 69 bei 68), `bestRaw` 0,02 → 0,03. Noch bekannt: wir zählen mehr „Gut“ (128 vs. 83) und weniger „Am besten“ (280 vs. 310). `st.v = 12`.
+  Tricky: chess.com 1× (G3 Weiß, FadhelHabib-Partie, Zugnummer unbekannt – vermutlich 23.Nc7 oder 16.c4, bei uns „Fehler“); unsere Regel bekam einen falschen
+  Treffer (11…Bxg2, einfacher Bauerngewinn) → `EP.trickNoCap` (Schlagen zählt nur als Trick, wenn es ein Opfer ist). Niedrigere `trickGap` fanden den Zug erst
+  bei 0,05 mit 6 Fehltreffern → nicht übernommen.
 - Übersicht (`#viewReview`) nach jeder Analyse bzw. beim Öffnen einer analysierten Partie: Spieler, Genauigkeit,
   Bewertungsverlauf, Anzahl je Bewertung (alle Kategorien immer sichtbar, Reihenfolge wie chess.com: Brillant … Patzer), geschätzte Spielstärke (eigene Heuristik; alle Zahlen, Symbole und die Zugliste im selben Raster: Spalte Weiß | Symbol | Schwarz)
   aus Genauigkeit, Ergebnis und Patzern, `estRating`), Zugliste; Knopf „Partieanalyse starten“ ist unten am Bildschirm fixiert (`.rvfoot`, position:fixed – sticky funktioniert wegen overflow-x auf body nicht). Im Brett führt „Übersicht“ zurück.

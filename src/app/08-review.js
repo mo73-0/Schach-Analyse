@@ -2,12 +2,12 @@
 // Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
 // ---------- review overview (shown after the analysis) ----------
 // Playing-strength estimate for one game (own formula, fitted to chess.com's "Game Rating" on the user's games, ~700 Elo):
-// accuracy curve from 14.11.2026 + result (win/draw/loss) and blunders (23.12.2026: RMSE 257 → 114, leave-one-out 153).
+// accuracy curve from 14.11.2026 + result (win/draw/loss) and blunders (refit 24.12.2026 on 15 games / 30 values: leave-one-out 211 vs. 270 accuracy only).
 // score = 1 / 0.5 / 0 from the player's view (null = unknown → 0.5).
 function estRating(acc, nMoves, score, blunders) {
   if (acc == null || nMoves < 8) return null;
   const s = score == null ? 0.5 : score;
-  const r = -364 + 0.2 * acc * acc - 110 + 410 * s - 105 * (blunders || 0);
+  const r = -364 + 0.2 * acc * acc - 8 + 334 * s - 65 * (blunders || 0);
   return Math.max(100, Math.min(3000, Math.round(r / 50) * 50));
 }
 let rvOpenCat = null;

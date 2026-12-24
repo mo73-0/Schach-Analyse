@@ -70,8 +70,8 @@ const Analysis = (() => {
   // Expected points: logistic in centipawns, steepness grows with the mover's rating (weaker players convert less reliably).
   const EP = {
     k: 0.003, r0: 1300, base: 700,          // k(R) = k * (R + r0) / (base + r0)
-    tE: 0.02, tG: 0.05, tI: 0.08, tM: 0.30,  // expected-points loss limits: excellent/good/inaccuracy/mistake (else blunder)
-    bestRaw: 0.02,                           // engine's top move only counts as "best" if it really keeps the evaluation
+    tE: 0.02, tG: 0.05, tI: 0.08, tM: 0.22,  // expected-points loss limits: excellent/good/inaccuracy/mistake (else blunder)
+    bestRaw: 0.03,                           // engine's top move only counts as "best" if it really keeps the evaluation
     brilTol: 0.05, brilMaxWin: 0.95, brilMinWin: 0.45,
     bril2Tol: 0.02, bril2Max2nd: 700,        // 2nd brilliant rule: new unsafe piece, best/nearly best, not winning anyway, not worse after
     greatGap: 0.10, greatMinWin: 0.30,
@@ -79,7 +79,8 @@ const Analysis = (() => {
     accA: 16, accP: 0.7, accMin: -40,        // move accuracy = max(accMin, 100 - accA * (100*loss)^accP), book = 100, game accuracy = mean (clamped)
     bookExt: 6, bookLoss: 0.03,              // theory continues up to ply 6 while moves stay near-perfect
     // 23.12.2026 recalibrated on 5 new games (accuracy RMSE 5.3 → 3.1, leave-one-game-out 5.3 → 4.2): accMin −100 → −40, bookExt 10 → 6
-    trickGap: 0.15, trickMaxWin: 0.90, trickMinWin: 0.15, // tricky: opponent has only one good answer (gap best/2nd ≥ trickGap for him)
+    // 24.12.2026 checked on 10 more games (accuracy 4.6 → 3.6 there, all 15: 3.35); tM 0.30 → 0.22 (blunders 15 → 32, chess.com 39), bestRaw 0.02 → 0.03
+    trickGap: 0.15, trickMaxWin: 0.90, trickMinWin: 0.15, trickMaxLoss: 0, trickNoCap: true, // tricky: opponent has only one good answer (gap best/2nd ≥ trickGap for him)
     defaultElo: 1000, liOffset: 400,
     mateBl: 0, mateMi: 0,                    // allowing a forced mate in <= mateBl: blunder, <= mateMi: mistake (0 = off)
   };
@@ -137,7 +138,7 @@ const Analysis = (() => {
     // Tricky (own rule, idea after chess.com's description): a good move or small inaccuracy that sets a problem –
     // a sacrifice, a check or a new attack on a piece – after which the opponent has exactly one move that holds.
     // Not when escaping check, recapturing, retreating or when the game is decided anyway. No effect on accuracy.
-    if ((res.type === 'good' || res.type === 'inaccuracy') && !inCheck && !isRecapture && eb <= EP.trickMaxWin && ea >= EP.trickMinWin && e1.lines[1]) {
+    if ((res.type === 'good' || res.type === 'inaccuracy' || (res.type === 'mistake' && loss <= EP.trickMaxLoss)) && !inCheck && !isRecapture && eb <= EP.trickMaxWin && ea >= EP.trickMinWin && e1.lines[1]) {
       const fwd = m.piece.toLowerCase() === 'p' || (p0.turn === 'w' ? (m.to >> 3) <= (m.from >> 3) : (m.to >> 3) >= (m.from >> 3));
       const o0 = e1.lines[0], o1 = e1.lines[1], opp = p0.turn === 'w' ? 'b' : 'w', Ro = ratingOf(game, opp);
       const gapOpp = expPts(-sgn * o0.cpw, Ro) - expPts(-sgn * o1.cpw, Ro);
@@ -145,8 +146,10 @@ const Analysis = (() => {
       if (fwd && gapOpp >= EP.trickGap && !takesIt) {
         const p1 = C.parseFen(positions[i + 1]);
         // a check with hardly any replies leaves no room for a mistake – not tricky
-        const threat = (C.inCheck(p1) && C.legal(p1).length >= 4) || isSacrifice(m, positions[i + 1]) || unsafePieces(p1, opp).length > unsafePieces(p0, opp).length;
-        if (threat) res.type = 'tricky';
+        const sac = isSacrifice(m, positions[i + 1]);
+        const threat = (C.inCheck(p1) && C.legal(p1).length >= 4) || sac || unsafePieces(p1, opp).length > unsafePieces(p0, opp).length;
+        // simply taking material is not a trick (unless it is a sacrifice)
+        if (threat && !(EP.trickNoCap && m.captured && !sac)) res.type = 'tricky';
       }
     }
     // Walking into a forced mate is at least a mistake (blunder for a short mate) even when the game was already lost
