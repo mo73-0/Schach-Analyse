@@ -292,7 +292,10 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   zweitbeste 23…Na5 nur 85 cp schlechter → Abstand für uns 0,06 EP; bei uns „Fehler“ mit Verlust 0,082). Untersucht (Skript `calib/dec24/tk.js`/`tk2.js`):
   lockere Regeln (Abstand ≥ 0,05, Verlust ≤ 0,10/0,12, „naheliegende Antwort = angegriffene Figur weicht aus“, „Gegenangriff“) trennen Nc7 nicht von
   4–6 Fehltreffern. Grund: chess.com misst wohl, wie viele **naheliegende** Züge verlieren – dafür reichen unsere 2 gespeicherten Engine-Zeilen nicht.
-  Regel deshalb unverändert gelassen; Idee für später: mehr Engine-Zeilen (MultiPV 3–4) speichern (kostet Analysezeit/Tiefe, Genauigkeit neu prüfen).
+  Regel deshalb unverändert gelassen. **Vereinbart 24.12.2026:** normal weiterkalibrieren; der Nutzer schickt bei chess.com-Tricky-Zügen die Zugnummer mit.
+  Sobald 3–5 Beispiele da sind: **gezielte Nachrechnung** einbauen – nur für Tricky-Kandidaten (Drohung/Opfer, Gut/Ungenau/knapp Fehler; meist 0–3 je Partie)
+  nach der normalen Analyse eine kurze Zusatzsuche in der Stellung des Gegners mit MultiPV 4–5 → prüfen, ob die naheliegenden Antworten verlieren und nur
+  ein versteckter Zug hält. Normale Analyse bleibt unverändert (Kalibrierung unberührt), kostet nur wenige Sekunden je Partie.
 - Übersicht (`#viewReview`) nach jeder Analyse bzw. beim Öffnen einer analysierten Partie: Spieler, Genauigkeit,
   Bewertungsverlauf, Anzahl je Bewertung (alle Kategorien immer sichtbar, Reihenfolge wie chess.com: Brillant … Patzer), geschätzte Spielstärke (eigene Heuristik; alle Zahlen, Symbole und die Zugliste im selben Raster: Spalte Weiß | Symbol | Schwarz)
   aus Genauigkeit, Ergebnis und Patzern, `estRating`), Zugliste; Knopf „Partieanalyse starten“ ist unten am Bildschirm fixiert (`.rvfoot`, position:fixed – sticky funktioniert wegen overflow-x auf body nicht). Im Brett führt „Übersicht“ zurück.
