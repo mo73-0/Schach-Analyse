@@ -119,6 +119,13 @@ function pvToSan(fen, pv, max = 12) {
   }
   return out;
 }
+// instant feedback on a move in tasks/drills (own drawing): ok = green check, bad = red cross, wait = grey dots while the engine checks
+const FB_DOTS = '<svg viewBox="0 0 24 24" width="66%" height="66%" aria-hidden="true"><circle cx="6" cy="12" r="2.2" fill="#fff"/><circle cx="12" cy="12" r="2.2" fill="#fff"/><circle cx="18" cy="12" r="2.2" fill="#fff"/></svg>';
+function fbBadge(kind) {
+  const sym = kind === 'ok' ? A.CLASSES.good.sym : kind === 'bad' ? A.CLASSES.miss.sym : FB_DOTS;
+  const col = kind === 'ok' ? '#6fa83f' : kind === 'bad' ? '#e0533f' : '#8a8780';
+  return `<span class="badge fbk ${kind}" style="background-color:${col}">${sym}</span>`;
+}
 function badge(type, extra = '') {
   const c = A.CLASSES[type];
   if (!c) return '';
@@ -142,6 +149,9 @@ function renderBoard() {
   const lmColor = lmCls && S.badges ? hexA(A.CLASSES[lmCls.type].color, 0.5) : 'rgba(255,255,51,.5)';
   const targets = selected != null ? C.legal(p).filter(m => m.from === selected) : [];
   const kingInCheck = C.inCheck(p) ? p.b.indexOf(p.turn === 'w' ? 'K' : 'k') : -1;
+  // task feedback (✓/✗) on the player's move: visible on that position and right after the opponent's answer
+  const tf = trainSt && trainSt.fb && game && (game.trainer || game.sandbox) ? trainSt.fb : null;
+  const fbSq = tf && (ply === tf.ply || (ply === tf.ply + 1 && !(lm && lm.to === tf.sq))) ? tf.sq : -1;
   let h = '';
   for (let vi = 0; vi < 64; vi++) {
     const s = flipped ? 63 - vi : vi;
@@ -159,7 +169,8 @@ function renderBoard() {
     if (p.b[s]) inner += `<div class="pc" style="background-image:url('${pieceUrl(p.b[s])}')"></div>`;
     const tg = targets.find(m => m.to === s);
     if (tg) inner += tg.captured ? '<div class="ring"></div>' : '<div class="dot"></div>';
-    if (S.badges && lmCls && lm && s === lm.to) inner += badge(lmCls.type);
+    if (fbSq === s) inner += fbBadge(trainSt.fb.kind);
+    else if (S.badges && lmCls && lm && s === lm.to) inner += badge(lmCls.type);
     h += `<div class="sq ${isLight ? 'l' : 'd'}" data-s="${s}"${boardImg ? '' : ` style="background-color:${isLight ? light : dark}"`}>${inner}</div>`;
   }
   boardEl.innerHTML = h;

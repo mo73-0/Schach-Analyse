@@ -65,7 +65,7 @@ header h1 span{color:var(--accent)}
 .sq .co{position:absolute;font-size:clamp(8px,2.2vw,12px);font-weight:700;z-index:1}
 .sq .co.r{top:2px;left:3px}.sq .co.f{bottom:1px;right:3px}
 .badge{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;line-height:1;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 1px 3px rgba(0,0,0,.5)}.badge svg{filter:drop-shadow(0 1px 0 rgba(0,0,0,.22))}
-.sq .badge{position:absolute;top:-2%;right:-2%;width:38%;height:38%;font-size:clamp(9px,2.6vw,15px);z-index:5}
+.sq .badge{position:absolute;top:-2%;right:-2%;width:38%;height:38%;font-size:clamp(9px,2.6vw,15px);z-index:5}.sq .badge.fbk{animation:fbpop .16s ease-out}@keyframes fbpop{from{transform:scale(.3);opacity:0}}
 .arrows{position:absolute;inset:0;pointer-events:none;z-index:4}
 .controls{display:grid;grid-template-columns:1fr 2fr 2fr 1fr;gap:6px;margin-top:8px}
 .controls #bPrev,.controls #bNext{padding:12px 0}
@@ -785,7 +785,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="8907445a";window.SA_BUILT="24.12.2026 05:47";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="67f64b97";window.SA_BUILT="25.12.2026 04:57";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -3014,6 +3014,13 @@ function pvToSan(fen, pv, max = 12) {
   }
   return out;
 }
+// instant feedback on a move in tasks/drills (own drawing): ok = green check, bad = red cross, wait = grey dots while the engine checks
+const FB_DOTS = '<svg viewBox="0 0 24 24" width="66%" height="66%" aria-hidden="true"><circle cx="6" cy="12" r="2.2" fill="#fff"/><circle cx="12" cy="12" r="2.2" fill="#fff"/><circle cx="18" cy="12" r="2.2" fill="#fff"/></svg>';
+function fbBadge(kind) {
+  const sym = kind === 'ok' ? A.CLASSES.good.sym : kind === 'bad' ? A.CLASSES.miss.sym : FB_DOTS;
+  const col = kind === 'ok' ? '#6fa83f' : kind === 'bad' ? '#e0533f' : '#8a8780';
+  return `<span class="badge fbk ${kind}" style="background-color:${col}">${sym}</span>`;
+}
 function badge(type, extra = '') {
   const c = A.CLASSES[type];
   if (!c) return '';
@@ -3037,6 +3044,9 @@ function renderBoard() {
   const lmColor = lmCls && S.badges ? hexA(A.CLASSES[lmCls.type].color, 0.5) : 'rgba(255,255,51,.5)';
   const targets = selected != null ? C.legal(p).filter(m => m.from === selected) : [];
   const kingInCheck = C.inCheck(p) ? p.b.indexOf(p.turn === 'w' ? 'K' : 'k') : -1;
+  // task feedback (✓/✗) on the player's move: visible on that position and right after the opponent's answer
+  const tf = trainSt && trainSt.fb && game && (game.trainer || game.sandbox) ? trainSt.fb : null;
+  const fbSq = tf && (ply === tf.ply || (ply === tf.ply + 1 && !(lm && lm.to === tf.sq))) ? tf.sq : -1;
   let h = '';
   for (let vi = 0; vi < 64; vi++) {
     const s = flipped ? 63 - vi : vi;
@@ -3054,7 +3064,8 @@ function renderBoard() {
     if (p.b[s]) inner += `<div class="pc" style="background-image:url('${pieceUrl(p.b[s])}')"></div>`;
     const tg = targets.find(m => m.to === s);
     if (tg) inner += tg.captured ? '<div class="ring"></div>' : '<div class="dot"></div>';
-    if (S.badges && lmCls && lm && s === lm.to) inner += badge(lmCls.type);
+    if (fbSq === s) inner += fbBadge(trainSt.fb.kind);
+    else if (S.badges && lmCls && lm && s === lm.to) inner += badge(lmCls.type);
     h += `<div class="sq ${isLight ? 'l' : 'd'}" data-s="${s}"${boardImg ? '' : ` style="background-color:${isLight ? light : dark}"`}>${inner}</div>`;
   }
   boardEl.innerHTML = h;
@@ -7200,6 +7211,7 @@ function trainerMove(m) {
   if (u === line[step] || isAlt || mates) {
     trainArrow = null;
     trainerApply(u);
+    trainSt.fb = { sq: m.to, kind: 'ok', ply };
     trainSt.step = step + 1;
     const finished = mates || isAlt || trainSt.step >= line.length;
     if (finished) {
@@ -7233,11 +7245,13 @@ function trainerMove(m) {
     // a different move can be just as good (other move order, other winning move): let the engine judge it
     trainSt.busy = true; trainSt.msg = `${san} wird geprüft …`; trainSt.good = true; trainSt.moveAt = Date.now();
     const mv = trainerApply(u);
+    trainSt.fb = { sq: m.to, kind: 'wait', ply };
     renderBoard(); renderTrainCard();
     checkTrainMove(t, mv.fenAfter).then(res => {
       if (!game || !game.trainer || trainTasks[trainIdx] !== t) return;
       trainSt.busy = false;
       if (res.ok) {
+        trainSt.fb = { sq: m.to, kind: 'ok', ply: trainSt.fb ? trainSt.fb.ply : ply };
         trainSt.done = true; trainSt.step = line.length;
         trainSt.msg = `Richtig! ${san} ist genauso gut.`;
         if (!trainTimed) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
@@ -7276,6 +7290,7 @@ const PIECE_ACC = { p: 'deinen Bauern', n: 'deinen Springer', b: 'deinen Läufer
 async function wrongTrainMove(t, san, shown, already, u, line) {
   trainSt.tries++; trainSt.good = false; trainSt.busy = true;
   const mv = already ? shown : trainerApply(u);
+  if (mv) trainSt.fb = { sq: mv.to, kind: 'bad', ply: already && trainSt.fb ? trainSt.fb.ply : ply };
   const t0 = trainSt.moveAt || Date.now();
   const alive = () => game && game.trainer && trainTasks[trainIdx] === t;
   trainSt.msg = `${san} ist nicht der beste Zug …`;
@@ -7320,6 +7335,7 @@ async function wrongTrainMove(t, san, shown, already, u, line) {
     if (!alive()) return;
   }
   game.moves.pop(); positions.pop(); ply = positions.length - 1;
+  trainSt.fb = null;
   animMove(mv, true); renderBoard();
   trainSt.msg = `${reply ? `${san}? ${text} ` : `${san} ist nicht der beste Zug. `}Versuch es nochmal.`;
   trainSt.busy = false;
@@ -7654,6 +7670,8 @@ function drillBoard(fen, me, o = {}) {
     if (pc) inner += `<div class="pc" style="background-image:url('${pieceUrl(pc)}')"></div>`;
     const tg = targets.find(m => m.to === s);
     if (tg) inner += tg.captured ? '<div class="ring"></div>' : '<div class="dot"></div>';
+    const fbk = o.fb && o.fb.find(z => z.s === s);
+    if (fbk) inner += fbBadge(fbk.kind);
     h += `<div class="${cl.join(' ')}" data-s="${s}"${boardImg ? '' : ` style="background-color:${light ? l : dk}"`}>${inner}</div>`;
   }
   const svg = o.arrows && o.arrows.length ? `<svg class="darrows" viewBox="0 0 8 8">` +
@@ -7772,6 +7790,13 @@ function renderDrill() {
     }
   }
   if (!st.done && ['predict', 'opening', 'cand'].includes(drill.k) && st.sel != null) ui = (ui || '') + '';
+  // instant ✓/✗ right on the board where the answer was given
+  if (st.done) {
+    const to = u => C.sqIdx(u.slice(2, 4));
+    if (drill.k === 'threat' && st.pick != null) bo.fb = [{ s: st.pick, kind: st.right ? 'ok' : 'bad' }];
+    else if (['predict', 'opening', 'ab'].includes(drill.k) && st.moves[0]) bo.fb = [{ s: to(st.moves[0]), kind: st.right ? 'ok' : 'bad' }];
+    else if (drill.k === 'cand') { const ls = (st.eng || []).map(l => l.pv[0]); bo.fb = st.moves.map(u => ({ s: to(u), kind: ls.includes(u) ? 'ok' : 'bad' })); }
+  }
   el.innerHTML = `<div class="card">${head}<div class="mbwrap big">${drillBoard(x.fen, x.me, bo)}</div><div class="critq">${q}</div>${ui}${fb}${liveStatsHtml(drill.k, drill.res, drill.i, n)}</div>`;
   fitViewSoon();
 }
@@ -7832,6 +7857,7 @@ function drillSquare(s) {
   if (drill.k === 'threat') {
     const p = C.parseFen(x.fen);
     if (!p.b[s] || C.colorOf(p.b[s]) === x.me) return; // only opponent pieces
+    st.pick = s;
     drillAnswer(s === x.ans);
   } else if (drill.k === 'hang') {
     const p = C.parseFen(x.fen); if (!p.b[s] || p.b[s].toLowerCase() === 'k') return;

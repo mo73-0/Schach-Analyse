@@ -431,6 +431,11 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - Gelöste Aufgabe deutlich markiert: Karte wird grün umrandet/hinterlegt mit großem ✓ „Aufgabe gelöst!“ (+ „Im ersten
   Versuch!“ bzw. „im N. Versuch“), Brett blinkt kurz grün (`flashSolved`), nur noch Knopf „Nächste Aufgabe“. Mit
   „Lösung zeigen“ geschafft → orange „Mit Lösungshilfe geschafft“ (Aufgabe bleibt offen).
+- **Sofort-Rückmeldung am Zug** (25.12.2026, Wunsch des Nutzers nach Lichess-Vorbild, eigene Zeichnung): kleines Abzeichen oben rechts auf dem Zielfeld
+  (`fbBadge` in `03-board.js`: grün ✓ = `CLASSES.good.sym`, rot ✗ = `CLASSES.miss.sym`, grau „…“ während die Engine einen abweichenden Zug prüft, ~0,35 s; kurze
+  Einblend-Animation `.fbk`). Training: `trainSt.fb = {sq, kind, ply}` – sichtbar in dieser Stellung und nach der Gegnerantwort (außer sie schlägt auf dem Feld),
+  auch nach dem Lösen (`game.sandbox`); beim Zurücknehmen eines falschen Zugs weg. Übungen (`drillBoard` `o.fb`): Was droht (angetippte Figur), Gegnerzug,
+  Eröffnung, A oder B (eigener Zug), Kandidatenzüge (✓ je Zug unter den Engine-Top-3, sonst ✗).
 - Falscher Zug im Training (`wrongTrainMove`): Zug bleibt stehen, Engine-Antwort des Gegners (aus `checkTrainMove` bzw.
   kurze Suche 200 ms; Prüfung des 1. Zugs 350 ms) kommt ca. 0,5 s nach dem eigenen Zug, Text erklärt sie („Na7? Rxa7
   schlägt deinen Springer.“, Matt, Gabel), nach 1,0 s werden Antwort und eigener Zug animiert zurückgenommen → neuer Versuch. Währenddessen kein Blättern (`goto` gesperrt).

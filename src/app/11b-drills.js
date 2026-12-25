@@ -309,6 +309,8 @@ function drillBoard(fen, me, o = {}) {
     if (pc) inner += `<div class="pc" style="background-image:url('${pieceUrl(pc)}')"></div>`;
     const tg = targets.find(m => m.to === s);
     if (tg) inner += tg.captured ? '<div class="ring"></div>' : '<div class="dot"></div>';
+    const fbk = o.fb && o.fb.find(z => z.s === s);
+    if (fbk) inner += fbBadge(fbk.kind);
     h += `<div class="${cl.join(' ')}" data-s="${s}"${boardImg ? '' : ` style="background-color:${light ? l : dk}"`}>${inner}</div>`;
   }
   const svg = o.arrows && o.arrows.length ? `<svg class="darrows" viewBox="0 0 8 8">` +
@@ -427,6 +429,13 @@ function renderDrill() {
     }
   }
   if (!st.done && ['predict', 'opening', 'cand'].includes(drill.k) && st.sel != null) ui = (ui || '') + '';
+  // instant ✓/✗ right on the board where the answer was given
+  if (st.done) {
+    const to = u => C.sqIdx(u.slice(2, 4));
+    if (drill.k === 'threat' && st.pick != null) bo.fb = [{ s: st.pick, kind: st.right ? 'ok' : 'bad' }];
+    else if (['predict', 'opening', 'ab'].includes(drill.k) && st.moves[0]) bo.fb = [{ s: to(st.moves[0]), kind: st.right ? 'ok' : 'bad' }];
+    else if (drill.k === 'cand') { const ls = (st.eng || []).map(l => l.pv[0]); bo.fb = st.moves.map(u => ({ s: to(u), kind: ls.includes(u) ? 'ok' : 'bad' })); }
+  }
   el.innerHTML = `<div class="card">${head}<div class="mbwrap big">${drillBoard(x.fen, x.me, bo)}</div><div class="critq">${q}</div>${ui}${fb}${liveStatsHtml(drill.k, drill.res, drill.i, n)}</div>`;
   fitViewSoon();
 }
@@ -487,6 +496,7 @@ function drillSquare(s) {
   if (drill.k === 'threat') {
     const p = C.parseFen(x.fen);
     if (!p.b[s] || C.colorOf(p.b[s]) === x.me) return; // only opponent pieces
+    st.pick = s;
     drillAnswer(s === x.ans);
   } else if (drill.k === 'hang') {
     const p = C.parseFen(x.fen); if (!p.b[s] || p.b[s].toLowerCase() === 'k') return;

@@ -327,6 +327,7 @@ function trainerMove(m) {
   if (u === line[step] || isAlt || mates) {
     trainArrow = null;
     trainerApply(u);
+    trainSt.fb = { sq: m.to, kind: 'ok', ply };
     trainSt.step = step + 1;
     const finished = mates || isAlt || trainSt.step >= line.length;
     if (finished) {
@@ -360,11 +361,13 @@ function trainerMove(m) {
     // a different move can be just as good (other move order, other winning move): let the engine judge it
     trainSt.busy = true; trainSt.msg = `${san} wird geprüft …`; trainSt.good = true; trainSt.moveAt = Date.now();
     const mv = trainerApply(u);
+    trainSt.fb = { sq: m.to, kind: 'wait', ply };
     renderBoard(); renderTrainCard();
     checkTrainMove(t, mv.fenAfter).then(res => {
       if (!game || !game.trainer || trainTasks[trainIdx] !== t) return;
       trainSt.busy = false;
       if (res.ok) {
+        trainSt.fb = { sq: m.to, kind: 'ok', ply: trainSt.fb ? trainSt.fb.ply : ply };
         trainSt.done = true; trainSt.step = line.length;
         trainSt.msg = `Richtig! ${san} ist genauso gut.`;
         if (!trainTimed) { const pr = trainProg(); pr[t.id] = { ok: true, tries: trainSt.tries + 1, at: Date.now() }; LS.set('sa_train', pr); }
@@ -403,6 +406,7 @@ const PIECE_ACC = { p: 'deinen Bauern', n: 'deinen Springer', b: 'deinen Läufer
 async function wrongTrainMove(t, san, shown, already, u, line) {
   trainSt.tries++; trainSt.good = false; trainSt.busy = true;
   const mv = already ? shown : trainerApply(u);
+  if (mv) trainSt.fb = { sq: mv.to, kind: 'bad', ply: already && trainSt.fb ? trainSt.fb.ply : ply };
   const t0 = trainSt.moveAt || Date.now();
   const alive = () => game && game.trainer && trainTasks[trainIdx] === t;
   trainSt.msg = `${san} ist nicht der beste Zug …`;
@@ -447,6 +451,7 @@ async function wrongTrainMove(t, san, shown, already, u, line) {
     if (!alive()) return;
   }
   game.moves.pop(); positions.pop(); ply = positions.length - 1;
+  trainSt.fb = null;
   animMove(mv, true); renderBoard();
   trainSt.msg = `${reply ? `${san}? ${text} ` : `${san} ist nicht der beste Zug. `}Versuch es nochmal.`;
   trainSt.busy = false;
