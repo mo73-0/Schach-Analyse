@@ -436,6 +436,8 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Einblend-Animation `.fbk`). Training: `trainSt.fb = {sq, kind, ply}` – sichtbar in dieser Stellung und nach der Gegnerantwort (außer sie schlägt auf dem Feld),
   auch nach dem Lösen (`game.sandbox`); beim Zurücknehmen eines falschen Zugs weg. Übungen (`drillBoard` `o.fb`): Was droht (angetippte Figur), Gegnerzug,
   Eröffnung, A oder B (eigener Zug), Kandidatenzüge (✓ je Zug unter den Engine-Top-3, sonst ✗).
+  Einstellung „Gegnerantwort bei falschem Zug“ (`S.trainReply`, Standard an, Einstellungen → Training, 25.12.2026): aus = nach falschem Zug nur ✗ (0,8 s), dann
+  zurückgenommen, keine Engine-Antwort. `openTask` lädt Stockfish vorab (`Engine.init`), damit das graue „…“ beim ersten abweichenden Zug nicht auf den Engine-Start wartet.
 - Falscher Zug im Training (`wrongTrainMove`): Zug bleibt stehen, Engine-Antwort des Gegners (aus `checkTrainMove` bzw.
   kurze Suche 200 ms; Prüfung des 1. Zugs 350 ms) kommt ca. 0,5 s nach dem eigenen Zug, Text erklärt sie („Na7? Rxa7
   schlägt deinen Springer.“, Matt, Gabel), nach 1,0 s werden Antwort und eigener Zug animiert zurückgenommen → neuer Versuch. Währenddessen kein Blättern (`goto` gesperrt).

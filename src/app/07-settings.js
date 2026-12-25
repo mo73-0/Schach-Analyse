@@ -173,6 +173,7 @@ function renderSettings() {
       sel('liveDepth', 'Tiefe für eigene Varianten', DEPTHS, 'Wie weit die Engine bei deinen eigenen Zügen vorausrechnet. Höher ist genauer, aber langsamer.', [12, 15, 18, 21, 24].reduce((a, d) => Math.abs(d - S.liveDepth) < Math.abs(a - S.liveDepth) ? d : a, 18));
   } else if (setPage === 'train') {
     h = tog('trainIntro', 'Partiezüge vor der Aufgabe zeigen', 'Vor jeder Aufgabe siehst du den Zug des Gegners und deinen Zug aus der Partie.') +
+      tog('trainReply', 'Gegnerantwort bei falschem Zug', 'Nach einem falschen Zug spielt der Gegner kurz seine beste Antwort, damit du siehst, warum der Zug nicht geht.') +
       tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung markierst du selbst, wo du Fehler vermutest.');
   } else if (setPage === 'board') {
     const PK = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];

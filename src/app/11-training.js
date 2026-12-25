@@ -120,6 +120,7 @@ function openTask(i) {
   trainIdx = i;
   const t = trainTasks[i];
   Engine.cancel('live');
+  Engine.init().catch(() => {}); // load early: the first check of a different move should not wait for Stockfish to start
   const start = t.pre ? t.pre.fen : t.fen;
   game = { headers: { White: t.h.White, Black: t.h.Black, WhiteElo: t.h.WhiteElo, BlackElo: t.h.BlackElo }, startFen: start, moves: [], free: true, trainer: true };
   positions = [start]; evals = []; cls = []; variation = null; selected = null; ply = 0;
@@ -414,7 +415,8 @@ async function wrongTrainMove(t, san, shown, already, u, line) {
   if (!mv) { trainSt.busy = false; return; }
   let reply = null, text = '';
   try {
-    if (!line) {
+    if (!S.trainReply) line = null; // setting off: no opponent answer, just take the move back
+    else if (!line) {
       await Engine.init();
       const r = await Engine.search({ fen: mv.fenAfter, depth: 16, movetime: 200, multipv: 1, kind: 'train' });
       line = r && r.lines[0];
@@ -436,7 +438,7 @@ async function wrongTrainMove(t, san, shown, already, u, line) {
     }
   } catch (e) { /* ignore */ }
   if (!alive()) return;
-  await wait(Math.max(0, (reply ? 230 : 450) - (Date.now() - t0)));
+  await wait(reply ? Math.max(0, 230 - (Date.now() - t0)) : 800);
   if (!alive()) return;
   let rmv = null;
   if (reply) {

@@ -785,7 +785,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="67f64b97";window.SA_BUILT="25.12.2026 04:57";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="20fc3139";window.SA_BUILT="25.12.2026 05:12";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -2190,7 +2190,7 @@ const PIECE_SETS = {
 const STRENGTH = { fast: { label: 'Schnell', ms: 250, depth: 18, game: 'ca. 20 s' }, std: { label: 'Standard', ms: 600, depth: 20, game: 'ca. 45 s' }, deep: { label: 'Gründlich', ms: 1500, depth: 22, game: 'ca. 2 Min.' } }; // game ≈ 70 Stellungen
 const DEFAULTS = { ccUser: '', liUser: '', autoAna: true, sound: true, anim: true, strength: 'std', liveDepth: 18, lines: 3, arrow: true, evalbar: true, badges: true, coords: true, theme: 'green',
   pattern: 'none', pieces: 'cburnett', boardLight: '#eeeed2', boardDark: '#6f8f9e', soundSet: '',
-  trainIntro: true, lastHl: true, hints: true, animSpeed: 'normal', notation: 'en', moveInput: 'both', autoQueen: false };
+  trainIntro: true, trainReply: true, lastHl: true, hints: true, animSpeed: 'normal', notation: 'en', moveInput: 'both', autoQueen: false };
 let S = Object.assign({}, DEFAULTS, LS.get('sa_settings', {}));
 if (!S.soundSet) S.soundSet = LS.get('sa_snd_move', null) ? 'custom' : 'wood'; // keep own sounds for existing users
 let customPieces = LS.get('sa_pieces_custom', null) || {};
@@ -4767,6 +4767,7 @@ function renderSettings() {
       sel('liveDepth', 'Tiefe für eigene Varianten', DEPTHS, 'Wie weit die Engine bei deinen eigenen Zügen vorausrechnet. Höher ist genauer, aber langsamer.', [12, 15, 18, 21, 24].reduce((a, d) => Math.abs(d - S.liveDepth) < Math.abs(a - S.liveDepth) ? d : a, 18));
   } else if (setPage === 'train') {
     h = tog('trainIntro', 'Partiezüge vor der Aufgabe zeigen', 'Vor jeder Aufgabe siehst du den Zug des Gegners und deinen Zug aus der Partie.') +
+      tog('trainReply', 'Gegnerantwort bei falschem Zug', 'Nach einem falschen Zug spielt der Gegner kurz seine beste Antwort, damit du siehst, warum der Zug nicht geht.') +
       tog('blindReview', 'Blinde Selbsteinschätzung', 'Vor der Auswertung markierst du selbst, wo du Fehler vermutest.');
   } else if (setPage === 'board') {
     const PK = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
@@ -7004,6 +7005,7 @@ function openTask(i) {
   trainIdx = i;
   const t = trainTasks[i];
   Engine.cancel('live');
+  Engine.init().catch(() => {}); // load early: the first check of a different move should not wait for Stockfish to start
   const start = t.pre ? t.pre.fen : t.fen;
   game = { headers: { White: t.h.White, Black: t.h.Black, WhiteElo: t.h.WhiteElo, BlackElo: t.h.BlackElo }, startFen: start, moves: [], free: true, trainer: true };
   positions = [start]; evals = []; cls = []; variation = null; selected = null; ply = 0;
@@ -7298,7 +7300,8 @@ async function wrongTrainMove(t, san, shown, already, u, line) {
   if (!mv) { trainSt.busy = false; return; }
   let reply = null, text = '';
   try {
-    if (!line) {
+    if (!S.trainReply) line = null; // setting off: no opponent answer, just take the move back
+    else if (!line) {
       await Engine.init();
       const r = await Engine.search({ fen: mv.fenAfter, depth: 16, movetime: 200, multipv: 1, kind: 'train' });
       line = r && r.lines[0];
@@ -7320,7 +7323,7 @@ async function wrongTrainMove(t, san, shown, already, u, line) {
     }
   } catch (e) { /* ignore */ }
   if (!alive()) return;
-  await wait(Math.max(0, (reply ? 230 : 450) - (Date.now() - t0)));
+  await wait(reply ? Math.max(0, 230 - (Date.now() - t0)) : 800);
   if (!alive()) return;
   let rmv = null;
   if (reply) {
