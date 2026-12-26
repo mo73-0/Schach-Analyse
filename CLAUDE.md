@@ -268,6 +268,10 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Nachkalibrierung 17.11.2026 mit 3 Lichess-Partien (PGN bei chess.com eingefügt): Genauigkeit RMSE chess.com-Partien
   5,6 → 5,1, Lichess-Partien 11,1 → 8,4. Arbeitsdaten/Notizen außerhalb des Repos (`/home/claude/calib`, `li/NOTES.md`).
 - „Gespeicherte Analysen“: einzelne löschen (✕) oder „Alle Analysen löschen“ (`#bDelAll`, rot, mit Rückfrage) – entfernt nur Engine-Daten, s. Archiv oben. Knöpfe unten mit gleichem Abstand wie die Liste (8–10 px), Fenster unten mit Safe Area (23.12.2026).
+- **Kalibrierdaten dauerhaft im privaten Repo `mo73-0/zugzwang-kalibrierung`** (seit 26.12.2026, Wunsch des Nutzers – für einen späteren Engine-Wechsel ohne
+  neue Screenshots): je Lieferung Ordner mit `export.json` (Export aus der App), `truth.json` (chess.com-Werte), `screenshots/` (ab dec26), dazu `tools/` (model.js, fitall.js,
+  engine-vergleich). **Jede neue Lieferung dort ablegen und pushen** (Repo per `add_repo` anhängen, nach `/home/claude/zugzwang-kalibrierung` klonen; `/home/claude/calib`
+  ist nur Arbeitskopie und ging früher verloren – die Daten aus November/Anfang Dezember sind weg). Nie ins öffentliche App-Repo (fremde Spielernamen).
 - Kalibrierungs-Export ist dauerhaft drin (Wunsch des Nutzers, 17.11.2026): „Gespeicherte Analysen“ → unten
   „Kalibrierungsdaten exportieren“ (`#bCalib`) → `zugzwang-kalibrierung-DATUM.json` mit analysierten Partien inkl.
   Engine-Daten (`ev`, `st`, Analyse-Stärke) und den PGNs der zuletzt gespielten Partien. Der Nutzer schickt immer mal
