@@ -296,6 +296,12 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Sobald 3–5 Beispiele da sind: **gezielte Nachrechnung** einbauen – nur für Tricky-Kandidaten (Drohung/Opfer, Gut/Ungenau/knapp Fehler; meist 0–3 je Partie)
   nach der normalen Analyse eine kurze Zusatzsuche in der Stellung des Gegners mit MultiPV 4–5 → prüfen, ob die naheliegenden Antworten verlieren und nur
   ein versteckter Zug hält. Normale Analyse bleibt unverändert (Kalibrierung unberührt), kostet nur wenige Sekunden je Partie.
+  **Prüfung 26.12.2026** (8 neue Partien, Blitz 3+2, ~690; `/home/claude/calib/dec26`, `fitall.js` jetzt über dec23+dec24+dec26, `SETS` per Umgebungsvariable):
+  Genauigkeit dieser Partien RMSE 6,9 (Abweichungen in beide Richtungen, bis ±10 – eher Engine-Streuung), alle 23 Partien 4,9. Neue Genauigkeitsformel
+  (accA 12, accP 0,8, k 0,0035) im Gitter 4,6, aber Leave-one-out 5,3 → **nicht übernommen**; Grenzen tE/tG/tI/tM/greatGap bringen nur 489 → 475 Zählabweichungen
+  → **nicht übernommen**. Spielstärke-Formel neu gefittet (46 Werte): Leave-one-out ≈ gleich (232 vs. 233) → unverändert. Kein Tricky in den Partien.
+  Vergleich Stockfish voll vs. Lite (25.12.2026, 15 Partien, gleiche Zeit 0,6 s, `/tmp/sfcmp`): Genauigkeit RMSE 3,4 vs. 3,7, Zählabweichungen 292 vs. 346;
+  Lite/Voll stimmen bei 75 % der Züge überein (Lite auf zwei Geräten: 78 %); Voll = 99 MB, Start ~2,6 s statt 0,6 s → beim Nutzer vorerst Lite behalten.
 - Übersicht (`#viewReview`) nach jeder Analyse bzw. beim Öffnen einer analysierten Partie: Spieler, Genauigkeit,
   Bewertungsverlauf, Anzahl je Bewertung (alle Kategorien immer sichtbar, Reihenfolge wie chess.com: Brillant … Patzer), geschätzte Spielstärke (eigene Heuristik; alle Zahlen, Symbole und die Zugliste im selben Raster: Spalte Weiß | Symbol | Schwarz)
   aus Genauigkeit, Ergebnis und Patzern, `estRating`), Zugliste; Knopf „Partieanalyse starten“ ist unten am Bildschirm fixiert (`.rvfoot`, position:fixed – sticky funktioniert wegen overflow-x auf body nicht). Im Brett führt „Übersicht“ zurück.
