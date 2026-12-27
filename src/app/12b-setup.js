@@ -4,7 +4,6 @@
 const SETUP_PAL = ['P', 'N', 'B', 'R', 'Q', 'K'];
 const SETUP_ICON = {
   opt: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg>',
-  img: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>',
   flip: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M7 4L4 7M7 4l3 3M17 20V7M17 20l-3-3M17 20l3-3"/></svg>',
   ok: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>',
 };
@@ -86,13 +85,11 @@ function renderSetup() {
   el.innerHTML = `<div class="stwrap"><div class="stboard" id="stBoard"></div>
     <div class="stside"><div class="stpal">${pal('w')}${turnBtn('w')}
       ${pal('b')}${turnBtn('b')}</div>
-    <div class="stbar"><button id="stOpt">${SETUP_ICON.opt}<span>Optionen</span></button><button id="stImg">${SETUP_ICON.img}<span>Bild</span></button>
-      <button id="stFlip">${SETUP_ICON.flip}<span>Drehen</span></button><button id="stOk" class="stok">${SETUP_ICON.ok}<span>Fertig</span></button></div></div></div>`;
+    <div class="stbar"><button id="stOpt">${SETUP_ICON.opt}<span>Optionen</span></button><button id="stFlip">${SETUP_ICON.flip}<span>Drehen</span></button><button id="stOk" class="stok">${SETUP_ICON.ok}<span>Fertig</span></button></div></div></div>`;
   renderSetupBoard();
   el.querySelectorAll('.stpc').forEach(x => x.addEventListener('pointerdown', e => setupPalDown(e, x.dataset.pc)));
   el.querySelectorAll('.stturn').forEach(x => x.onclick = () => { if (setup.turn !== x.dataset.turn) { setup.turn = x.dataset.turn; setup.ep = -1; } renderSetup(); });
   $('stOpt').onclick = openSetupOpt;
-  $('stImg').onclick = () => { if (typeof openRecognize === 'function') openRecognize(); };
   $('stFlip').onclick = () => { setup.flip = !setup.flip; renderSetupBoard(); };
   $('stOk').onclick = setupDone;
   $('stBoard').addEventListener('pointerdown', setupBoardDown);
@@ -177,26 +174,40 @@ function setupBoardDown(e) {
   }
 }
 
+// options sheet like the iOS action sheet (chess.com style): reset, clear, import
 function openSetupOpt() {
-  const ok = setupCastleOk(setup.b), eps = setupEpCands(setup.b, setup.turn);
-  const chip = (k, lbl) => `<button class="chip${setup.castle[k] && ok[k] ? ' on' : ''}" data-c="${k}"${ok[k] ? '' : ' disabled'}>${lbl}</button>`;
-  $('stOptBox').innerHTML = `<div class="stoptrow"><span>Rochade Weiß</span><div>${chip('K', 'O-O')}${chip('Q', 'O-O-O')}</div></div>
-    <div class="stoptrow"><span>Rochade Schwarz</span><div>${chip('k', 'O-O')}${chip('q', 'O-O-O')}</div></div>
-    <div class="stoptrow"><span>En passant</span><select id="stEp"><option value="-1">–</option>${eps.map(s => `<option value="${s}"${setup.ep === s ? ' selected' : ''}>${C.sqName(s)}</option>`).join('')}</select></div>
-    <div class="stoptrow col"><span>FEN</span><div class="stfen"><input id="stFen" value="${esc(setupFen())}" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="iconbtn" id="stFenLoad">Laden</button><button class="iconbtn" id="stFenCopy">Kopieren</button></div><div class="hint" id="stFenMsg" style="display:none"></div></div>
-    <div class="row" style="margin-top:12px"><button class="iconbtn" id="stStart">Grundstellung</button><button class="iconbtn" id="stClear">Brett leeren</button></div>`;
-  const box = $('stOptBox');
-  box.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { setup.castle[x.dataset.c] = !(setup.castle[x.dataset.c] && ok[x.dataset.c]); openSetupOpt(); });
-  $('stEp').onchange = () => { setup.ep = +$('stEp').value; openSetupOpt(); };
+  const m = document.createElement('div');
+  m.className = 'avmenu';
+  m.innerHTML = `<div class="avsheet stsheet"><button class="synbtn" data-a="start"><b>Brett zurücksetzen</b></button>
+    <button class="synbtn" data-a="clear"><b>Brett aufräumen</b></button>
+    <button class="synbtn" data-a="fen"><b>FEN importieren</b></button>
+    <button class="synbtn" data-a="img"><b>Bild importieren</b></button>
+    <button class="synbtn" data-a="pgn"><b>PGN importieren</b></button>
+    <button class="synbtn avcancel" data-a="x"><b>Abbrechen</b></button></div>`;
+  document.body.appendChild(m);
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]');
+    if (e.target !== m && !b) return;
+    m.remove();
+    const a = b ? b.dataset.a : 'x';
+    if (a === 'start') { setup.b = setupBoardFrom(SETUP_START); setup.turn = 'w'; setup.castle = { K: true, Q: true, k: true, q: true }; setup.ep = -1; renderSetup(); }
+    else if (a === 'clear') { setup.b = new Array(64).fill(null); setup.castle = { K: true, Q: true, k: true, q: true }; setup.ep = -1; renderSetupBoard(); }
+    else if (a === 'fen') openSetupFen();
+    else if (a === 'img') openRecognize();
+    else if (a === 'pgn') openPgnModal();
+  });
+}
+function openSetupFen() {
+  $('stOptBox').innerHTML = `<div class="stfen"><input id="stFen" value="${esc(setupFen())}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="hint" id="stFenMsg" style="display:none;margin-top:8px">Ungültige FEN</div>
+    <button class="primary" id="stFenLoad" style="width:100%;margin-top:12px">Laden</button>`;
   $('stFenLoad').onclick = () => {
-    const v = $('stFen').value.trim(), m = $('stFenMsg');
-    if (!/^([rnbqkpRNBQKP1-8]+\/){7}[rnbqkpRNBQKP1-8]+(\s|$)/.test(v)) { m.textContent = 'Ungültige FEN'; m.style.display = ''; return; }
-    const f = setup.flip; openSetup(v); setup.flip = f; renderSetup(); openModal('mSetupOpt'); openSetupOpt();
+    const v = $('stFen').value.trim();
+    if (!/^([rnbqkpRNBQKP1-8]+\/){7}[rnbqkpRNBQKP1-8]+(\s|$)/.test(v)) { $('stFenMsg').style.display = ''; return; }
+    const f = setup.flip; closeModals(); openSetup(v); setup.flip = f; renderSetup();
   };
-  $('stFenCopy').onclick = () => { try { navigator.clipboard.writeText(setupFen()); $('stFenCopy').textContent = 'Kopiert'; } catch (e) {} };
-  $('stStart').onclick = () => { setup.b = setupBoardFrom(SETUP_START); setup.turn = 'w'; setup.castle = { K: true, Q: true, k: true, q: true }; setup.ep = -1; renderSetup(); openSetupOpt(); };
-  $('stClear').onclick = () => { setup.b = new Array(64).fill(null); setup.ep = -1; renderSetup(); openSetupOpt(); };
   openModal('mSetupOpt');
+  setTimeout(() => { const i = $('stFen'); if (i) i.select(); }, 50);
 }
 function setupDone() {
   const err = setupError();

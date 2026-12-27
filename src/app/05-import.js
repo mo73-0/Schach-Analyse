@@ -173,5 +173,4 @@ $('bHomeFree').onclick = () => openModal('mAnaMenu');
 const amGo = f => () => { closeModals(); syncScrollLock(); f(); };
 $('amNew').onclick = amGo(() => freeBoard());
 $('amSetup').onclick = amGo(() => openSetup());
-$('amImg').onclick = amGo(() => openRecognize());
 $('amPgn').onclick = amGo(() => openPgnModal());
