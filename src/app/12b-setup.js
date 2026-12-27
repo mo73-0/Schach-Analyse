@@ -77,13 +77,18 @@ function openSetup(fen) {
 function renderSetup() {
   const el = $('viewSetup');
   if (!setup) { el.innerHTML = ''; return; }
+  // side to move: own drawing – pawn of that colour with a "moves" arrow, chevron marks the active side
+  const turnBtn = (c) => `<button class="stturn${setup.turn === c ? ' on' : ''}" data-turn="${c}" aria-label="${c === 'w' ? 'Weiß' : 'Schwarz'} am Zug">`
+    + `<svg class="stchev" viewBox="0 0 10 16"><path d="M2.5 2.5l5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    + `<span class="stpawn" style="background-image:url('${pieceUrl(c === 'w' ? 'P' : 'p')}')"></span>`
+    + `<svg class="starr" viewBox="0 0 24 24"><path d="M5 17C6 9 12 5.5 18 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M15 2.8l5.2 3.9-4.6 4.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
   const pal = (col) => SETUP_PAL.map(t => {
     const ch = col === 'w' ? t : t.toLowerCase();
     return `<button class="stpc${setup.tool === ch ? ' on' : ''}" data-pc="${ch}" aria-label="${ch}"><span style="background-image:url('${pieceUrl(ch)}')"></span></button>`;
   }).join('');
   el.innerHTML = `<div class="stwrap"><div class="stboard" id="stBoard"></div>
-    <div class="stside"><div class="stpal">${pal('w')}<button class="stturn${setup.turn === 'w' ? ' on' : ''}" data-turn="w" aria-label="Weiß am Zug"><i class="w"></i></button>
-      ${pal('b')}<button class="stturn${setup.turn === 'b' ? ' on' : ''}" data-turn="b" aria-label="Schwarz am Zug"><i class="b"></i></button></div>
+    <div class="stside"><div class="stpal">${pal('w')}${turnBtn('w')}
+      ${pal('b')}${turnBtn('b')}</div>
     <div class="stbar"><button id="stOpt">${SETUP_ICON.opt}<span>Optionen</span></button><button id="stImg">${SETUP_ICON.img}<span>Bild</span></button>
       <button id="stFlip">${SETUP_ICON.flip}<span>Drehen</span></button><button id="stOk" class="stok">${SETUP_ICON.ok}<span>Fertig</span></button></div></div></div>`;
   renderSetupBoard();
