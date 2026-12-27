@@ -306,6 +306,12 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   → **nicht übernommen**. Spielstärke-Formel neu gefittet (46 Werte): Leave-one-out ≈ gleich (232 vs. 233) → unverändert. Kein Tricky in den Partien.
   Vergleich Stockfish voll vs. Lite (25.12.2026, 15 Partien, gleiche Zeit 0,6 s, `/tmp/sfcmp`): Genauigkeit RMSE 3,4 vs. 3,7, Zählabweichungen 292 vs. 346;
   Lite/Voll stimmen bei 75 % der Züge überein (Lite auf zwei Geräten: 78 %); Voll = 99 MB, Start ~2,6 s statt 0,6 s → beim Nutzer vorerst Lite behalten.
+  **Nachkalibrierung 27.12.2026** (5 neue Partien, Blitz 3+2, `dec27`; jetzt 28 Partien/56 Seiten, `st.v = 13`): neue Partien Genauigkeit RMSE 2,5 – Formel bestätigt.
+  Übernommen: (1) **erzwungene Züge** (nur ein legaler Zug, `c.forced`) zählen wie bei chess.com weder in den Anzahlen noch in der Genauigkeit (erklärt die Zugsummen bei 56 von 56 Seiten;
+  Bias 0,3 → 0,0); (2) Brillant: Figur, die ohnehin verloren war, ist kein Opfer; `unsafePieces` spielt den Schlagzug wirklich (König darf zurückschlagen) – falsche Brillant 4 → 2;
+  (3) Spielstärke neu: −1300 + 26·Genauigkeit + 345·Ergebnis − 20·Patzer (Leave-one-out 212, vorher 232). Nicht übernommen: andere Genauigkeitsformel (k 0,0035, accA 8, accP 1: 4,5 → 3,7,
+  Gewinn aber fast nur aus dec26, mit k 0,003 verschwindet er bei zurückgehaltener Lieferung: 4,57), Klassengrenzen/`greatGap` (Gegenprobe nicht besser). Kein Tricky dabei.
+  Bekannt: weiter zu viel „Gut“ (211 vs. 144), zu wenig „Am besten“ (505 vs. 574) und Großartig (62 vs. 83).
 - Übersicht (`#viewReview`) nach jeder Analyse bzw. beim Öffnen einer analysierten Partie: Spieler, Genauigkeit,
   Bewertungsverlauf, Anzahl je Bewertung (alle Kategorien immer sichtbar, Reihenfolge wie chess.com: Brillant … Patzer), geschätzte Spielstärke (eigene Heuristik; alle Zahlen, Symbole und die Zugliste im selben Raster: Spalte Weiß | Symbol | Schwarz)
   aus Genauigkeit, Ergebnis und Patzern, `estRating`), Zugliste; Knopf „Partieanalyse starten“ ist unten am Bildschirm fixiert (`.rvfoot`, position:fixed – sticky funktioniert wegen overflow-x auf body nicht). Im Brett führt „Übersicht“ zurück.

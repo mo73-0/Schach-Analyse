@@ -7,7 +7,7 @@
 function estRating(acc, nMoves, score, blunders) {
   if (acc == null || nMoves < 8) return null;
   const s = score == null ? 0.5 : score;
-  const r = -364 + 0.2 * acc * acc - 8 + 334 * s - 65 * (blunders || 0);
+  const r = -1300 + 26 * acc + 345 * s - 20 * (blunders || 0); // fitted 27.12.2026 on 28 games (56 sides), leave-one-out 212 (before: 232)
   return Math.max(100, Math.min(3000, Math.round(r / 50) * 50));
 }
 let rvOpenCat = null;
@@ -17,7 +17,7 @@ function renderReview() {
   if (!game || game.free) { el.innerHTML = ''; return; }
   const h = game.headers;
   const wl = [], bl = [];
-  cls.forEach((c, i) => { if (c) (C.parseFen(positions[i]).turn === 'w' ? wl : bl).push(c); });
+  cls.forEach((c, i) => { if (c && !c.forced) (C.parseFen(positions[i]).turn === 'w' ? wl : bl).push(c); });
   const aw = A.accuracy(wl), ab = A.accuracy(bl);
   const res = h.Result || '';
   const scW = res === '1-0' ? 1 : res === '0-1' ? 0 : res === '1/2-1/2' ? 0.5 : null;

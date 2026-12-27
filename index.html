@@ -844,7 +844,7 @@ body.land #viewSetup{max-width:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="8d9cfaea";window.SA_BUILT="27.12.2026 05:19";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="f566cb6e";window.SA_BUILT="27.12.2026 23:20";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -1199,7 +1199,9 @@ const Analysis = (() => {
       const t = x.toLowerCase(); if (t === 'p' || t === 'k' || C.VAL[t] <= minVal) continue;
       const att = capturers(p, s, opp); if (!att.length) continue;
       if (att.some(m => C.VAL[m.piece.toLowerCase()] < C.VAL[t])) { out.push(s); continue; }
-      const q = { ...p, b: p.b.slice() }; q.b[s] = side === 'w' ? 'n' : 'N';
+      // play the cheapest capture for real: the capturer leaves its square, so a king may recapture an undefended piece
+      const cap = att.slice().sort((a, b) => (C.VAL[a.piece.toLowerCase()] || 100) - (C.VAL[b.piece.toLowerCase()] || 100))[0];
+      const q = { ...p, b: p.b.slice() }; q.b[s] = side === 'w' ? 'n' : 'N'; q.b[cap.from] = null;
       if (att.length > capturers(q, s, side).length) out.push(s);
     }
     return out;
@@ -1254,10 +1256,12 @@ const Analysis = (() => {
     if (isBest && rawLoss > EP.bestRaw) isBest = false;
     const loss = isBest ? 0 : rawLoss;
     const res = { loss, eb, ea, acc: moveAcc(loss), bestUci: l0.pv && l0.pv[0], isBest };
-    if (C.legal(p0).length === 1) { res.type = 'best'; res.isBest = true; return res; }
+    if (C.legal(p0).length === 1) { res.type = 'best'; res.isBest = true; res.forced = true; return res; }
     const inCheck = C.inCheck(p0);
     // Brilliant (chess.com: a good piece sacrifice; best or nearly best; not bad afterwards; not completely winning anyway)
-    if ((isBest || loss <= EP.brilTol) && eb <= EP.brilMaxWin && ea >= EP.brilMinWin && isSacrifice(m, positions[i + 1])) { res.type = 'brilliant'; return res; }
+    if ((isBest || loss <= EP.brilTol) && eb <= EP.brilMaxWin && ea >= EP.brilMinWin && isSacrifice(m, positions[i + 1])
+      && !unsafePieces(p0, p0.turn).includes(m.from)) { // a piece that is lost anyway is no sacrifice
+      res.type = 'brilliant'; return res; }
     if ((isBest || loss <= EP.bril2Tol) && !inCheck && !m.promo && sgn * e1.lines[0].cpw >= 0 && (!l1 || sgn * l1.cpw < EP.bril2Max2nd)) {
       const p1 = C.parseFen(positions[i + 1]), capV = m.captured ? C.VAL[m.captured.toLowerCase()] : 0;
       if (unsafePieces(p1, p0.turn, capV).length > unsafePieces(p0, p0.turn).length) { res.type = 'brilliant'; return res; }
@@ -1308,7 +1312,8 @@ const Analysis = (() => {
 
   function accuracy(list) {
     // theory moves count as perfect (like chess.com; calibrated 17.11.2026: accuracy RMSE 5.6 → 5.2 / Lichess games 11.1 → 9.1)
-    const a = list.filter(x => x).map(x => (x.type === 'book' ? 100 : x.acc));
+    // forced moves (only one legal move) are not rated at all by chess.com (28 of 28 games, 27.12.2026)
+    const a = list.filter(x => x && !x.forced).map(x => (x.type === 'book' ? 100 : x.acc));
     if (!a.length) return null;
     return Math.max(0, Math.min(100, a.reduce((s, x) => s + x, 0) / a.length));
   }
@@ -2644,7 +2649,7 @@ function gameStats(g, pos, ev, cl) {
     // the same tactic often stays on the board for several moves – keep it only once
     if (task && !tr.some(x => x.best === task.best && x.mo === task.mo)) tr.push(task);
   });
-  return { v: 12, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
+  return { v: 13, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
 }
 // Only mistakes with a real learning effect become training tasks:
 //  - a missed tactic: mate in <= 5, or a short line that wins >= 2 points of material (fork, loose piece, combination),
@@ -3408,7 +3413,7 @@ function renderSummary() {
   if (!game || game.free || !cls.some(Boolean)) { card.style.display = 'none'; return; }
   card.style.display = '';
   const wl = [], bl = [];
-  cls.forEach((c, i) => { if (c) (C.parseFen(positions[i]).turn === 'w' ? wl : bl).push(c); });
+  cls.forEach((c, i) => { if (c && !c.forced) (C.parseFen(positions[i]).turn === 'w' ? wl : bl).push(c); });
   const aw = A.accuracy(wl), ab = A.accuracy(bl);
   const h = game.headers;
   const rows = A.ORDER.map(t => {
@@ -5990,7 +5995,7 @@ $('frBox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.
 function estRating(acc, nMoves, score, blunders) {
   if (acc == null || nMoves < 8) return null;
   const s = score == null ? 0.5 : score;
-  const r = -364 + 0.2 * acc * acc - 8 + 334 * s - 65 * (blunders || 0);
+  const r = -1300 + 26 * acc + 345 * s - 20 * (blunders || 0); // fitted 27.12.2026 on 28 games (56 sides), leave-one-out 212 (before: 232)
   return Math.max(100, Math.min(3000, Math.round(r / 50) * 50));
 }
 let rvOpenCat = null;
@@ -6000,7 +6005,7 @@ function renderReview() {
   if (!game || game.free) { el.innerHTML = ''; return; }
   const h = game.headers;
   const wl = [], bl = [];
-  cls.forEach((c, i) => { if (c) (C.parseFen(positions[i]).turn === 'w' ? wl : bl).push(c); });
+  cls.forEach((c, i) => { if (c && !c.forced) (C.parseFen(positions[i]).turn === 'w' ? wl : bl).push(c); });
   const aw = A.accuracy(wl), ab = A.accuracy(bl);
   const res = h.Result || '';
   const scW = res === '1-0' ? 1 : res === '0-1' ? 0 : res === '1/2-1/2' ? 0.5 : null;
@@ -6237,15 +6242,15 @@ function gameTime(g) {
 // Fill in stats for analyses saved before stats existed (one game per tick, in the background).
 function enrichStored() {
   const list = storedGames();
-  const g = list.find(x => x.ev && (!x.st || x.st.v !== 12 || !x.pf)); // v12 = calibration 24.12.2026; v11 = recalibration + tricky moves 23.12.2026; v10 = `bad` text for the played move (13.12.2026); v9 = longer training lines for combinations (09.12.2026); v8 = recalibration 01.12.2026 evening; v7 = great/brilliant rules; pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
+  const g = list.find(x => x.ev && (!x.st || x.st.v !== 13 || !x.pf)); // v13 = forced moves not counted, brilliant fixes 27.12.2026; v12 = calibration 24.12.2026; v11 = recalibration + tricky moves 23.12.2026; v10 = `bad` text for the played move (13.12.2026); v9 = longer training lines for combinations (09.12.2026); v8 = recalibration 01.12.2026 evening; v7 = great/brilliant rules; pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
   if (!g) return;
   try {
     const pg = C.parsePgn(g.pgn);
     const pos = [pg.startFen, ...pg.moves.map(m => m.fenAfter)];
     const ev = unslim(g.ev);
     if (ev.length === pos.length) { const cl = classifyGame(pg, pos, ev); g.st = gameStats(pg, pos, ev, cl); g.pf = buildProfile(pg, pos, ev, cl, g.depth); }
-    else { g.st = { v: 12, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
-  } catch (e) { g.st = { v: 12, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+    else { g.st = { v: 13, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+  } catch (e) { g.st = { v: 13, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
   Store.put(g);
   renderHomeExtras();
   setTimeout(enrichStored, 50);

@@ -59,7 +59,9 @@ const Analysis = (() => {
       const t = x.toLowerCase(); if (t === 'p' || t === 'k' || C.VAL[t] <= minVal) continue;
       const att = capturers(p, s, opp); if (!att.length) continue;
       if (att.some(m => C.VAL[m.piece.toLowerCase()] < C.VAL[t])) { out.push(s); continue; }
-      const q = { ...p, b: p.b.slice() }; q.b[s] = side === 'w' ? 'n' : 'N';
+      // play the cheapest capture for real: the capturer leaves its square, so a king may recapture an undefended piece
+      const cap = att.slice().sort((a, b) => (C.VAL[a.piece.toLowerCase()] || 100) - (C.VAL[b.piece.toLowerCase()] || 100))[0];
+      const q = { ...p, b: p.b.slice() }; q.b[s] = side === 'w' ? 'n' : 'N'; q.b[cap.from] = null;
       if (att.length > capturers(q, s, side).length) out.push(s);
     }
     return out;
@@ -114,10 +116,12 @@ const Analysis = (() => {
     if (isBest && rawLoss > EP.bestRaw) isBest = false;
     const loss = isBest ? 0 : rawLoss;
     const res = { loss, eb, ea, acc: moveAcc(loss), bestUci: l0.pv && l0.pv[0], isBest };
-    if (C.legal(p0).length === 1) { res.type = 'best'; res.isBest = true; return res; }
+    if (C.legal(p0).length === 1) { res.type = 'best'; res.isBest = true; res.forced = true; return res; }
     const inCheck = C.inCheck(p0);
     // Brilliant (chess.com: a good piece sacrifice; best or nearly best; not bad afterwards; not completely winning anyway)
-    if ((isBest || loss <= EP.brilTol) && eb <= EP.brilMaxWin && ea >= EP.brilMinWin && isSacrifice(m, positions[i + 1])) { res.type = 'brilliant'; return res; }
+    if ((isBest || loss <= EP.brilTol) && eb <= EP.brilMaxWin && ea >= EP.brilMinWin && isSacrifice(m, positions[i + 1])
+      && !unsafePieces(p0, p0.turn).includes(m.from)) { // a piece that is lost anyway is no sacrifice
+      res.type = 'brilliant'; return res; }
     if ((isBest || loss <= EP.bril2Tol) && !inCheck && !m.promo && sgn * e1.lines[0].cpw >= 0 && (!l1 || sgn * l1.cpw < EP.bril2Max2nd)) {
       const p1 = C.parseFen(positions[i + 1]), capV = m.captured ? C.VAL[m.captured.toLowerCase()] : 0;
       if (unsafePieces(p1, p0.turn, capV).length > unsafePieces(p0, p0.turn).length) { res.type = 'brilliant'; return res; }
@@ -168,7 +172,8 @@ const Analysis = (() => {
 
   function accuracy(list) {
     // theory moves count as perfect (like chess.com; calibrated 17.11.2026: accuracy RMSE 5.6 → 5.2 / Lichess games 11.1 → 9.1)
-    const a = list.filter(x => x).map(x => (x.type === 'book' ? 100 : x.acc));
+    // forced moves (only one legal move) are not rated at all by chess.com (28 of 28 games, 27.12.2026)
+    const a = list.filter(x => x && !x.forced).map(x => (x.type === 'book' ? 100 : x.acc));
     if (!a.length) return null;
     return Math.max(0, Math.min(100, a.reduce((s, x) => s + x, 0) / a.length));
   }

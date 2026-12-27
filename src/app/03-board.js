@@ -454,7 +454,7 @@ function renderSummary() {
   if (!game || game.free || !cls.some(Boolean)) { card.style.display = 'none'; return; }
   card.style.display = '';
   const wl = [], bl = [];
-  cls.forEach((c, i) => { if (c) (C.parseFen(positions[i]).turn === 'w' ? wl : bl).push(c); });
+  cls.forEach((c, i) => { if (c && !c.forced) (C.parseFen(positions[i]).turn === 'w' ? wl : bl).push(c); });
   const aw = A.accuracy(wl), ab = A.accuracy(bl);
   const h = game.headers;
   const rows = A.ORDER.map(t => {
