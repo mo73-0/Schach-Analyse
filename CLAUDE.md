@@ -326,6 +326,8 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Rochade-/En-passant-Wahl entfernt: Rochaderechte automatisch, wenn König/Turm auf den Grundfeldern stehen (`setupCastleOk`), außer eine geladene FEN sagt anderes; En passant nur aus FEN. Prüfung erst bei „Fertig“
   (`setupError` → Fenster `#mSetupErr` „Ungültige Stellung“: genau ein König je Seite, keine Bauern auf Reihe 1/8, ≤ 8 Bauern/≤ 16 Figuren, Seite nicht am Zug
   nicht im Schach) → `freeBoard(fen)` im Analysebrett. Bildschirm gesperrt (`body.setupfit` in `syncScrollLock`), `fitSetup` passt das Brett an; Querformat: Leiste rechts.
+  Hochformat-Proportionen wie chess.com (Wunsch 27.12.2026, gemessen an 393×852): Leiste unten fest am Bildschirmrand (Symbolmitte 785 px, Safe Area − 5 px), Brett tief (unten bei 618 px),
+  freier Platz wird 67 % über dem Brett / 21,5 % Brett–Figuren / 11 % Figuren–Leiste verteilt; Figurenreihen 48 px hoch. Bei wenig Platz schrumpfen erst die Abstände, dann das Brett.
 - **Stellung aus Bild erkennen** (27.12.2026, `app/12c-recognize.js`, Knopf „Bild“ im Stellungsaufbau): Bild wählen (Fotomediathek/Kamera) → automatische
   Brettsuche `recDetect` (Sattelpunkte des Schachbrettmusters → Gitter per Homographie → bestes 8×8-Fenster nach Musterwert; danach Neuanpassung nur mit den
   inneren Ecken des Bretts, damit karierte Hintergründe nicht stören) → Ansicht `#recView` (Ausschnitt um das Brett, 4 Ecken verschiebbar mit Lupe; ohne Fund

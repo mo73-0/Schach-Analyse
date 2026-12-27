@@ -588,10 +588,10 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
 .achtoast.on{opacity:1;transform:translate(-50%,0)}.achtoast b{display:block;font-size:15px}.achtoast small{display:block;color:var(--muted);font-size:12px}
 
 #viewSetup{max-width:640px;margin:0 auto}
-.stwrap{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:6px}
+.stwrap{display:flex;flex-direction:column;align-items:center;margin-top:6px}
 .stboard{width:100%;touch-action:none}
 .stboard .board .sq .pc{touch-action:none}
-.stside{width:100%;display:flex;flex-direction:column;gap:10px}
+.stside{width:100%;display:flex;flex-direction:column}
 .stpal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;box-sizing:border-box}
 .stpal button{min-width:0;width:100%;box-sizing:border-box;margin:0;aspect-ratio:1;border:2px solid transparent;border-radius:8px;background:none;padding:2px;color:var(--muted);display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
 .stpal .stpc span{display:block;width:100%;height:100%;background-size:contain;background-repeat:no-repeat;background-position:center;pointer-events:none}
@@ -601,6 +601,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
 .stbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .stbar button{background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:600;padding:6px 0}
 .stbar button.stok{color:#81b64c}
+@media (max-width:600px) and (orientation:portrait){.stpal{row-gap:2px}.stpal button{aspect-ratio:auto;height:min(48px,12.2vw)}.stbar{padding:0 8px}}
 .stsheet .synbtn{justify-content:center;text-align:center}
 .stoptrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}
 .stoptrow.col{flex-direction:column;align-items:stretch}
@@ -610,8 +611,8 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
 .stoptrow .seg button.on{background:#81b64c;color:#fff}
 .stoptrow select{font-size:16px}
 .stfen{display:flex;gap:6px}.stfen input{flex:1;min-width:0;font-size:16px!important}
-body.land .stwrap{flex-direction:row;align-items:flex-start;justify-content:center}
-body.land .stside{width:auto;flex:1;max-width:420px}
+body.land .stwrap{gap:10px;flex-direction:row;align-items:flex-start;justify-content:center}
+body.land .stside{gap:10px;width:auto;flex:1;max-width:420px}
 body.land #viewSetup{max-width:none}
 #recView{position:fixed;inset:0;z-index:150;background:#000;display:none;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
 #recView.open{display:flex}
@@ -843,7 +844,7 @@ body.land #viewSetup{max-width:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="d9865bc9";window.SA_BUILT="27.12.2026 05:10";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="8d9cfaea";window.SA_BUILT="27.12.2026 05:19";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -8506,14 +8507,26 @@ function renderSetupBoard() {
   const fen = setupPlacement(setup.b) + ' w - - 0 1';
   $('stBoard').innerHTML = drillBoard(fen, setup.flip ? 'b' : 'w', { check: false });
 }
+// portrait: the bar sits near the bottom edge, board and pieces share the space above it (board low, pieces close to the bar)
 function fitSetup() {
   const w = document.querySelector('#viewSetup .stwrap'), bd = $('stBoard');
   if (!w || !bd) return;
-  const land = document.body.classList.contains('land');
+  const pal = w.querySelector('.stpal'), bar = w.querySelector('.stbar');
+  bd.style.marginTop = pal.style.marginTop = bar.style.marginTop = '';
   const top = w.getBoundingClientRect().top + (scrollLockY != null ? 0 : window.scrollY);
-  const H = window.innerHeight - top - Math.max(10, safeBottom() - 14);
-  if (land) { const side = Math.max(260, Math.min(420, window.innerWidth * .38)); bd.style.width = Math.max(160, Math.min(H, w.clientWidth - side - 16)) + 'px'; }
-  else bd.style.width = Math.max(160, Math.min(w.clientWidth, H - document.querySelector('#viewSetup .stside').offsetHeight - 10)) + 'px';
+  if (document.body.classList.contains('land')) {
+    const H = window.innerHeight - top - Math.max(10, safeBottom() - 14);
+    const side = Math.max(260, Math.min(420, window.innerWidth * .38));
+    bd.style.width = Math.max(160, Math.min(H, w.clientWidth - side - 16)) + 'px';
+    return;
+  }
+  const H = window.innerHeight - top - Math.max(8, safeBottom() - 5) - pal.offsetHeight - bar.offsetHeight;
+  const size = Math.max(160, Math.min(w.clientWidth, H - 14)), spare = Math.max(14, H - size);
+  const gBar = Math.max(4, spare * .11), gPal = Math.max(10, spare * .215);
+  bd.style.width = size + 'px';
+  bd.style.marginTop = Math.max(0, spare - gBar - gPal) + 'px';
+  pal.style.marginTop = gPal + 'px';
+  bar.style.marginTop = gBar + 'px';
 }
 window.addEventListener('resize', () => { if (view === 'setup') fitSetup(); });
 

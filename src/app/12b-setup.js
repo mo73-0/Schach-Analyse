@@ -99,14 +99,26 @@ function renderSetupBoard() {
   const fen = setupPlacement(setup.b) + ' w - - 0 1';
   $('stBoard').innerHTML = drillBoard(fen, setup.flip ? 'b' : 'w', { check: false });
 }
+// portrait: the bar sits near the bottom edge, board and pieces share the space above it (board low, pieces close to the bar)
 function fitSetup() {
   const w = document.querySelector('#viewSetup .stwrap'), bd = $('stBoard');
   if (!w || !bd) return;
-  const land = document.body.classList.contains('land');
+  const pal = w.querySelector('.stpal'), bar = w.querySelector('.stbar');
+  bd.style.marginTop = pal.style.marginTop = bar.style.marginTop = '';
   const top = w.getBoundingClientRect().top + (scrollLockY != null ? 0 : window.scrollY);
-  const H = window.innerHeight - top - Math.max(10, safeBottom() - 14);
-  if (land) { const side = Math.max(260, Math.min(420, window.innerWidth * .38)); bd.style.width = Math.max(160, Math.min(H, w.clientWidth - side - 16)) + 'px'; }
-  else bd.style.width = Math.max(160, Math.min(w.clientWidth, H - document.querySelector('#viewSetup .stside').offsetHeight - 10)) + 'px';
+  if (document.body.classList.contains('land')) {
+    const H = window.innerHeight - top - Math.max(10, safeBottom() - 14);
+    const side = Math.max(260, Math.min(420, window.innerWidth * .38));
+    bd.style.width = Math.max(160, Math.min(H, w.clientWidth - side - 16)) + 'px';
+    return;
+  }
+  const H = window.innerHeight - top - Math.max(8, safeBottom() - 5) - pal.offsetHeight - bar.offsetHeight;
+  const size = Math.max(160, Math.min(w.clientWidth, H - 14)), spare = Math.max(14, H - size);
+  const gBar = Math.max(4, spare * .11), gPal = Math.max(10, spare * .215);
+  bd.style.width = size + 'px';
+  bd.style.marginTop = Math.max(0, spare - gBar - gPal) + 'px';
+  pal.style.marginTop = gPal + 'px';
+  bar.style.marginTop = gBar + 'px';
 }
 window.addEventListener('resize', () => { if (view === 'setup') fitSetup(); });
 
