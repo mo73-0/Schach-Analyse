@@ -403,7 +403,7 @@ async function recRun() {
       return sum;
     }));
     recClose();
-    if (!setup) openSetup();
+    openSetup();
     setup.b = b; setup.flip = false; setup.turn = 'w'; setup.ep = -1; setup.castle = { K: true, Q: true, k: true, q: true };
     renderSetup();
   } catch (e) {
