@@ -180,9 +180,8 @@ function openSetupOpt() {
   m.className = 'avmenu';
   m.innerHTML = `<div class="avsheet stsheet"><button class="synbtn" data-a="start"><b>Brett zurücksetzen</b></button>
     <button class="synbtn" data-a="clear"><b>Brett aufräumen</b></button>
-    <button class="synbtn" data-a="fen"><b>FEN importieren</b></button>
+    <button class="synbtn" data-a="fen"><b>PGN oder FEN importieren</b></button>
     <button class="synbtn" data-a="img"><b>Bild importieren</b></button>
-    <button class="synbtn" data-a="pgn"><b>PGN importieren</b></button>
     <button class="synbtn avcancel" data-a="x"><b>Abbrechen</b></button></div>`;
   document.body.appendChild(m);
   m.addEventListener('click', e => {
@@ -194,20 +193,24 @@ function openSetupOpt() {
     else if (a === 'clear') { setup.b = new Array(64).fill(null); setup.castle = { K: true, Q: true, k: true, q: true }; setup.ep = -1; renderSetupBoard(); }
     else if (a === 'fen') openSetupFen();
     else if (a === 'img') openRecognize();
-    else if (a === 'pgn') openPgnModal();
   });
 }
 function openSetupFen() {
-  $('stOptBox').innerHTML = `<div class="stfen"><input id="stFen" value="${esc(setupFen())}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-    <div class="hint" id="stFenMsg" style="display:none;margin-top:8px">Ungültige FEN</div>
+  // a FEN goes onto the setup board, a PGN is analysed like „PGN einfügen“
+  $('stOptBox').innerHTML = `<textarea id="stFen" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="PGN oder FEN hier einfügen …"></textarea>
+    <div class="hint" id="stFenMsg" style="display:none;margin-top:8px">Das ist weder eine gültige PGN noch eine FEN.</div>
     <button class="primary" id="stFenLoad" style="width:100%;margin-top:12px">Laden</button>`;
   $('stFenLoad').onclick = () => {
     const v = $('stFen').value.trim();
-    if (!/^([rnbqkpRNBQKP1-8]+\/){7}[rnbqkpRNBQKP1-8]+(\s|$)/.test(v)) { $('stFenMsg').style.display = ''; return; }
+    if (!v) return;
+    if (!/^([rnbqkpRNBQKP1-8]+\/){7}[rnbqkpRNBQKP1-8]+(\s|$)/.test(v)) {
+      if (!/\d+\s*\.|\[\w+\s+"/.test(v)) { $('stFenMsg').style.display = ''; return; }
+      closeModals(); openPgnModal(); $('pgnIn').value = v; $('bAnalyze').click(); return;
+    }
     const f = setup.flip; closeModals(); openSetup(v); setup.flip = f; renderSetup();
   };
   openModal('mSetupOpt');
-  setTimeout(() => { const i = $('stFen'); if (i) i.select(); }, 50);
+  setTimeout(() => { const i = $('stFen'); if (i) i.focus(); }, 50);
 }
 function setupDone() {
   const err = setupError();

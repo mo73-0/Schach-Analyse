@@ -825,7 +825,7 @@ body.land #viewSetup{max-width:none}
   <button class="anaopt" id="amPgn"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg></span><b>PGN oder FEN einfügen</b></button>
 </div></div>
 <div class="modal" id="mSetupOpt"><div class="sheet">
-  <h2>FEN importieren <button class="iconbtn" data-close>✕</button></h2>
+  <h2>PGN oder FEN importieren <button class="iconbtn" data-close>✕</button></h2>
   <div id="stOptBox"></div>
 </div></div>
 <div class="modal" id="mSetupErr"><div class="sheet">
@@ -843,7 +843,7 @@ body.land #viewSetup{max-width:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="c09ee6b3";window.SA_BUILT="27.12.2026 04:58";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="d9865bc9";window.SA_BUILT="27.12.2026 05:03";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -8587,9 +8587,8 @@ function openSetupOpt() {
   m.className = 'avmenu';
   m.innerHTML = `<div class="avsheet stsheet"><button class="synbtn" data-a="start"><b>Brett zurücksetzen</b></button>
     <button class="synbtn" data-a="clear"><b>Brett aufräumen</b></button>
-    <button class="synbtn" data-a="fen"><b>FEN importieren</b></button>
+    <button class="synbtn" data-a="fen"><b>PGN oder FEN importieren</b></button>
     <button class="synbtn" data-a="img"><b>Bild importieren</b></button>
-    <button class="synbtn" data-a="pgn"><b>PGN importieren</b></button>
     <button class="synbtn avcancel" data-a="x"><b>Abbrechen</b></button></div>`;
   document.body.appendChild(m);
   m.addEventListener('click', e => {
@@ -8601,20 +8600,24 @@ function openSetupOpt() {
     else if (a === 'clear') { setup.b = new Array(64).fill(null); setup.castle = { K: true, Q: true, k: true, q: true }; setup.ep = -1; renderSetupBoard(); }
     else if (a === 'fen') openSetupFen();
     else if (a === 'img') openRecognize();
-    else if (a === 'pgn') openPgnModal();
   });
 }
 function openSetupFen() {
-  $('stOptBox').innerHTML = `<div class="stfen"><input id="stFen" value="${esc(setupFen())}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-    <div class="hint" id="stFenMsg" style="display:none;margin-top:8px">Ungültige FEN</div>
+  // a FEN goes onto the setup board, a PGN is analysed like „PGN einfügen“
+  $('stOptBox').innerHTML = `<textarea id="stFen" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="PGN oder FEN hier einfügen …"></textarea>
+    <div class="hint" id="stFenMsg" style="display:none;margin-top:8px">Das ist weder eine gültige PGN noch eine FEN.</div>
     <button class="primary" id="stFenLoad" style="width:100%;margin-top:12px">Laden</button>`;
   $('stFenLoad').onclick = () => {
     const v = $('stFen').value.trim();
-    if (!/^([rnbqkpRNBQKP1-8]+\/){7}[rnbqkpRNBQKP1-8]+(\s|$)/.test(v)) { $('stFenMsg').style.display = ''; return; }
+    if (!v) return;
+    if (!/^([rnbqkpRNBQKP1-8]+\/){7}[rnbqkpRNBQKP1-8]+(\s|$)/.test(v)) {
+      if (!/\d+\s*\.|\[\w+\s+"/.test(v)) { $('stFenMsg').style.display = ''; return; }
+      closeModals(); openPgnModal(); $('pgnIn').value = v; $('bAnalyze').click(); return;
+    }
     const f = setup.flip; closeModals(); openSetup(v); setup.flip = f; renderSetup();
   };
   openModal('mSetupOpt');
-  setTimeout(() => { const i = $('stFen'); if (i) i.select(); }, 50);
+  setTimeout(() => { const i = $('stFen'); if (i) i.focus(); }, 50);
 }
 function setupDone() {
   const err = setupError();
