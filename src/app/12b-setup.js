@@ -2,13 +2,14 @@
 // Pieces are dragged from the palette onto the board (or tapped: palette piece = brush), board pieces can be dragged
 // around or off the board. Validity is only checked on "Fertig". Then the position opens in the analysis board.
 const SETUP_PAL = ['P', 'N', 'B', 'R', 'Q', 'K'];
+const SETUP_HAND = '<path d="M-3 4C4 -1 14 -2 21 2C25 4 27.5 6.5 27.5 9.5C27.5 12 26 14.5 24.2 16.2C23 17 21.8 16.2 22.4 15C23.4 13 23.6 11.5 22.5 10.5C20 9.5 17 10.5 16 12.5C15.2 14 15.4 15.5 16.6 16.6C17.4 17.4 16.6 18.6 15.4 18.2C12.5 17 11.2 13.5 10.5 11C9 12 4 12 -3 11Z" fill="FILL" stroke="STROKE" stroke-width="1.3" stroke-linejoin="round"/><path d="M21 2.5C24 5 25 8 24.5 10.5M17.5 2.5C21 5 22 8 21.5 9.8" fill="none" stroke="STROKE" stroke-width="1.1" stroke-linecap="round"/>';
 const SETUP_ICON = {
   opt: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg>',
   img: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>',
   flip: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M7 4L4 7M7 4l3 3M17 20V7M17 20l-3-3M17 20l3-3"/></svg>',
   ok: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>',
 };
-let setup = null; // { b: Array(64), turn, castle: {K,Q,k,q}, ep, flip, tool }
+let setup = null; // { b: Array(64), turn, castle: {K,Q,k,q}, ep, flip }
 const SETUP_START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 
 function setupPlacement(b) {
@@ -68,7 +69,7 @@ function openSetup(fen) {
     const c = parts[2] || '-'; castle = { K: c.includes('K'), Q: c.includes('Q'), k: c.includes('k'), q: c.includes('q') };
     if (parts[3] && parts[3] !== '-') try { ep = C.sqIdx(parts[3]); } catch (e) {}
   } else b = setupBoardFrom(SETUP_START);
-  setup = { b, turn, castle, ep, flip: false, tool: null };
+  setup = { b, turn, castle, ep, flip: false };
   showView('setup');
   scrollToLocked(0); // the page may still be locked at the scroll position of the menu window
   renderSetup();
@@ -77,14 +78,16 @@ function openSetup(fen) {
 function renderSetup() {
   const el = $('viewSetup');
   if (!setup) { el.innerHTML = ''; return; }
-  // side to move: own drawing – pawn of that colour with a "moves" arrow, chevron marks the active side
-  const turnBtn = (c) => `<button class="stturn${setup.turn === c ? ' on' : ''}" data-turn="${c}" aria-label="${c === 'w' ? 'Weiß' : 'Schwarz'} am Zug">`
-    + `<svg class="stchev" viewBox="0 0 10 16"><path d="M2.5 2.5l5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-    + `<span class="stpawn" style="background-image:url('${pieceUrl(c === 'w' ? 'P' : 'p')}')"></span>`
-    + `<svg class="starr" viewBox="0 0 24 24"><path d="M5 17C6 9 12 5.5 18 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M15 2.8l5.2 3.9-4.6 4.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  // side to move: own drawing – a hand picking up a pawn of that colour (pawn from the chosen piece set)
+  const turnBtn = (c) => {
+    const f = c === 'w' ? '#f4f4f4' : '#1c1c1c', k = c === 'w' ? '#1c1c1c' : '#f4f4f4';
+    return `<button class="stturn${setup.turn === c ? ' on' : ''}" data-turn="${c}" aria-label="${c === 'w' ? 'Weiß' : 'Schwarz'} am Zug"><svg viewBox="0 0 40 40">`
+      + `<image href="${pieceUrl(c === 'w' ? 'P' : 'p')}" x="1" y="4" width="38" height="38"/>`
+      + `<g transform="translate(0 2)">${SETUP_HAND.replace(/FILL/g, f).replace(/STROKE/g, k)}</g></svg></button>`;
+  };
   const pal = (col) => SETUP_PAL.map(t => {
     const ch = col === 'w' ? t : t.toLowerCase();
-    return `<button class="stpc${setup.tool === ch ? ' on' : ''}" data-pc="${ch}" aria-label="${ch}"><span style="background-image:url('${pieceUrl(ch)}')"></span></button>`;
+    return `<button class="stpc" data-pc="${ch}" aria-label="${ch}"><span style="background-image:url('${pieceUrl(ch)}')"></span></button>`;
   }).join('');
   el.innerHTML = `<div class="stwrap"><div class="stboard" id="stBoard"></div>
     <div class="stside"><div class="stpal">${pal('w')}${turnBtn('w')}
@@ -159,8 +162,7 @@ function setupDragEnd(e) {
   const lift = d.touch ? d.size * .55 : 0;
   const s = e.type === 'pointercancel' ? -2 : setupSqAt(e.clientX, e.clientY - lift);
   if (!d.moved) { // a tap
-    if (d.from < 0) { setup.tool = setup.tool === d.pc ? null : d.pc; renderSetup(); }
-    else setupTap(d.from);
+    if (d.from >= 0) renderSetupBoard(); // a tap on a board piece does nothing
     return;
   }
   if (s === -2) { renderSetupBoard(); return; }
@@ -169,11 +171,6 @@ function setupDragEnd(e) {
   renderSetupBoard();
 }
 function setupPalDown(e, pc) { e.preventDefault(); setupDragStart(e, pc, -1); }
-function setupTap(s) {
-  const t = setup.tool;
-  if (t) setup.b[s] = setup.b[s] === t ? null : t;
-  renderSetupBoard();
-}
 function setupBoardDown(e) {
   const s = setupSqAt(e.clientX, e.clientY);
   if (s < 0) return;
@@ -183,9 +180,7 @@ function setupBoardDown(e) {
     setupDragStart(e, pc, s);
     const sq = $('stBoard').querySelector(`.sq[data-s="${s}"] .pc`);
     if (sq) sq.style.opacity = '.35';
-    return;
   }
-  setupTap(s);
 }
 
 function openSetupOpt() {
