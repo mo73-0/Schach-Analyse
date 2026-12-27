@@ -583,6 +583,44 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
 #achAll .trgrp:first-child{margin-top:4px}
 .achtoast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,-30px);opacity:0;transition:.35s;z-index:200;display:flex;gap:10px;align-items:center;background:#262421;border:1px solid #4a4743;border-radius:14px;padding:10px 16px;box-shadow:0 8px 30px rgba(0,0,0,.5);pointer-events:none;max-width:90vw}
 .achtoast.on{opacity:1;transform:translate(-50%,0)}.achtoast b{display:block;font-size:15px}.achtoast small{display:block;color:var(--muted);font-size:12px}
+
+#viewSetup{max-width:640px;margin:0 auto}
+.stwrap{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:6px}
+.stboard{width:100%;touch-action:none}
+.stboard .board .sq .pc{touch-action:none}
+.stside{width:100%;display:flex;flex-direction:column;gap:10px}
+.stpal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.stpal button{aspect-ratio:1;border:2px solid transparent;border-radius:8px;background:none;padding:2px;color:var(--muted);display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
+.stpal .stpc span{display:block;width:100%;height:100%;background-size:contain;background-repeat:no-repeat;background-position:center;pointer-events:none}
+.stpal button.on{border-color:#81b64c;background:rgba(129,182,76,.12);color:#fff}
+.stbar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stbar button{background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:600;padding:6px 0}
+.stbar button.stok{color:#81b64c}
+.stoptrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.stoptrow.col{flex-direction:column;align-items:stretch}
+.stoptrow .chip{margin-left:6px}.stoptrow .chip:disabled{opacity:.35}
+.stoptrow .seg{display:flex;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.15)}
+.stoptrow .seg button{background:none;border:0;color:var(--muted);padding:7px 14px;font-weight:600}
+.stoptrow .seg button.on{background:#81b64c;color:#fff}
+.stoptrow select{font-size:16px}
+.stfen{display:flex;gap:6px}.stfen input{flex:1;min-width:0;font-size:13px!important}
+body.land .stwrap{flex-direction:row;align-items:flex-start;justify-content:center}
+body.land .stside{width:auto;flex:1;max-width:420px}
+body.land #viewSetup{max-width:none}
+#recView{position:fixed;inset:0;z-index:150;background:#000;display:none;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
+#recView.open{display:flex}
+#recView .crophead{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
+#recView .crophead button{background:none;border:0;color:#fff;font:inherit;font-size:17px;padding:8px 4px;cursor:pointer}
+#recView #recGo{color:var(--accent);font-weight:600}#recView #recGo:disabled{opacity:.5}
+.recmsg{color:#ddd;text-align:center;font-size:14px;padding:0 16px}.recmsg:not(:empty){padding-bottom:8px}
+.recstage{flex:1;position:relative;overflow:hidden;margin:0 10px calc(env(safe-area-inset-bottom) + 10px);touch-action:none}
+#recCv{position:absolute}#recSvg{position:absolute;left:0;top:0}
+.recpoly{fill:rgba(129,182,76,.1);stroke:#81b64c;stroke-width:2}
+.recgrid line{stroke:rgba(129,182,76,.6);stroke-width:1}
+.rechandle{fill:rgba(129,182,76,.35);stroke:#fff;stroke-width:2}
+#recLoupe{position:absolute;display:none;width:120px;height:120px;pointer-events:none;border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,.6)}
+.stoptrow select{background:var(--panel2);color:#fff;border:0;border-radius:6px;height:34px;padding:0 10px}
+.stfen input{background:var(--panel2);color:#fff;border:0;border-radius:6px;padding:0 10px;height:38px}
 </style>
 </head>
 <body>
@@ -617,13 +655,14 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
     <button class="clkcard" id="achCard"></button>
     <button class="clkcard" id="frCard" style="display:none"></button>
     <button class="clkcard" id="bHomeClock"><span class="clkico"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="14" r="8"/><path d="M12 14V10M10 2h4M12 2v4M19 7l1.5-1.5"/></svg></span><span><b>Schachuhr</b><small>Für Partien am Brett – klassisch oder mit Spracheingabe</small></span><span class="clkarr">›</span></button>
-    <div class="row homeact"><button class="iconbtn" id="bHomePgn">PGN einfügen</button><button class="iconbtn" id="bHomeSaved">Gespeicherte Analysen</button><button class="iconbtn" id="bHomeFree">Analysebrett</button></div>
+    <div class="row homeact"><button class="iconbtn" id="bHomePgn">PGN einfügen</button><button class="iconbtn" id="bHomeSaved">Gespeicherte Analysen</button><button class="iconbtn" id="bHomeFree">Analysebrett</button><button class="iconbtn" id="bHomeSetup">Stellung aufbauen</button></div>
    </div>
   </div>
   <div id="viewReview" style="display:none"></div>
   <div id="viewInsights" class="insv" style="display:none"></div>
   <div id="viewCrit" class="insv" style="display:none"></div>
   <div id="viewDrill" class="insv" style="display:none"></div>
+  <div id="viewSetup" style="display:none"></div>
   <div class="layout" id="viewBoard" style="display:none">
     <div class="main">
       <div class="player" id="pTop"></div>
@@ -772,6 +811,15 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
 
 <div class="modal" id="mFriends"><div class="sheet"><h2><span id="frTitle" class="frtitle">Freunde</span><button class="iconbtn" data-close>✕</button></h2><div id="frBox"></div></div></div>
 <div class="modal" id="mAch"><div class="sheet"><h2>Erfolge <button class="iconbtn" data-close>✕</button></h2><div class="hint" style="margin-top:0">Trophäen für sauberes Spielen, Training und Fortschritt.</div><div id="achAll"></div></div></div>
+<div class="modal" id="mSetupOpt"><div class="sheet">
+  <h2>Optionen <button class="iconbtn" data-close>✕</button></h2>
+  <div id="stOptBox"></div>
+</div></div>
+<div class="modal" id="mSetupErr"><div class="sheet">
+  <h2>Ungültige Stellung <button class="iconbtn" data-close>✕</button></h2>
+  <div id="stErrMsg" style="margin-bottom:14px"></div>
+  <button class="primary" data-close style="width:100%">OK</button>
+</div></div>
 <div class="modal" id="mDrills"><div class="sheet">
   <h2>Alle Übungen <button class="iconbtn" data-close>✕</button></h2>
   <div class="hint" style="margin-top:0">Kurze Übungen aus deinen eigenen Partien – jede trainiert eine andere Fähigkeit.</div>

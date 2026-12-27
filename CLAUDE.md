@@ -316,6 +316,23 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Sicherungsdateien behalten intern `app: 'schach-analyse'` (Kompatibilität mit alten Sicherungen).
 - App-Icon (`icon-512.png`, `icon-192.png`, `apple-touch-icon.png` 180 px): weißer cburnett-König (Kreuz weiß) auf schwarzem Hintergrund,
   unten rechts eigene türkise „!!“-Plakette (Brillant), die den König überlappt. Erzeugt aus einer SVG mit `rsvg-convert`; die SVG liegt nicht im Repo.
+- **Stellung aufbauen** (27.12.2026, Wunsch des Nutzers nach chess.com-Vorbild, `app/12b-setup.js`, Ansicht `#viewSetup`, Startbildschirm-Knopf `#bHomeSetup`):
+  Brett (`drillBoard`) + Figurenleiste 2×7 (weiße/schwarze Figuren, „Verschieben“ ✥, „Löschen“ Papierkorb – eigene SVG-Icons) + Leiste Optionen · Bild · Drehen · Fertig.
+  Figuren aus der Leiste aufs Brett ziehen; Tipp auf eine Leistenfigur = Pinsel (Tipp aufs Feld setzt/entfernt sie); Brettfiguren ziehen = verschieben, außerhalb
+  ablegen = löschen (`setupDragStart`, `.dragpc`/`.dragsq`). Optionen (`#mSetupOpt`): Am Zug, Rochade je Seite O-O/O-O-O (nur wählbar, wenn König/Turm auf
+  Grundfeldern, `setupCastleOk`), En passant (nur mögliche Felder, `setupEpCands`), FEN laden/kopieren, Grundstellung, Brett leeren. Prüfung erst bei „Fertig“
+  (`setupError` → Fenster `#mSetupErr` „Ungültige Stellung“: genau ein König je Seite, keine Bauern auf Reihe 1/8, ≤ 8 Bauern/≤ 16 Figuren, Seite nicht am Zug
+  nicht im Schach) → `freeBoard(fen)` im Analysebrett. Bildschirm gesperrt (`body.setupfit` in `syncScrollLock`), `fitSetup` passt das Brett an; Querformat: Leiste rechts.
+- **Stellung aus Bild erkennen** (27.12.2026, `app/12c-recognize.js`, Knopf „Bild“ im Stellungsaufbau): Bild wählen (Fotomediathek/Kamera) → automatische
+  Brettsuche `recDetect` (Sattelpunkte des Schachbrettmusters → Gitter per Homographie → bestes 8×8-Fenster nach Musterwert; danach Neuanpassung nur mit den
+  inneren Ecken des Bretts, damit karierte Hintergründe nicht stören) → Ansicht `#recView` (Ausschnitt um das Brett, 4 Ecken verschiebbar mit Lupe; ohne Fund
+  Hinweis) → „Erkennen“: je Feld 32×32-Graustufenausschnitt (Feld + 12 % Rand, oben 18 % mehr; Bild so skaliert, dass das Brett ~640 px breit ist, 96er Abtastung
+  → 3×3-Mittel) → zwei eigene kleine CNNs als Ensemble (`recClassify`, je 3×Conv 3×3 24/48/64 + Pool, FC 128, 13 Klassen; Log-Wahrscheinlichkeiten addiert) mit Gewichten
+  `recog.bin` (beide Netze hintereinander, int8, 344 KB, lädt erst bei Bedarf, in `CORE` von `sw.js`; Netz 1 = 2D-Sets + Schriften, Netz 2 zusätzlich 3D-Staunton) → Korrekturen (keine Bauern auf Reihe 1/8, je ein König, Brett von Schwarz gesehen → drehen) → Stellungsaufbau zum Prüfen.
+  Training außerhalb des Repos (`/tmp/rec`: `gen.py` synthetische Bilder mit starker Verzerrung – Farben, Ränder/Brettränder, Markierungen, Pfeile, Perspektive,
+  Unschärfe, Moiré, JPEG; `train.py` JAX; `export.py`) **nur mit frei lizenzierten Figuren/Schriften** (siehe THIRD_PARTY.md); nicht freie Sets (merida, papercut …)
+  nur lokal als Testbilder. Stand 27.12.2026: unbekannte 2D-Stile (merida/papercut, Screenshot und schräges Foto) 61–64 von 64 Feldern richtig, TV-Foto des Nutzers
+  ≈ 57–60 von 64 (Läufer/Bauer verwechselt) – ein erstes Netz mit nicht freien Sets war dort besser (61–62), wurde aber wegen der Lizenzen verworfen. Test: `ZZT.rec()`/`ZZT.setup()` (Testhaken), TV-Foto des Nutzers (`/mnt/user-data/uploads/c0d522d1-image.jpg`).
 - Eigene Varianten-Züge bekommen ebenfalls eine Bewertung (`classifyVariation`): Stellung vor/nach dem Zug wird mit dem
   Zeitbudget der Partieanalyse (MultiPV 2) auf einer Helfer-Engine bewertet (Cache `varEv`), dann `A.classify` wie bei
   Partiezügen. Anzeige: Symbol auf dem Brett, Feedback-Karte („Eigener Zug (Variante)“ / „Bester Zug war …“), Symbole in der Variantenleiste.

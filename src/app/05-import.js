@@ -169,3 +169,4 @@ $('bRefresh').onclick = () => loadAccountGames(false);
 $('bHomePgn').onclick = openPgnModal;
 $('bHomeSaved').onclick = () => { renderGameList(); openModal('mSaved'); };
 $('bHomeFree').onclick = () => freeBoard();
+$('bHomeSetup').onclick = () => openSetup();
