@@ -589,11 +589,11 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
 .stboard{width:100%;touch-action:none}
 .stboard .board .sq .pc{touch-action:none}
 .stside{width:100%;display:flex;flex-direction:column;gap:10px}
-.stpal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.stpal button{aspect-ratio:1;border:2px solid transparent;border-radius:8px;background:none;padding:2px;color:var(--muted);display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
+.stpal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;box-sizing:border-box}
+.stpal button{min-width:0;width:100%;box-sizing:border-box;margin:0;aspect-ratio:1;border:2px solid transparent;border-radius:8px;background:none;padding:2px;color:var(--muted);display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
 .stpal .stpc span{display:block;width:100%;height:100%;background-size:contain;background-repeat:no-repeat;background-position:center;pointer-events:none}
 .stpal button.on{border-color:#81b64c;background:rgba(129,182,76,.12);color:#fff}
-.stbar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .stbar button{background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:600;padding:6px 0}
 .stbar button.stok{color:#81b64c}
 .stoptrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}
