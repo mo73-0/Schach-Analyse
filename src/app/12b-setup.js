@@ -72,7 +72,9 @@ function openSetup(fen) {
   } else b = setupBoardFrom(SETUP_START);
   setup = { b, turn, castle, ep, flip: false, tool: 'move' };
   showView('setup');
+  scrollToLocked(0); // the page may still be locked at the scroll position of the menu window
   renderSetup();
+  requestAnimationFrame(() => { scrollToLocked(0); fitSetup(); });
 }
 function renderSetup() {
   const el = $('viewSetup');

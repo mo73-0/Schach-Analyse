@@ -841,7 +841,7 @@ body.land #viewSetup{max-width:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="af294642";window.SA_BUILT="27.12.2026 03:50";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="52171ef2";window.SA_BUILT="27.12.2026 03:58";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -3980,10 +3980,12 @@ $('bRefresh').onclick = () => loadAccountGames(false);
 $('bHomePgn').onclick = openPgnModal;
 $('bHomeSaved').onclick = () => { renderGameList(); openModal('mSaved'); };
 $('bHomeFree').onclick = () => openModal('mAnaMenu');
-$('amNew').onclick = () => { closeModals(); freeBoard(); };
-$('amSetup').onclick = () => { closeModals(); openSetup(); };
-$('amImg').onclick = () => { closeModals(); openRecognize(); };
-$('amPgn').onclick = () => { closeModals(); openPgnModal(); };
+// close the menu and release its scroll lock right away, so the next screen does not open shifted
+const amGo = f => () => { closeModals(); syncScrollLock(); f(); };
+$('amNew').onclick = amGo(() => freeBoard());
+$('amSetup').onclick = amGo(() => openSetup());
+$('amImg').onclick = amGo(() => openRecognize());
+$('amPgn').onclick = amGo(() => openPgnModal());
 
 // Chess clock (classic) and the switched-off voice mode (Dict, needs src/voice.js; VOICE_CLOCK in build.py).
 // Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
@@ -8476,7 +8478,9 @@ function openSetup(fen) {
   } else b = setupBoardFrom(SETUP_START);
   setup = { b, turn, castle, ep, flip: false, tool: 'move' };
   showView('setup');
+  scrollToLocked(0); // the page may still be locked at the scroll position of the menu window
   renderSetup();
+  requestAnimationFrame(() => { scrollToLocked(0); fitSetup(); });
 }
 function renderSetup() {
   const el = $('viewSetup');

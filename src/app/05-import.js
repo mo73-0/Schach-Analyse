@@ -169,7 +169,9 @@ $('bRefresh').onclick = () => loadAccountGames(false);
 $('bHomePgn').onclick = openPgnModal;
 $('bHomeSaved').onclick = () => { renderGameList(); openModal('mSaved'); };
 $('bHomeFree').onclick = () => openModal('mAnaMenu');
-$('amNew').onclick = () => { closeModals(); freeBoard(); };
-$('amSetup').onclick = () => { closeModals(); openSetup(); };
-$('amImg').onclick = () => { closeModals(); openRecognize(); };
-$('amPgn').onclick = () => { closeModals(); openPgnModal(); };
+// close the menu and release its scroll lock right away, so the next screen does not open shifted
+const amGo = f => () => { closeModals(); syncScrollLock(); f(); };
+$('amNew').onclick = amGo(() => freeBoard());
+$('amSetup').onclick = amGo(() => openSetup());
+$('amImg').onclick = amGo(() => openRecognize());
+$('amPgn').onclick = amGo(() => openPgnModal());
