@@ -841,7 +841,7 @@ body.land #viewSetup{max-width:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="5ca8d49c";window.SA_BUILT="27.12.2026 03:42";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="af294642";window.SA_BUILT="27.12.2026 03:50";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -8908,21 +8908,43 @@ function recBoard(logits) {
 function openRecognize() {
   const inp = document.createElement('input');
   inp.type = 'file'; inp.accept = 'image/*';
+  inp.style.cssText = 'position:fixed;left:-1000px;top:0;opacity:0';
+  document.body.appendChild(inp); // iOS: the input must be in the page, otherwise "change" can get lost
   inp.onchange = () => {
-    const f = inp.files && inp.files[0]; if (!f) return;
-    const url = URL.createObjectURL(f), img = new Image();
-    img.onload = () => {
-      // keep a reasonably sized copy (photos can be 12 MP)
-      const sc = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
-      const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * sc); cv.height = Math.round(img.naturalHeight * sc);
-      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-      URL.revokeObjectURL(url);
-      recStart(cv);
-    };
-    img.onerror = () => URL.revokeObjectURL(url);
-    img.src = url;
+    const f = inp.files && inp.files[0];
+    inp.remove();
+    if (f) recLoadFile(f);
   };
   inp.click();
+}
+function recShell(msg) {
+  let v = $('recView');
+  if (!v) { v = document.createElement('div'); v.id = 'recView'; document.body.appendChild(v); }
+  v.innerHTML = `<div class="crophead"><button id="recCancel">Abbrechen</button><button id="recGo" disabled>Erkennen</button></div>
+    <div class="recmsg" id="recMsg">${msg}</div>
+    <div class="recstage" id="recStage"><canvas id="recCv"></canvas><svg id="recSvg"></svg><canvas id="recLoupe" width="120" height="120"></canvas></div>`;
+  v.classList.add('open');
+  $('recCancel').onclick = recClose;
+}
+const recFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
+async function recLoadFile(f) {
+  rec = null;
+  recShell('Bild wird geladen …'); // show something right away (the picker has just closed)
+  await recFrame();
+  try {
+    const url = URL.createObjectURL(f);
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Bild nicht lesbar')); i.src = url; });
+    // keep a moderately sized copy (photos can be 12 MP; iOS has tight canvas memory limits)
+    const sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(img.naturalWidth * sc)); cv.height = Math.max(1, Math.round(img.naturalHeight * sc));
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(url);
+    $('recMsg').textContent = 'Brett wird gesucht …';
+    await recFrame();
+    recStart(cv);
+  } catch (e) {
+    const m = $('recMsg'); if (m) m.textContent = 'Das Bild konnte nicht geladen werden. (' + (e && e.message || e) + ')';
+  }
 }
 function recStart(cv) {
   let corners = null;
@@ -8932,21 +8954,18 @@ function recStart(cv) {
   if (!corners) { const s = Math.min(W, H) * .7, x = (W - s) / 2, y = (H - s) / 2; corners = [[x, y], [x + s, y], [x + s, y + s], [x, y + s]]; }
   rec = { img: cv, W, H, corners, found };
   recLoadNet().catch(() => {});
-  let v = $('recView');
-  if (!v) { v = document.createElement('div'); v.id = 'recView'; document.body.appendChild(v); }
-  v.innerHTML = `<div class="crophead"><button id="recCancel">Abbrechen</button><button id="recGo">Erkennen</button></div>
-    <div class="recmsg" id="recMsg">${found ? '' : 'Kein Brett gefunden – ziehe die Ecken auf die Brettecken.'}</div>
-    <div class="recstage" id="recStage"><canvas id="recCv"></canvas><svg id="recSvg"></svg><canvas id="recLoupe" width="120" height="120"></canvas></div>`;
-  v.classList.add('open');
-  $('recCancel').onclick = recClose;
+  if (!$('recStage')) recShell('');
+  $('recMsg').textContent = found ? '' : 'Kein Brett gefunden – ziehe die Ecken auf die Brettecken.';
+  $('recGo').disabled = false;
   $('recGo').onclick = recRun;
-  requestAnimationFrame(recLayout);
+  requestAnimationFrame(() => { try { recLayout(); } catch (e) { $('recMsg').textContent = 'Anzeige fehlgeschlagen. (' + (e && e.message || e) + ')'; } });
 }
 function recClose() { const v = $('recView'); if (v) { v.classList.remove('open'); v.innerHTML = ''; } rec = null; }
 function recLayout() {
   if (!rec) return;
   const st = $('recStage'), cv = $('recCv');
   const bw = st.clientWidth, bh = st.clientHeight;
+  if (bw < 50 || bh < 50) { if ((rec.tries = (rec.tries || 0) + 1) < 40) requestAnimationFrame(recLayout); return; } // layout not ready yet
   // show the board region (with some margin) as large as possible
   let rx = 0, ry = 0, rw = rec.W, rh = rec.H;
   if (rec.found) {
@@ -8959,7 +8978,7 @@ function recLayout() {
   ({ rx, ry, rw, rh } = rec.region);
   const sc = Math.min(bw / rw, bh / rh);
   rec.view = { sc, ox: (bw - rw * sc) / 2 - rx * sc, oy: (bh - rh * sc) / 2 - ry * sc };
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(rw * sc * dpr); cv.height = Math.round(rh * sc * dpr);
   Object.assign(cv.style, { width: rw * sc + 'px', height: rh * sc + 'px', left: rec.view.ox + rx * sc + 'px', top: rec.view.oy + ry * sc + 'px' });
   cv.getContext('2d').drawImage(rec.img, rx, ry, rw, rh, 0, 0, cv.width, cv.height);
