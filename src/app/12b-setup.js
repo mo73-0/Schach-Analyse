@@ -3,8 +3,6 @@
 // around or off the board. Validity is only checked on "Fertig". Then the position opens in the analysis board.
 const SETUP_PAL = ['P', 'N', 'B', 'R', 'Q', 'K'];
 const SETUP_ICON = {
-  move: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
-  del: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
   opt: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg>',
   img: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>',
   flip: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M7 4L4 7M7 4l3 3M17 20V7M17 20l-3-3M17 20l3-3"/></svg>',
@@ -70,7 +68,7 @@ function openSetup(fen) {
     const c = parts[2] || '-'; castle = { K: c.includes('K'), Q: c.includes('Q'), k: c.includes('k'), q: c.includes('q') };
     if (parts[3] && parts[3] !== '-') try { ep = C.sqIdx(parts[3]); } catch (e) {}
   } else b = setupBoardFrom(SETUP_START);
-  setup = { b, turn, castle, ep, flip: false, tool: 'move' };
+  setup = { b, turn, castle, ep, flip: false, tool: null };
   showView('setup');
   scrollToLocked(0); // the page may still be locked at the scroll position of the menu window
   renderSetup();
@@ -84,13 +82,13 @@ function renderSetup() {
     return `<button class="stpc${setup.tool === ch ? ' on' : ''}" data-pc="${ch}" aria-label="${ch}"><span style="background-image:url('${pieceUrl(ch)}')"></span></button>`;
   }).join('');
   el.innerHTML = `<div class="stwrap"><div class="stboard" id="stBoard"></div>
-    <div class="stside"><div class="stpal">${pal('w')}<button class="sttool${setup.tool === 'move' ? ' on' : ''}" data-tool="move" aria-label="Verschieben">${SETUP_ICON.move}</button>
-      ${pal('b')}<button class="sttool${setup.tool === 'del' ? ' on' : ''}" data-tool="del" aria-label="Löschen">${SETUP_ICON.del}</button></div>
+    <div class="stside"><div class="stpal">${pal('w')}<button class="stturn${setup.turn === 'w' ? ' on' : ''}" data-turn="w" aria-label="Weiß am Zug"><i class="w"></i></button>
+      ${pal('b')}<button class="stturn${setup.turn === 'b' ? ' on' : ''}" data-turn="b" aria-label="Schwarz am Zug"><i class="b"></i></button></div>
     <div class="stbar"><button id="stOpt">${SETUP_ICON.opt}<span>Optionen</span></button><button id="stImg">${SETUP_ICON.img}<span>Bild</span></button>
       <button id="stFlip">${SETUP_ICON.flip}<span>Drehen</span></button><button id="stOk" class="stok">${SETUP_ICON.ok}<span>Fertig</span></button></div></div></div>`;
   renderSetupBoard();
   el.querySelectorAll('.stpc').forEach(x => x.addEventListener('pointerdown', e => setupPalDown(e, x.dataset.pc)));
-  el.querySelectorAll('.sttool').forEach(x => x.onclick = () => { setup.tool = x.dataset.tool; renderSetup(); });
+  el.querySelectorAll('.stturn').forEach(x => x.onclick = () => { if (setup.turn !== x.dataset.turn) { setup.turn = x.dataset.turn; setup.ep = -1; } renderSetup(); });
   $('stOpt').onclick = openSetupOpt;
   $('stImg').onclick = () => { if (typeof openRecognize === 'function') openRecognize(); };
   $('stFlip').onclick = () => { setup.flip = !setup.flip; renderSetupBoard(); };
@@ -156,7 +154,7 @@ function setupDragEnd(e) {
   const lift = d.touch ? d.size * .55 : 0;
   const s = e.type === 'pointercancel' ? -2 : setupSqAt(e.clientX, e.clientY - lift);
   if (!d.moved) { // a tap
-    if (d.from < 0) { setup.tool = setup.tool === d.pc ? 'move' : d.pc; renderSetup(); }
+    if (d.from < 0) { setup.tool = setup.tool === d.pc ? null : d.pc; renderSetup(); }
     else setupTap(d.from);
     return;
   }
@@ -168,15 +166,14 @@ function setupDragEnd(e) {
 function setupPalDown(e, pc) { e.preventDefault(); setupDragStart(e, pc, -1); }
 function setupTap(s) {
   const t = setup.tool;
-  if (t === 'del') setup.b[s] = null;
-  else if (t !== 'move') setup.b[s] = setup.b[s] === t ? null : t;
+  if (t) setup.b[s] = setup.b[s] === t ? null : t;
   renderSetupBoard();
 }
 function setupBoardDown(e) {
   const s = setupSqAt(e.clientX, e.clientY);
   if (s < 0) return;
   e.preventDefault();
-  if (setup.b[s] && setup.tool !== 'del') {
+  if (setup.b[s]) {
     const pc = setup.b[s];
     setupDragStart(e, pc, s);
     const sq = $('stBoard').querySelector(`.sq[data-s="${s}"] .pc`);
@@ -189,14 +186,12 @@ function setupBoardDown(e) {
 function openSetupOpt() {
   const ok = setupCastleOk(setup.b), eps = setupEpCands(setup.b, setup.turn);
   const chip = (k, lbl) => `<button class="chip${setup.castle[k] && ok[k] ? ' on' : ''}" data-c="${k}"${ok[k] ? '' : ' disabled'}>${lbl}</button>`;
-  $('stOptBox').innerHTML = `<div class="stoptrow"><span>Am Zug</span><div class="seg"><button class="${setup.turn === 'w' ? 'on' : ''}" data-turn="w">Weiß</button><button class="${setup.turn === 'b' ? 'on' : ''}" data-turn="b">Schwarz</button></div></div>
-    <div class="stoptrow"><span>Rochade Weiß</span><div>${chip('K', 'O-O')}${chip('Q', 'O-O-O')}</div></div>
+  $('stOptBox').innerHTML = `<div class="stoptrow"><span>Rochade Weiß</span><div>${chip('K', 'O-O')}${chip('Q', 'O-O-O')}</div></div>
     <div class="stoptrow"><span>Rochade Schwarz</span><div>${chip('k', 'O-O')}${chip('q', 'O-O-O')}</div></div>
     <div class="stoptrow"><span>En passant</span><select id="stEp"><option value="-1">–</option>${eps.map(s => `<option value="${s}"${setup.ep === s ? ' selected' : ''}>${C.sqName(s)}</option>`).join('')}</select></div>
     <div class="stoptrow col"><span>FEN</span><div class="stfen"><input id="stFen" value="${esc(setupFen())}" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="iconbtn" id="stFenLoad">Laden</button><button class="iconbtn" id="stFenCopy">Kopieren</button></div><div class="hint" id="stFenMsg" style="display:none"></div></div>
     <div class="row" style="margin-top:12px"><button class="iconbtn" id="stStart">Grundstellung</button><button class="iconbtn" id="stClear">Brett leeren</button></div>`;
   const box = $('stOptBox');
-  box.querySelectorAll('[data-turn]').forEach(x => x.onclick = () => { setup.turn = x.dataset.turn; setup.ep = -1; openSetupOpt(); });
   box.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { setup.castle[x.dataset.c] = !(setup.castle[x.dataset.c] && ok[x.dataset.c]); openSetupOpt(); });
   $('stEp').onchange = () => { setup.ep = +$('stEp').value; openSetupOpt(); };
   $('stFenLoad').onclick = () => {
@@ -205,8 +200,8 @@ function openSetupOpt() {
     const f = setup.flip; openSetup(v); setup.flip = f; renderSetup(); openModal('mSetupOpt'); openSetupOpt();
   };
   $('stFenCopy').onclick = () => { try { navigator.clipboard.writeText(setupFen()); $('stFenCopy').textContent = 'Kopiert'; } catch (e) {} };
-  $('stStart').onclick = () => { setup.b = setupBoardFrom(SETUP_START); setup.turn = 'w'; setup.castle = { K: true, Q: true, k: true, q: true }; setup.ep = -1; renderSetupBoard(); openSetupOpt(); };
-  $('stClear').onclick = () => { setup.b = new Array(64).fill(null); setup.ep = -1; renderSetupBoard(); openSetupOpt(); };
+  $('stStart').onclick = () => { setup.b = setupBoardFrom(SETUP_START); setup.turn = 'w'; setup.castle = { K: true, Q: true, k: true, q: true }; setup.ep = -1; renderSetup(); openSetupOpt(); };
+  $('stClear').onclick = () => { setup.b = new Array(64).fill(null); setup.ep = -1; renderSetup(); openSetupOpt(); };
   openModal('mSetupOpt');
 }
 function setupDone() {

@@ -593,6 +593,9 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
 .stpal button{min-width:0;width:100%;box-sizing:border-box;margin:0;aspect-ratio:1;border:2px solid transparent;border-radius:8px;background:none;padding:2px;color:var(--muted);display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
 .stpal .stpc span{display:block;width:100%;height:100%;background-size:contain;background-repeat:no-repeat;background-position:center;pointer-events:none}
 .stpal button.on{border-color:#81b64c;background:rgba(129,182,76,.12);color:#fff}
+.stpal .stturn i{display:block;width:62%;height:62%;border-radius:50%;box-sizing:border-box;pointer-events:none}
+.stpal .stturn i.w{background:#f0f0f0}.stpal .stturn i.b{background:#1b1b1b;border:2px solid #8a8a8a}
+.stpal .stturn:not(.on) i{opacity:.4}
 .stbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .stbar button{background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:600;padding:6px 0}
 .stbar button.stok{color:#81b64c}

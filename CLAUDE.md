@@ -319,9 +319,9 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - **Menü „Analysebrett“** (27.12.2026, Wunsch nach chess.com-Vorbild): Startbildschirm-Knopf „Analysebrett“ (`#bHomeFree`) öffnet `#mAnaMenu` mit Neue Analyse (`freeBoard()`, leeres
   Analysebrett wie früher) · Stellung aufbauen · Stellung aus Bild · PGN oder FEN einfügen; Startbildschirm sonst unverändert (kein eigener Knopf für den Stellungsaufbau).
 - **Stellung aufbauen** (27.12.2026, Wunsch des Nutzers nach chess.com-Vorbild, `app/12b-setup.js`, Ansicht `#viewSetup`, Startbildschirm-Knopf Menü „Analysebrett“ `#mAnaMenu`):
-  Brett (`drillBoard`) + Figurenleiste 2×7 (weiße/schwarze Figuren, „Verschieben“ ✥, „Löschen“ Papierkorb – eigene SVG-Icons) + Leiste Optionen · Bild · Drehen · Fertig.
+  Brett (`drillBoard`) + Figurenleiste 2×7 (weiße/schwarze Figuren, rechts je Reihe ein Kreis „Weiß/Schwarz am Zug“ `.stturn` wie bei chess.com – 27.12.2026 statt „Verschieben“/„Löschen“, Wunsch des Nutzers) + Leiste Optionen · Bild · Drehen · Fertig.
   Figuren aus der Leiste aufs Brett ziehen; Tipp auf eine Leistenfigur = Pinsel (Tipp aufs Feld setzt/entfernt sie); Brettfiguren ziehen = verschieben, außerhalb
-  ablegen = löschen (`setupDragStart`, `.dragpc`/`.dragsq`). Optionen (`#mSetupOpt`): Am Zug, Rochade je Seite O-O/O-O-O (nur wählbar, wenn König/Turm auf
+  ablegen = löschen (`setupDragStart`, `.dragpc`/`.dragsq`). Optionen (`#mSetupOpt`): Rochade je Seite O-O/O-O-O (nur wählbar, wenn König/Turm auf
   Grundfeldern, `setupCastleOk`), En passant (nur mögliche Felder, `setupEpCands`), FEN laden/kopieren, Grundstellung, Brett leeren. Prüfung erst bei „Fertig“
   (`setupError` → Fenster `#mSetupErr` „Ungültige Stellung“: genau ein König je Seite, keine Bauern auf Reihe 1/8, ≤ 8 Bauern/≤ 16 Figuren, Seite nicht am Zug
   nicht im Schach) → `freeBoard(fen)` im Analysebrett. Bildschirm gesperrt (`body.setupfit` in `syncScrollLock`), `fitSetup` passt das Brett an; Querformat: Leiste rechts.
