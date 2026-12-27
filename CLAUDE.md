@@ -312,6 +312,8 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   (3) Spielstärke neu: −1300 + 26·Genauigkeit + 345·Ergebnis − 20·Patzer (Leave-one-out 212, vorher 232). Nicht übernommen: andere Genauigkeitsformel (k 0,0035, accA 8, accP 1: 4,5 → 3,7,
   Gewinn aber fast nur aus dec26, mit k 0,003 verschwindet er bei zurückgehaltener Lieferung: 4,57), Klassengrenzen/`greatGap` (Gegenprobe nicht besser). Kein Tricky dabei.
   Bekannt: weiter zu viel „Gut“ (211 vs. 144), zu wenig „Am besten“ (505 vs. 574) und Großartig (62 vs. 83).
+  **Bei jeder weiteren Kalibrierung prüfen (Wunsch 28.12.2026, bis dahin Brillant-Regel nicht ändern):** Vermutung des Nutzers, dass Brillant nur gilt, wenn das Opfer die Stellung selbst
+  verbessert und nicht erst durch die falsche Annahme des Gegners (Beispiel dec27 Partie 2, 15.Bxd5). Details + Gegenerklärungen in der README des Kalibrier-Repos.
 - Übersicht (`#viewReview`) nach jeder Analyse bzw. beim Öffnen einer analysierten Partie: Spieler, Genauigkeit,
   Bewertungsverlauf, Anzahl je Bewertung (alle Kategorien immer sichtbar, Reihenfolge wie chess.com: Brillant … Patzer), geschätzte Spielstärke (eigene Heuristik; alle Zahlen, Symbole und die Zugliste im selben Raster: Spalte Weiß | Symbol | Schwarz)
   aus Genauigkeit, Ergebnis und Patzern, `estRating`), Zugliste; Knopf „Partieanalyse starten“ ist unten am Bildschirm fixiert (`.rvfoot`, position:fixed – sticky funktioniert wegen overflow-x auf body nicht). Im Brett führt „Übersicht“ zurück.
