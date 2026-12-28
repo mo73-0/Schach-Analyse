@@ -314,7 +314,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Bekannt: weiter zu viel „Gut“ (211 vs. 144), zu wenig „Am besten“ (505 vs. 574) und Großartig (62 vs. 83).
   **Bei jeder weiteren Kalibrierung prüfen (Wunsch 28.12.2026, bis dahin Brillant-Regel nicht ändern):** Vermutung des Nutzers, dass Brillant nur gilt, wenn das Opfer die Stellung selbst
   verbessert und nicht erst durch die falsche Annahme des Gegners (Beispiel dec27 Partie 2, 15.Bxd5). Details + Gegenerklärungen in der README des Kalibrier-Repos.
-  Dafür seit 28.12.2026 gebaute Testpartien (`labor/` im Kalibrier-Repo, 5 PGNs + 2b mit anderer Elo); chess.com-Zuglisten vom Nutzer stehen noch aus. Nur für die Regeln Brillant/Tricky nutzen, Genauigkeit/Spielstärke nur vergleichen.
+  Dafür seit 28.12.2026 gebaute Testpartien (`labor/` im Kalibrier-Repo, 5 PGNs + 2b mit anderer Elo); Anzahlen sind da (Auswertung in der README dort), Zugnummern der 8 Brillant-Züge beim Nutzer angefragt. Nur für die Regeln Brillant/Tricky nutzen, Genauigkeit/Spielstärke nur vergleichen.
 - Übersicht (`#viewReview`) nach jeder Analyse bzw. beim Öffnen einer analysierten Partie: Spieler, Genauigkeit,
   Bewertungsverlauf, Anzahl je Bewertung (alle Kategorien immer sichtbar, Reihenfolge wie chess.com: Brillant … Patzer), geschätzte Spielstärke (eigene Heuristik; alle Zahlen, Symbole und die Zugliste im selben Raster: Spalte Weiß | Symbol | Schwarz)
   aus Genauigkeit, Ergebnis und Patzern, `estRating`), Zugliste; Knopf „Partieanalyse starten“ ist unten am Bildschirm fixiert (`.rvfoot`, position:fixed – sticky funktioniert wegen overflow-x auf body nicht). Im Brett führt „Übersicht“ zurück.
