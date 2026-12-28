@@ -166,7 +166,6 @@ $('accList').onclick = e => {
 };
 $('bLoadGames').onclick = () => loadAccountGames(false, true);
 $('bRefresh').onclick = () => loadAccountGames(false);
-$('bHomePgn').onclick = openPgnModal;
 $('bHomeSaved').onclick = () => { renderGameList(); openModal('mSaved'); };
 $('bHomeFree').onclick = () => openModal('mAnaMenu');
 // close the menu and release its scroll lock right away, so the next screen does not open shifted
