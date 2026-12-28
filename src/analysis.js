@@ -78,7 +78,9 @@ const Analysis = (() => {
     bril2Tol: 0.02, bril2Max2nd: 700,        // 2nd brilliant rule: new unsafe piece, best/nearly best, not winning anyway, not worse after
     greatGap: 0.10, greatMinWin: 0.30,
     missOpp: 0.12, missMin: 0.05,            // opponent just lost >= 0.12 and this move gives >= 0.05 back
-    accA: 16, accP: 0.7, accMin: -40,        // move accuracy = max(accMin, 100 - accA * (100*loss)^accP), book = 100, game accuracy = mean (clamped)
+    // Accuracy has its own expected-points curve (28.12.2026, 43 games): flatter and capped at +-accCap centipawns, so moves in
+    // positions that are decided anyway hardly count. Classes still use k above.
+    accK: 0.0025, accCap: 600, accA: 12, accP: 1, accMin: -40, // move accuracy = max(accMin, 100 - accA * (100*loss)^accP), book = 100, game = mean (clamped)
     bookExt: 6, bookLoss: 0.03,              // theory continues up to ply 6 while moves stay near-perfect
     // 23.12.2026 recalibrated on 5 new games (accuracy RMSE 5.3 → 3.1, leave-one-game-out 5.3 → 4.2): accMin −100 → −40, bookExt 10 → 6
     // 24.12.2026 checked on 10 more games (accuracy 4.6 → 3.6 there, all 15: 3.35); tM 0.30 → 0.22 (blunders 15 → 32, chess.com 39), bestRaw 0.02 → 0.03
@@ -98,7 +100,14 @@ const Analysis = (() => {
     const x = Math.max(-2000, Math.min(2000, cp));
     return 1 / (1 + Math.exp(-k * x));
   };
-  const moveAcc = loss => Math.max(EP.accMin, 100 - EP.accA * Math.pow(loss * 100, EP.accP));
+  const accPts = (cp, rating) => 1 / (1 + Math.exp(-EP.accK * (rating + EP.r0) / (EP.base + EP.r0) * Math.max(-EP.accCap, Math.min(EP.accCap, cp))));
+  // curve until 28.12.2026, still the better basis for the estimated playing strength (leave-one-out 212 instead of 249)
+  const strengthAcc = loss => Math.max(EP.accMin, 100 - 16 * Math.pow(loss * 100, 0.7));
+  // cpB/cpA: evaluation before/after the move (mover's view); top: the engine's first choice
+  const moveAcc = (cpB, cpA, top, rating) => {
+    const loss = Math.max(0, accPts(cpB, rating) - accPts(cpA, rating));
+    return top && loss <= EP.bestRaw ? 100 : Math.max(EP.accMin, 100 - EP.accA * Math.pow(loss * 100, EP.accP));
+  };
 
   // evals[i] = { lines:[{cpw, pv:[uci...]}], terminal } (white POV). Returns classification for move i.
   function classify(game, positions, evals, i, prevCls) {
@@ -112,10 +121,11 @@ const Analysis = (() => {
     const eb = expPts(sgn * l0.cpw, R), ea = expPts(sgn * e1.lines[0].cpw, R);
     const rawLoss = Math.max(0, eb - ea);
     const deliversMate = e1.terminal === 'mate';
-    let isBest = deliversMate || (l0.pv && l0.pv[0] === m.uci);
+    const top = deliversMate || !!(l0.pv && l0.pv[0] === m.uci);
+    let isBest = top;
     if (isBest && rawLoss > EP.bestRaw) isBest = false;
     const loss = isBest ? 0 : rawLoss;
-    const res = { loss, eb, ea, acc: moveAcc(loss), bestUci: l0.pv && l0.pv[0], isBest };
+    const res = { loss, eb, ea, acc: moveAcc(sgn * l0.cpw, sgn * e1.lines[0].cpw, top, R), accR: strengthAcc(loss), bestUci: l0.pv && l0.pv[0], isBest };
     if (C.legal(p0).length === 1) { res.type = 'best'; res.isBest = true; res.forced = true; return res; }
     const inCheck = C.inCheck(p0);
     // Brilliant (chess.com: a good piece sacrifice; best or nearly best; not bad afterwards; not completely winning anyway)
@@ -170,10 +180,10 @@ const Analysis = (() => {
     return res;
   }
 
-  function accuracy(list) {
+  function accuracy(list, key = 'acc') {
     // theory moves count as perfect (like chess.com; calibrated 17.11.2026: accuracy RMSE 5.6 → 5.2 / Lichess games 11.1 → 9.1)
     // forced moves (only one legal move) are not rated at all by chess.com (28 of 28 games, 27.12.2026)
-    const a = list.filter(x => x && !x.forced).map(x => (x.type === 'book' ? 100 : x.acc));
+    const a = list.filter(x => x && !x.forced).map(x => (x.type === 'book' ? 100 : x[key]));
     if (!a.length) return null;
     return Math.max(0, Math.min(100, a.reduce((s, x) => s + x, 0) / a.length));
   }

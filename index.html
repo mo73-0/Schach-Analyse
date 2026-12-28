@@ -844,7 +844,7 @@ body.land #viewSetup{max-width:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="f566cb6e";window.SA_BUILT="27.12.2026 23:20";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="309dd70c";window.SA_BUILT="28.12.2026 03:46";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -1218,7 +1218,9 @@ const Analysis = (() => {
     bril2Tol: 0.02, bril2Max2nd: 700,        // 2nd brilliant rule: new unsafe piece, best/nearly best, not winning anyway, not worse after
     greatGap: 0.10, greatMinWin: 0.30,
     missOpp: 0.12, missMin: 0.05,            // opponent just lost >= 0.12 and this move gives >= 0.05 back
-    accA: 16, accP: 0.7, accMin: -40,        // move accuracy = max(accMin, 100 - accA * (100*loss)^accP), book = 100, game accuracy = mean (clamped)
+    // Accuracy has its own expected-points curve (28.12.2026, 43 games): flatter and capped at +-accCap centipawns, so moves in
+    // positions that are decided anyway hardly count. Classes still use k above.
+    accK: 0.0025, accCap: 600, accA: 12, accP: 1, accMin: -40, // move accuracy = max(accMin, 100 - accA * (100*loss)^accP), book = 100, game = mean (clamped)
     bookExt: 6, bookLoss: 0.03,              // theory continues up to ply 6 while moves stay near-perfect
     // 23.12.2026 recalibrated on 5 new games (accuracy RMSE 5.3 → 3.1, leave-one-game-out 5.3 → 4.2): accMin −100 → −40, bookExt 10 → 6
     // 24.12.2026 checked on 10 more games (accuracy 4.6 → 3.6 there, all 15: 3.35); tM 0.30 → 0.22 (blunders 15 → 32, chess.com 39), bestRaw 0.02 → 0.03
@@ -1238,7 +1240,14 @@ const Analysis = (() => {
     const x = Math.max(-2000, Math.min(2000, cp));
     return 1 / (1 + Math.exp(-k * x));
   };
-  const moveAcc = loss => Math.max(EP.accMin, 100 - EP.accA * Math.pow(loss * 100, EP.accP));
+  const accPts = (cp, rating) => 1 / (1 + Math.exp(-EP.accK * (rating + EP.r0) / (EP.base + EP.r0) * Math.max(-EP.accCap, Math.min(EP.accCap, cp))));
+  // curve until 28.12.2026, still the better basis for the estimated playing strength (leave-one-out 212 instead of 249)
+  const strengthAcc = loss => Math.max(EP.accMin, 100 - 16 * Math.pow(loss * 100, 0.7));
+  // cpB/cpA: evaluation before/after the move (mover's view); top: the engine's first choice
+  const moveAcc = (cpB, cpA, top, rating) => {
+    const loss = Math.max(0, accPts(cpB, rating) - accPts(cpA, rating));
+    return top && loss <= EP.bestRaw ? 100 : Math.max(EP.accMin, 100 - EP.accA * Math.pow(loss * 100, EP.accP));
+  };
 
   // evals[i] = { lines:[{cpw, pv:[uci...]}], terminal } (white POV). Returns classification for move i.
   function classify(game, positions, evals, i, prevCls) {
@@ -1252,10 +1261,11 @@ const Analysis = (() => {
     const eb = expPts(sgn * l0.cpw, R), ea = expPts(sgn * e1.lines[0].cpw, R);
     const rawLoss = Math.max(0, eb - ea);
     const deliversMate = e1.terminal === 'mate';
-    let isBest = deliversMate || (l0.pv && l0.pv[0] === m.uci);
+    const top = deliversMate || !!(l0.pv && l0.pv[0] === m.uci);
+    let isBest = top;
     if (isBest && rawLoss > EP.bestRaw) isBest = false;
     const loss = isBest ? 0 : rawLoss;
-    const res = { loss, eb, ea, acc: moveAcc(loss), bestUci: l0.pv && l0.pv[0], isBest };
+    const res = { loss, eb, ea, acc: moveAcc(sgn * l0.cpw, sgn * e1.lines[0].cpw, top, R), accR: strengthAcc(loss), bestUci: l0.pv && l0.pv[0], isBest };
     if (C.legal(p0).length === 1) { res.type = 'best'; res.isBest = true; res.forced = true; return res; }
     const inCheck = C.inCheck(p0);
     // Brilliant (chess.com: a good piece sacrifice; best or nearly best; not bad afterwards; not completely winning anyway)
@@ -1310,10 +1320,10 @@ const Analysis = (() => {
     return res;
   }
 
-  function accuracy(list) {
+  function accuracy(list, key = 'acc') {
     // theory moves count as perfect (like chess.com; calibrated 17.11.2026: accuracy RMSE 5.6 → 5.2 / Lichess games 11.1 → 9.1)
     // forced moves (only one legal move) are not rated at all by chess.com (28 of 28 games, 27.12.2026)
-    const a = list.filter(x => x && !x.forced).map(x => (x.type === 'book' ? 100 : x.acc));
+    const a = list.filter(x => x && !x.forced).map(x => (x.type === 'book' ? 100 : x[key]));
     if (!a.length) return null;
     return Math.max(0, Math.min(100, a.reduce((s, x) => s + x, 0) / a.length));
   }
@@ -2649,7 +2659,7 @@ function gameStats(g, pos, ev, cl) {
     // the same tactic often stays on the board for several moves – keep it only once
     if (task && !tr.some(x => x.best === task.best && x.mo === task.mo)) tr.push(task);
   });
-  return { v: 13, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
+  return { v: 14, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
 }
 // Only mistakes with a real learning effect become training tasks:
 //  - a missed tactic: mate in <= 5, or a short line that wins >= 2 points of material (fork, loose piece, combination),
@@ -6010,7 +6020,7 @@ function renderReview() {
   const res = h.Result || '';
   const scW = res === '1-0' ? 1 : res === '0-1' ? 0 : res === '1/2-1/2' ? 0.5 : null;
   const nBl = l => l.filter(c => c.type === 'blunder').length;
-  const rw = estRating(aw, wl.length, scW, nBl(wl)), rb = estRating(ab, bl.length, scW == null ? null : 1 - scW, nBl(bl));
+  const rw = estRating(A.accuracy(wl, 'accR'), wl.length, scW, nBl(wl)), rb = estRating(A.accuracy(bl, 'accR'), bl.length, scW == null ? null : 1 - scW, nBl(bl));
   const winW = res === '1-0', winB = res === '0-1';
   const me = LS.get('sa_me', null);
   const nameCell = (name, color, win) => `<div class="rvp"><div class="rvn${me && name && name.toLowerCase() === me ? ' me' : ''}">${esc(name || (color === 'w' ? 'Weiß' : 'Schwarz'))}</div><div class="rva ${color}${win ? ' win' : ''}" style="background-image:url('${PIECE_SVG[color === 'w' ? 'K' : 'k']}')"></div></div>`;
@@ -6242,15 +6252,15 @@ function gameTime(g) {
 // Fill in stats for analyses saved before stats existed (one game per tick, in the background).
 function enrichStored() {
   const list = storedGames();
-  const g = list.find(x => x.ev && (!x.st || x.st.v !== 13 || !x.pf)); // v13 = forced moves not counted, brilliant fixes 27.12.2026; v12 = calibration 24.12.2026; v11 = recalibration + tricky moves 23.12.2026; v10 = `bad` text for the played move (13.12.2026); v9 = longer training lines for combinations (09.12.2026); v8 = recalibration 01.12.2026 evening; v7 = great/brilliant rules; pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
+  const g = list.find(x => x.ev && (!x.st || x.st.v !== 14 || !x.pf)); // v14 = new accuracy curve 28.12.2026; v13 = forced moves not counted, brilliant fixes 27.12.2026; v12 = calibration 24.12.2026; v11 = recalibration + tricky moves 23.12.2026; v10 = `bad` text for the played move (13.12.2026); v9 = longer training lines for combinations (09.12.2026); v8 = recalibration 01.12.2026 evening; v7 = great/brilliant rules; pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
   if (!g) return;
   try {
     const pg = C.parsePgn(g.pgn);
     const pos = [pg.startFen, ...pg.moves.map(m => m.fenAfter)];
     const ev = unslim(g.ev);
     if (ev.length === pos.length) { const cl = classifyGame(pg, pos, ev); g.st = gameStats(pg, pos, ev, cl); g.pf = buildProfile(pg, pos, ev, cl, g.depth); }
-    else { g.st = { v: 13, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
-  } catch (e) { g.st = { v: 13, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+    else { g.st = { v: 14, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+  } catch (e) { g.st = { v: 14, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
   Store.put(g);
   renderHomeExtras();
   setTimeout(enrichStored, 50);
