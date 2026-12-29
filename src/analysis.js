@@ -76,7 +76,7 @@ const Analysis = (() => {
     bestRaw: 0.03,                           // engine's top move only counts as "best" if it really keeps the evaluation
     brilTol: 0.05, brilMaxWin: 0.95, brilMinWin: 0.45,
     bril2Tol: 0.02, bril2Max2nd: 700,        // 2nd brilliant rule: new unsafe piece, best/nearly best, not winning anyway, not worse after
-    greatGap: 0.10, greatMinWin: 0.30,
+    greatGap: 0.07, greatMinWin: 0.42,       // 29.12.2026 on 31 real games + 18 games with every move labelled (hits 39 → 55 of 97)
     missOpp: 0.12, missMin: 0.05,            // opponent just lost >= 0.12 and this move gives >= 0.05 back
     // Accuracy has its own expected-points curve (28.12.2026, 43 games): flatter and capped at +-accCap centipawns, so moves in
     // positions that are decided anyway hardly count. Classes still use k above.
@@ -137,11 +137,10 @@ const Analysis = (() => {
       if (unsafePieces(p1, p0.turn, capV).length > unsafePieces(p0, p0.turn).length) { res.type = 'brilliant'; return res; }
     }
     // Great (chess.com: critical to the outcome – the only good move, or punishing an error that turns the game).
-    // Not when escaping check, recapturing, already having a forced mate or mating right away.
+    // Not when recapturing or clearly worse anyway; escaping check and mating moves count if everything else is much weaker.
     const prevM = i > 0 ? game.moves[i - 1] : null;
     const isRecapture = prevM && prevM.captured && prevM.to === m.to;
-    const hasMate = l0.mate != null && l0.mate !== 0 && Math.sign(l0.mate) === sgn;
-    if (isBest && l1 && !isRecapture && !deliversMate && !inCheck && !hasMate && ea >= EP.greatMinWin && eb - expPts(sgn * l1.cpw, R) >= EP.greatGap) { res.type = 'great'; return res; }
+    if (isBest && l1 && !isRecapture && eb >= EP.greatMinWin && eb - expPts(sgn * l1.cpw, R) >= EP.greatGap) { res.type = 'great'; return res; }
     if (isBest) res.type = 'best';
     else if (loss < EP.tE) res.type = 'excellent';
     else if (loss < EP.tG) res.type = 'good';

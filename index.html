@@ -845,7 +845,7 @@ body.land #viewSetup{max-width:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="b204c8ea";window.SA_BUILT="28.12.2026 04:01";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="9befe5d1";window.SA_BUILT="29.12.2026 04:56";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -1217,7 +1217,7 @@ const Analysis = (() => {
     bestRaw: 0.03,                           // engine's top move only counts as "best" if it really keeps the evaluation
     brilTol: 0.05, brilMaxWin: 0.95, brilMinWin: 0.45,
     bril2Tol: 0.02, bril2Max2nd: 700,        // 2nd brilliant rule: new unsafe piece, best/nearly best, not winning anyway, not worse after
-    greatGap: 0.10, greatMinWin: 0.30,
+    greatGap: 0.07, greatMinWin: 0.42,       // 29.12.2026 on 31 real games + 18 games with every move labelled (hits 39 → 55 of 97)
     missOpp: 0.12, missMin: 0.05,            // opponent just lost >= 0.12 and this move gives >= 0.05 back
     // Accuracy has its own expected-points curve (28.12.2026, 43 games): flatter and capped at +-accCap centipawns, so moves in
     // positions that are decided anyway hardly count. Classes still use k above.
@@ -1278,11 +1278,10 @@ const Analysis = (() => {
       if (unsafePieces(p1, p0.turn, capV).length > unsafePieces(p0, p0.turn).length) { res.type = 'brilliant'; return res; }
     }
     // Great (chess.com: critical to the outcome – the only good move, or punishing an error that turns the game).
-    // Not when escaping check, recapturing, already having a forced mate or mating right away.
+    // Not when recapturing or clearly worse anyway; escaping check and mating moves count if everything else is much weaker.
     const prevM = i > 0 ? game.moves[i - 1] : null;
     const isRecapture = prevM && prevM.captured && prevM.to === m.to;
-    const hasMate = l0.mate != null && l0.mate !== 0 && Math.sign(l0.mate) === sgn;
-    if (isBest && l1 && !isRecapture && !deliversMate && !inCheck && !hasMate && ea >= EP.greatMinWin && eb - expPts(sgn * l1.cpw, R) >= EP.greatGap) { res.type = 'great'; return res; }
+    if (isBest && l1 && !isRecapture && eb >= EP.greatMinWin && eb - expPts(sgn * l1.cpw, R) >= EP.greatGap) { res.type = 'great'; return res; }
     if (isBest) res.type = 'best';
     else if (loss < EP.tE) res.type = 'excellent';
     else if (loss < EP.tG) res.type = 'good';
@@ -1492,10 +1491,13 @@ const Explain = (() => {
     } else if (t === 'brilliant') {
       out.push('Ein Figurenopfer, das sich lohnt: Der Gegner kann die Figur nehmen, steht danach aber nicht besser.');
     } else if (t === 'great') {
-      out.push('Der einzige Zug, der die Stellung hält – alle anderen Züge wären deutlich schlechter gewesen.');
+      const l1 = a.e1.lines[0] || {}, mo = lineMotif(a.fen, { pv: [a.uci].concat(l1.pv || []), mate: l1.mate ? l1.mate + Math.sign(l1.mate) : l1.mate });
+      if (a.e1.terminal === 'mate') out.push('Schachmatt!');
+      else if (mo.kind === 'mate') out.push(bestText(mo));
+      else out.push('Der einzige Zug, der die Stellung hält – alle anderen Züge wären deutlich schlechter gewesen.');
     } else if (t === 'best' || t === 'excellent') {
       const l1 = a.e1.lines[0] || {};
-      const mo = lineMotif(a.fen, { pv: [a.uci].concat(l1.pv || []), mate: l1.mate });
+      const mo = lineMotif(a.fen, { pv: [a.uci].concat(l1.pv || []), mate: l1.mate ? l1.mate + Math.sign(l1.mate) : l1.mate });
       if (a.e1.terminal === 'mate') out.push('Schachmatt!');
       else if (mo.kind) out.push(bestText(mo));
     }
@@ -2660,7 +2662,7 @@ function gameStats(g, pos, ev, cl) {
     // the same tactic often stays on the board for several moves – keep it only once
     if (task && !tr.some(x => x.best === task.best && x.mo === task.mo)) tr.push(task);
   });
-  return { v: 14, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
+  return { v: 15, aw: A.accuracy(wl), ab: A.accuracy(bl), me, tr };
 }
 // Only mistakes with a real learning effect become training tasks:
 //  - a missed tactic: mate in <= 5, or a short line that wins >= 2 points of material (fork, loose piece, combination),
@@ -6252,15 +6254,15 @@ function gameTime(g) {
 // Fill in stats for analyses saved before stats existed (one game per tick, in the background).
 function enrichStored() {
   const list = storedGames();
-  const g = list.find(x => x.ev && (!x.st || x.st.v !== 14 || !x.pf)); // v14 = new accuracy curve 28.12.2026; v13 = forced moves not counted, brilliant fixes 27.12.2026; v12 = calibration 24.12.2026; v11 = recalibration + tricky moves 23.12.2026; v10 = `bad` text for the played move (13.12.2026); v9 = longer training lines for combinations (09.12.2026); v8 = recalibration 01.12.2026 evening; v7 = great/brilliant rules; pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
+  const g = list.find(x => x.ev && (!x.st || x.st.v !== 15 || !x.pf)); // v15 = new rule for great moves 29.12.2026; v14 = new accuracy curve 28.12.2026; v13 = forced moves not counted, brilliant fixes 27.12.2026; v12 = calibration 24.12.2026; v11 = recalibration + tricky moves 23.12.2026; v10 = `bad` text for the played move (13.12.2026); v9 = longer training lines for combinations (09.12.2026); v8 = recalibration 01.12.2026 evening; v7 = great/brilliant rules; pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
   if (!g) return;
   try {
     const pg = C.parsePgn(g.pgn);
     const pos = [pg.startFen, ...pg.moves.map(m => m.fenAfter)];
     const ev = unslim(g.ev);
     if (ev.length === pos.length) { const cl = classifyGame(pg, pos, ev); g.st = gameStats(pg, pos, ev, cl); g.pf = buildProfile(pg, pos, ev, cl, g.depth); }
-    else { g.st = { v: 14, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
-  } catch (e) { g.st = { v: 14, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+    else { g.st = { v: 15, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+  } catch (e) { g.st = { v: 15, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
   Store.put(g);
   renderHomeExtras();
   setTimeout(enrichStored, 50);

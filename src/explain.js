@@ -157,10 +157,13 @@ const Explain = (() => {
     } else if (t === 'brilliant') {
       out.push('Ein Figurenopfer, das sich lohnt: Der Gegner kann die Figur nehmen, steht danach aber nicht besser.');
     } else if (t === 'great') {
-      out.push('Der einzige Zug, der die Stellung hält – alle anderen Züge wären deutlich schlechter gewesen.');
+      const l1 = a.e1.lines[0] || {}, mo = lineMotif(a.fen, { pv: [a.uci].concat(l1.pv || []), mate: l1.mate ? l1.mate + Math.sign(l1.mate) : l1.mate });
+      if (a.e1.terminal === 'mate') out.push('Schachmatt!');
+      else if (mo.kind === 'mate') out.push(bestText(mo));
+      else out.push('Der einzige Zug, der die Stellung hält – alle anderen Züge wären deutlich schlechter gewesen.');
     } else if (t === 'best' || t === 'excellent') {
       const l1 = a.e1.lines[0] || {};
-      const mo = lineMotif(a.fen, { pv: [a.uci].concat(l1.pv || []), mate: l1.mate });
+      const mo = lineMotif(a.fen, { pv: [a.uci].concat(l1.pv || []), mate: l1.mate ? l1.mate + Math.sign(l1.mate) : l1.mate });
       if (a.e1.terminal === 'mate') out.push('Schachmatt!');
       else if (mo.kind) out.push(bestText(mo));
     }
