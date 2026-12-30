@@ -41,9 +41,29 @@ $('bBackup').onclick = async () => {
 };
 // Calibration export: analysed games (with our engine data) + the recently played games list (PGNs),
 // so the analysis can be compared with chess.com's Game Review offline (see CLAUDE.md, calibration).
+// chess.com's own accuracy per game (public API, only there once a Game Review was run) for the calibration export
+const calibAcc = new Map(), calibLink = pgn => (/\[Link "([^"]+)"\]/.exec(pgn || '') || [])[1];
+let calibJob = null, calibAt = 0;
+function calibLoad() {
+  if (!S.ccUser || Date.now() - calibAt < 300000) return Promise.resolve();
+  return calibJob || (calibJob = (async () => {
+    try {
+      const oldest = Math.min(...storedGames().filter(g => g.ev).map(g => g.date || Date.now()), Date.now()), st = {};
+      for (let k = 0; k < 6 && !st.done; k++) {
+        const list = await loadChesscom(S.ccUser, st);
+        list.forEach(g => { if (g.ccAcc) calibAcc.set(calibLink(g.pgn), g.ccAcc); });
+        if (list.length && Math.min(...list.map(g => g.t)) < oldest) break;
+      }
+      calibAt = Date.now();
+    } catch (e) { /* export works without it */ }
+    calibJob = null;
+  })());
+}
 $('bCalib').onclick = async () => {
-  const analysed = storedGames().filter(g => g.ev).map(g => ({ pgn: g.pgn, strength: g.depth, ev: g.ev, st: g.st || null }));
-  const recent = accGames.slice(0, 60).map(g => ({ src: g.src, t: g.t, tc: g.tc, op: g.op, res: g.res, pgn: g.pgn }));
+  // the share sheet needs a fresh tap on iOS, so do not wait long for the network
+  await Promise.race([calibLoad(), new Promise(r => setTimeout(r, 2500))]);
+  const analysed = storedGames().filter(g => g.ev).map(g => ({ pgn: g.pgn, strength: g.depth, ev: g.ev, st: g.st || null, ccAcc: calibAcc.get(calibLink(g.pgn)) }));
+  const recent = accGames.slice(0, 60).map(g => ({ src: g.src, t: g.t, tc: g.tc, op: g.op, res: g.res, pgn: g.pgn, ccAcc: calibAcc.get(calibLink(g.pgn)) }));
   const json = JSON.stringify({ app: 'schach-analyse', kind: 'calibration', version: window.SA_VERSION || '', created: new Date().toISOString(),
     settings: { strength: S.strength }, me: [S.ccUser, S.liUser].filter(Boolean), analysed, recent });
   const r = await giveFile(`zugzwang-kalibrierung-${new Date().toISOString().slice(0, 10)}.json`, json, 'Zugzwang Kalibrierung');

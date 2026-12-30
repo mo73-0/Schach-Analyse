@@ -272,6 +272,9 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   neue Screenshots): je Lieferung Ordner mit `export.json` (Export aus der App), `truth.json` (chess.com-Werte), `screenshots/` (ab dec26), dazu `tools/` (model.js, fitall.js,
   engine-vergleich). **Jede neue Lieferung dort ablegen und pushen** (Repo per `add_repo` anhängen, nach `/home/claude/zugzwang-kalibrierung` klonen; `/home/claude/calib`
   ist nur Arbeitskopie und ging früher verloren – die Daten aus November/Anfang Dezember sind weg). Nie ins öffentliche App-Repo (fremde Spielernamen).
+- **Offizielle chess.com-Genauigkeit im Export** (30.12.2026, Wunsch): die öffentliche API liefert `accuracies` für Partien mit durchgeführter Analyse; `calibLoad` (07-settings, beim Öffnen von „Gespeicherte Analysen“ vorgeladen,
+  max. 6 Seiten bis zur ältesten analysierten Partie, 5 min gültig, Export wartet höchstens 2,5 s) legt sie als `ccAcc` {white, black} in `analysed` und `recent`. Mit echten Daten noch zu prüfen (Werte gegen Screenshots). Nutzer schickt weiter Screenshots + Videos
+  (Anzahlen und Zugbewertungen stehen nicht in der API). Offene Spur: PGN mit „Computer Analysis“ (chess.com im Web → Teilen → PGN) – Inhalt unbekannt, Nutzer soll eine schicken. Datensatz mit 100 Brillant-Zügen: chessigma.com/benchmarks/brilliant/data (ohne Lizenz → nie ins Repo).
 - Kalibrierungs-Export ist dauerhaft drin (Wunsch des Nutzers, 17.11.2026): „Gespeicherte Analysen“ → unten
   „Kalibrierungsdaten exportieren“ (`#bCalib`) → `zugzwang-kalibrierung-DATUM.json` mit analysierten Partien inkl.
   Engine-Daten (`ev`, `st`, Analyse-Stärke) und den PGNs der zuletzt gespielten Partien. Der Nutzer schickt immer mal

@@ -27,7 +27,8 @@ async function loadChesscom(user, st) {
       const white = (g.white.username || '').toLowerCase() === u;
       const me = white ? g.white : g.black, op = white ? g.black : g.white;
       out.push({ src: 'chess.com', pgn: g.pgn, t: (g.end_time || 0) * 1000, white, me: me.username, op: op.username, opElo: op.rating, myElo: me.rating,
-        res: me.result === 'win' ? 'w' : CC_DRAW.includes(me.result) ? 'd' : 'l', tc: g.time_class, open: openingFamily(g.eco || '') });
+        res: me.result === 'win' ? 'w' : CC_DRAW.includes(me.result) ? 'd' : 'l', tc: g.time_class, open: openingFamily(g.eco || ''),
+        ccAcc: g.accuracies || null }); // chess.com's own accuracy, only there once a Game Review was run
     }
   }
   st.done = st.idx < 0;
@@ -166,7 +167,7 @@ $('accList').onclick = e => {
 };
 $('bLoadGames').onclick = () => loadAccountGames(false, true);
 $('bRefresh').onclick = () => loadAccountGames(false);
-$('bHomeSaved').onclick = () => { renderGameList(); openModal('mSaved'); };
+$('bHomeSaved').onclick = () => { renderGameList(); openModal('mSaved'); calibLoad(); };
 $('bHomeFree').onclick = () => openModal('mAnaMenu');
 // close the menu and release its scroll lock right away, so the next screen does not open shifted
 const amGo = f => () => { closeModals(); syncScrollLock(); f(); };
