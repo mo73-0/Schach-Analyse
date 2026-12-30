@@ -67,15 +67,15 @@ function gameTime(g) {
 // Fill in stats for analyses saved before stats existed (one game per tick, in the background).
 function enrichStored() {
   const list = storedGames();
-  const g = list.find(x => x.ev && (!x.st || x.st.v !== 16 || !x.pf)); // v16 = accuracy formula back, missed mates 30.12.2026; v15 = new rule for great moves 29.12.2026; v14 = new accuracy curve 28.12.2026; v13 = forced moves not counted, brilliant fixes 27.12.2026; v12 = calibration 24.12.2026; v11 = recalibration + tricky moves 23.12.2026; v10 = `bad` text for the played move (13.12.2026); v9 = longer training lines for combinations (09.12.2026); v8 = recalibration 01.12.2026 evening; v7 = great/brilliant rules; pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
+  const g = list.find(x => x.ev && (!x.st || x.st.v !== 17 || !x.pf)); // v17 = new brilliant rule 30.12.2026; v16 = accuracy formula back, missed mates 30.12.2026; v15 = new rule for great moves 29.12.2026; v14 = new accuracy curve 28.12.2026; v13 = forced moves not counted, brilliant fixes 27.12.2026; v12 = calibration 24.12.2026; v11 = recalibration + tricky moves 23.12.2026; v10 = `bad` text for the played move (13.12.2026); v9 = longer training lines for combinations (09.12.2026); v8 = recalibration 01.12.2026 evening; v7 = great/brilliant rules; pf = permanent per-move profile (11/2026); v6 = book moves count 100 in accuracy; v5 = calibrated model + filtered multi-move training tasks with engine-checked answers
   if (!g) return;
   try {
     const pg = C.parsePgn(g.pgn);
     const pos = [pg.startFen, ...pg.moves.map(m => m.fenAfter)];
     const ev = unslim(g.ev);
     if (ev.length === pos.length) { const cl = classifyGame(pg, pos, ev); g.st = gameStats(pg, pos, ev, cl); g.pf = buildProfile(pg, pos, ev, cl, g.depth); }
-    else { g.st = { v: 16, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
-  } catch (e) { g.st = { v: 16, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+    else { g.st = { v: 17, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
+  } catch (e) { g.st = { v: 17, me: null, tr: [] }; g.pf = { v: 1, bad: true }; }
   Store.put(g);
   renderHomeExtras();
   setTimeout(enrichStored, 50);

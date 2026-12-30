@@ -74,8 +74,10 @@ const Analysis = (() => {
     k: 0.003, r0: 1300, base: 700,          // k(R) = k * (R + r0) / (base + r0)
     tE: 0.02, tG: 0.05, tI: 0.08, tM: 0.22,  // expected-points loss limits: excellent/good/inaccuracy/mistake (else blunder)
     bestRaw: 0.03,                           // engine's top move only counts as "best" if it really keeps the evaluation
-    brilTol: 0.05, brilMaxWin: 0.95, brilMinWin: 0.45,
-    bril2Tol: 0.02, bril2Max2nd: 700,        // 2nd brilliant rule: new unsafe piece, best/nearly best, not winning anyway, not worse after
+    // Brilliant (30.12.2026, fitted on 100 games with a chess.com brilliant + 38 own games): a piece is offered or left en prise
+    // (net exchange loss >= brilNet), the move is (nearly) best, the mover does not stand worse, and it is no late endgame.
+    brilNet: 1, brilLoss: 0.055, brilMinCp: -60, brilPieces: 18, brilAlt: 700, // brilAlt: not winning anyway (best other move, cp)
+    brilStayLoss: 0.02, brilStayAlt: 1000,   // a piece that was attacked before and is just left there needs clearer evidence
     greatGap: 0.07, greatMinWin: 0.42, greatMax2nd: 700,       // 29.12.2026 on 31 real games + 18 games with every move labelled (hits 39 → 55 of 97)
     missOpp: 0.10, missMin: 0.05, missMinWin: 0.30, // opponent just lost >= 0.10, this move gives >= 0.05 back and does not leave a lost position (30.12.2026)
     missMate: 3,                             // letting go of a forced mate in <= 3 (or prolonging a mate in 1) is a miss
@@ -103,6 +105,45 @@ const Analysis = (() => {
   const moveAcc = loss => Math.max(EP.accMin, 100 - EP.accA * Math.pow(loss * 100, EP.accP));
 
   // evals[i] = { lines:[{cpw, pv:[uci...]}], terminal } (white POV). Returns classification for move i.
+  // Net gain of a capture sequence on sq for the side to move (cheapest capturer first, only legal moves); null = nothing to take
+  function exchange(p, sq, d = 0) {
+    if (d > 7) return 0;
+    const caps = C.legal(p).filter(m => m.to === sq && m.captured);
+    if (!caps.length) return null;
+    const v = x => C.VAL[x.toLowerCase()] || 0;
+    caps.sort((a, b) => (v(a.piece) || 50) - (v(b.piece) || 50));
+    const m = caps[0], r = exchange(C.make(p, m), sq, d + 1);
+    return v(m.captured) - Math.max(0, r || 0) + (m.promo ? v(m.promo) - 1 : 0);
+  }
+  // Pieces (no pawns) of `side` the opponent could win if it were his move: [{sq, gain}]
+  function enPrise(p, side) {
+    const opp = side === 'w' ? 'b' : 'w', q = { ...p, turn: opp, ep: p.turn === opp ? p.ep : -1 }, out = [];
+    let caps; try { caps = C.legal(q).filter(m => m.captured); } catch (e) { return out; }
+    for (const sq of new Set(caps.map(m => m.to))) {
+      const x = p.b[sq]; if (!x || C.VAL[x.toLowerCase()] < 3) continue;
+      const gain = exchange(q, sq); if (gain > 0) out.push({ sq, gain });
+    }
+    return out;
+  }
+  // alt: evaluation (mover's view, cp) of the best other move; after: evaluation after the move
+  function isBrilliant(p0, m, fenAfter, line, loss, after, alt, inCheck) {
+    if (loss > EP.brilLoss || after < EP.brilMinCp || m.promo || p0.b.filter(Boolean).length < EP.brilPieces) return false;
+    const side = p0.turn, p1 = C.parseFen(fenAfter), v = x => (x ? C.VAL[x.toLowerCase()] || 0 : 0);
+    const top = enPrise(p1, side).sort((a, b) => b.gain - a.gain)[0];
+    if (!top || top.gain - v(m.captured) < EP.brilNet) return false;
+    const moved = top.sq === m.to, was = enPrise(p0, side).some(x => x.sq === (moved ? m.from : top.sq));
+    if (moved && !was) return true;          // a piece goes where it can be taken
+    // material balance of the move after the engine's line (up to 8 plies)
+    let q = p1, bal = v(m.captured);
+    for (const u of (line.pv || []).slice(0, 8)) {
+      const x = C.legal(q).find(y => C.uci(y) === u); if (!x) break;
+      bal += (q.turn === side ? 1 : -1) * (v(x.captured) + (x.promo ? v(x.promo) - 1 : 0));
+      q = C.make(q, x);
+    }
+    if (moved) return alt <= EP.brilAlt && bal >= -2;   // an attacked piece is given up for something
+    if (!was) return alt <= EP.brilAlt && bal >= -1;    // the move uncovers another piece
+    return loss <= EP.brilStayLoss && alt <= EP.brilStayAlt && bal >= 1 && !inCheck && m.piece.toLowerCase() !== 'k'; // an attacked piece is left there
+  }
   function classify(game, positions, evals, i, prevCls) {
     const m = game.moves[i];
     const e0 = evals[i], e1 = evals[i + 1];
@@ -121,14 +162,7 @@ const Analysis = (() => {
     const res = { loss, eb, ea, acc: moveAcc(loss), bestUci: l0.pv && l0.pv[0], isBest };
     if (C.legal(p0).length === 1) { res.type = 'best'; res.isBest = true; res.forced = true; return res; }
     const inCheck = C.inCheck(p0);
-    // Brilliant (chess.com: a good piece sacrifice; best or nearly best; not bad afterwards; not completely winning anyway)
-    if ((isBest || loss <= EP.brilTol) && eb <= EP.brilMaxWin && ea >= EP.brilMinWin && isSacrifice(m, positions[i + 1])
-      && !unsafePieces(p0, p0.turn).includes(m.from)) { // a piece that is lost anyway is no sacrifice
-      res.type = 'brilliant'; return res; }
-    if ((isBest || loss <= EP.bril2Tol) && !inCheck && !m.promo && sgn * e1.lines[0].cpw >= 0 && (!l1 || sgn * l1.cpw < EP.bril2Max2nd)) {
-      const p1 = C.parseFen(positions[i + 1]), capV = m.captured ? C.VAL[m.captured.toLowerCase()] : 0;
-      if (unsafePieces(p1, p0.turn, capV).length > unsafePieces(p0, p0.turn).length) { res.type = 'brilliant'; return res; }
-    }
+    if (!deliversMate && isBrilliant(p0, m, positions[i + 1], e1.lines[0], loss, sgn * e1.lines[0].cpw, isBest ? (l1 ? sgn * l1.cpw : -1e5) : sgn * l0.cpw, inCheck)) { res.type = 'brilliant'; return res; }
     // Great (chess.com: critical to the outcome – the only good move, or punishing an error that turns the game).
     // Not when recapturing or clearly worse anyway; escaping check and mating moves count if everything else is much weaker.
     const prevM = i > 0 ? game.moves[i - 1] : null;
