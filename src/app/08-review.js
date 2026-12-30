@@ -22,7 +22,7 @@ function renderReview() {
   const res = h.Result || '';
   const scW = res === '1-0' ? 1 : res === '0-1' ? 0 : res === '1/2-1/2' ? 0.5 : null;
   const nBl = l => l.filter(c => c.type === 'blunder').length;
-  const rw = estRating(A.accuracy(wl, 'accR'), wl.length, scW, nBl(wl)), rb = estRating(A.accuracy(bl, 'accR'), bl.length, scW == null ? null : 1 - scW, nBl(bl));
+  const rw = estRating(A.accuracy(wl), wl.length, scW, nBl(wl)), rb = estRating(A.accuracy(bl), bl.length, scW == null ? null : 1 - scW, nBl(bl));
   const winW = res === '1-0', winB = res === '0-1';
   const me = LS.get('sa_me', null);
   const nameCell = (name, color, win) => `<div class="rvp"><div class="rvn${me && name && name.toLowerCase() === me ? ' me' : ''}">${esc(name || (color === 'w' ? 'Weiß' : 'Schwarz'))}</div><div class="rva ${color}${win ? ' win' : ''}" style="background-image:url('${PIECE_SVG[color === 'w' ? 'K' : 'k']}')"></div></div>`;

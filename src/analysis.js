@@ -27,7 +27,7 @@ const Analysis = (() => {
     forced:     { label: 'Erzwungen',      sym: gSvg(gSt('M5.8 12h11M13.2 7.6l4.4 4.4-4.4 4.4', 3)),  color: '#96af8b', phrase: 'ist erzwungen' },
     inaccuracy: { desc: 'Ein kleiner Fehler: Die Stellung wird etwas schlechter, aber nichts Entscheidendes geht verloren.', label: 'Ungenau',  sym: gSvg(gQ(8.9) + gEx(16.4)), color: '#f7c631', phrase: 'ist eine Ungenauigkeit' },
     mistake:    { desc: 'Ein deutlicher Fehler, der deine Gewinnchancen spürbar senkt – etwa ein Bauer weniger oder eine klar schlechtere Stellung.', label: 'Fehler',         sym: gSvg(gQ(12)),  color: '#ffa459', phrase: 'ist ein Fehler' },
-    miss:       { desc: 'Der Gegner hatte gerade einen Fehler gemacht, und du hast die Gelegenheit, ihn zu bestrafen, nicht genutzt.', label: 'Verpasst',       sym: '<svg viewBox="0 0 24 24" width="66%" height="66%" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>', color: '#ff7769', phrase: 'verpasst eine Chance' },
+    miss:       { desc: 'Der Gegner hatte gerade einen Fehler gemacht, und du hast die Gelegenheit, ihn zu bestrafen, nicht genutzt – oder du hast ein schnelles Matt übersehen.', label: 'Verpasst',       sym: '<svg viewBox="0 0 24 24" width="66%" height="66%" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>', color: '#ff7769', phrase: 'verpasst eine Chance' },
     blunder:    { desc: 'Ein schwerer Fehler, der die Partie kippen kann – meist wird eine Figur, die Dame oder ein Matt übersehen.', label: 'Patzer',         sym: gSvg(gQ(8.2) + gQ(15.6)), color: '#fa412d', phrase: 'ist ein Patzer' },
   };
   const ORDER = ['book', 'brilliant', 'great', 'tricky', 'best', 'excellent', 'good', 'inaccuracy', 'mistake', 'miss', 'blunder'];
@@ -76,11 +76,11 @@ const Analysis = (() => {
     bestRaw: 0.03,                           // engine's top move only counts as "best" if it really keeps the evaluation
     brilTol: 0.05, brilMaxWin: 0.95, brilMinWin: 0.45,
     bril2Tol: 0.02, bril2Max2nd: 700,        // 2nd brilliant rule: new unsafe piece, best/nearly best, not winning anyway, not worse after
-    greatGap: 0.07, greatMinWin: 0.42,       // 29.12.2026 on 31 real games + 18 games with every move labelled (hits 39 → 55 of 97)
-    missOpp: 0.12, missMin: 0.05,            // opponent just lost >= 0.12 and this move gives >= 0.05 back
-    // Accuracy has its own expected-points curve (28.12.2026, 43 games): flatter and capped at +-accCap centipawns, so moves in
-    // positions that are decided anyway hardly count. Classes still use k above.
-    accK: 0.0025, accCap: 600, accA: 12, accP: 1, accMin: -40, // move accuracy = max(accMin, 100 - accA * (100*loss)^accP), book = 100, game = mean (clamped)
+    greatGap: 0.07, greatMinWin: 0.42, greatMax2nd: 700,       // 29.12.2026 on 31 real games + 18 games with every move labelled (hits 39 → 55 of 97)
+    missOpp: 0.10, missMin: 0.05, missMinWin: 0.30, // opponent just lost >= 0.10, this move gives >= 0.05 back and does not leave a lost position (30.12.2026)
+    missMate: 3,                             // letting go of a forced mate in <= 3 (or prolonging a mate in 1) is a miss
+    // 30.12.2026: the separate capped curve of 28.12. was worse on 10 fresh real games (see CLAUDE.md) – back to the loss used for the classes
+    accA: 16, accP: 0.7, accMin: -40,        // move accuracy = max(accMin, 100 - accA * (100*loss)^accP), book = 100, game = mean (clamped)
     bookExt: 6, bookLoss: 0.03,              // theory continues up to ply 6 while moves stay near-perfect
     // 23.12.2026 recalibrated on 5 new games (accuracy RMSE 5.3 → 3.1, leave-one-game-out 5.3 → 4.2): accMin −100 → −40, bookExt 10 → 6
     // 24.12.2026 checked on 10 more games (accuracy 4.6 → 3.6 there, all 15: 3.35); tM 0.30 → 0.22 (blunders 15 → 32, chess.com 39), bestRaw 0.02 → 0.03
@@ -100,14 +100,7 @@ const Analysis = (() => {
     const x = Math.max(-2000, Math.min(2000, cp));
     return 1 / (1 + Math.exp(-k * x));
   };
-  const accPts = (cp, rating) => 1 / (1 + Math.exp(-EP.accK * (rating + EP.r0) / (EP.base + EP.r0) * Math.max(-EP.accCap, Math.min(EP.accCap, cp))));
-  // curve until 28.12.2026, still the better basis for the estimated playing strength (leave-one-out 212 instead of 249)
-  const strengthAcc = loss => Math.max(EP.accMin, 100 - 16 * Math.pow(loss * 100, 0.7));
-  // cpB/cpA: evaluation before/after the move (mover's view); top: the engine's first choice
-  const moveAcc = (cpB, cpA, top, rating) => {
-    const loss = Math.max(0, accPts(cpB, rating) - accPts(cpA, rating));
-    return top && loss <= EP.bestRaw ? 100 : Math.max(EP.accMin, 100 - EP.accA * Math.pow(loss * 100, EP.accP));
-  };
+  const moveAcc = loss => Math.max(EP.accMin, 100 - EP.accA * Math.pow(loss * 100, EP.accP));
 
   // evals[i] = { lines:[{cpw, pv:[uci...]}], terminal } (white POV). Returns classification for move i.
   function classify(game, positions, evals, i, prevCls) {
@@ -125,7 +118,7 @@ const Analysis = (() => {
     let isBest = top;
     if (isBest && rawLoss > EP.bestRaw) isBest = false;
     const loss = isBest ? 0 : rawLoss;
-    const res = { loss, eb, ea, acc: moveAcc(sgn * l0.cpw, sgn * e1.lines[0].cpw, top, R), accR: strengthAcc(loss), bestUci: l0.pv && l0.pv[0], isBest };
+    const res = { loss, eb, ea, acc: moveAcc(loss), bestUci: l0.pv && l0.pv[0], isBest };
     if (C.legal(p0).length === 1) { res.type = 'best'; res.isBest = true; res.forced = true; return res; }
     const inCheck = C.inCheck(p0);
     // Brilliant (chess.com: a good piece sacrifice; best or nearly best; not bad afterwards; not completely winning anyway)
@@ -140,14 +133,18 @@ const Analysis = (() => {
     // Not when recapturing or clearly worse anyway; escaping check and mating moves count if everything else is much weaker.
     const prevM = i > 0 ? game.moves[i - 1] : null;
     const isRecapture = prevM && prevM.captured && prevM.to === m.to;
-    if (isBest && l1 && !isRecapture && eb >= EP.greatMinWin && eb - expPts(sgn * l1.cpw, R) >= EP.greatGap) { res.type = 'great'; return res; }
+    if (isBest && l1 && !isRecapture && eb >= EP.greatMinWin && sgn * l1.cpw < EP.greatMax2nd && eb - expPts(sgn * l1.cpw, R) >= EP.greatGap) { res.type = 'great'; return res; }
     if (isBest) res.type = 'best';
     else if (loss < EP.tE) res.type = 'excellent';
     else if (loss < EP.tG) res.type = 'good';
     else if (loss < EP.tI) res.type = 'inaccuracy';
     else if (loss < EP.tM) res.type = 'mistake';
     else res.type = 'blunder';
-    if (prevCls && prevCls.loss >= EP.missOpp && loss >= EP.missMin && ['inaccuracy', 'mistake', 'blunder'].includes(res.type)) res.type = 'miss';
+    if (prevCls && prevCls.loss >= EP.missOpp && loss >= EP.missMin && ea >= EP.missMinWin && ['inaccuracy', 'mistake', 'blunder'].includes(res.type)) res.type = 'miss';
+    if (l0.mate != null && Math.sign(l0.mate) === sgn && !isBest && !deliversMate) { // missed mate (chess.com: 7 of 7, 30.12.2026)
+      const n = Math.abs(l0.mate), m1 = e1.lines[0].mate, still = m1 != null && m1 !== 0 && Math.sign(m1) === sgn;
+      if (still ? n === 1 && Math.abs(m1) > 1 : n <= EP.missMate) { res.type = 'miss'; return res; }
+    }
     // Tricky (own rule, idea after chess.com's description): a good move or small inaccuracy that sets a problem –
     // a sacrifice, a check or a new attack on a piece – after which the opponent has exactly one move that holds.
     // Not when escaping check, recapturing, retreating or when the game is decided anyway. No effect on accuracy.
@@ -179,10 +176,10 @@ const Analysis = (() => {
     return res;
   }
 
-  function accuracy(list, key = 'acc') {
+  function accuracy(list) {
     // theory moves count as perfect (like chess.com; calibrated 17.11.2026: accuracy RMSE 5.6 → 5.2 / Lichess games 11.1 → 9.1)
     // forced moves (only one legal move) are not rated at all by chess.com (28 of 28 games, 27.12.2026)
-    const a = list.filter(x => x && !x.forced).map(x => (x.type === 'book' ? 100 : x[key]));
+    const a = list.filter(x => x && !x.forced).map(x => (x.type === 'book' ? 100 : x.acc));
     if (!a.length) return null;
     return Math.max(0, Math.min(100, a.reduce((s, x) => s + x, 0) / a.length));
   }
