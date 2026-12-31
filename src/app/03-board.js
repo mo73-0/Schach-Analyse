@@ -61,7 +61,8 @@ let liveTimer = null;
 function requestLive() {
   clearTimeout(liveTimer);
   Engine.cancel('live');
-  if (game && (game.trainer || (game.play && !game.play.done) || botOn())) return; // no engine help while solving / playing a drill or a bot
+  if (game && (game.trainer || (game.play && !game.play.done))) return; // no engine help while solving / playing a drill
+  if (botOn() && (game.bot.busy || !(shows('evalbar') || shows('arrow') || shows('lines')))) return; // the bot needs the engine itself
   const fen = curFen();
   liveFen = fen;
   liveLines = null; liveDepth = 0;
@@ -92,8 +93,8 @@ function currentLines() {
   }
   // play drills: the value of the engine's last search (start: value from the game analysis)
   if (game && game.play && !game.play.done) return { lines: [game.play.line || { cpw: (game.play.me === 'w' ? 1 : -1) * game.play.start, pv: [] }] };
-  // game against a bot: value of the last rated position (no live engine)
-  if (botOn()) {
+  // game against a bot without live values (bot is thinking): value of the last rated position
+  if (botOn() && !liveLines && inGamePos()) {
     for (let i = gamePly(); i >= 0; i--) { const e = posEval(i); if (e) return { lines: [{ cpw: e.lines[0].cpw, mate: e.lines[0].mate, pv: [] }], terminal: e.terminal }; }
     return null;
   }
@@ -153,7 +154,7 @@ function renderBoard() {
   // training: the game move shown at the start of a task carries its classification (colour + symbol)
   const lmCls = game && game.trainer && trainSt && trainSt.demo ? { type: trainTasks[trainIdx].type }
     : inGamePos() ? (gamePly() > 0 && game ? moveCls(gamePly() - 1) : null) : varCls();
-  const lmColor = lmCls && S.badges ? hexA(A.CLASSES[lmCls.type].color, 0.5) : 'rgba(255,255,51,.5)';
+  const lmColor = lmCls && shows('badges') ? hexA(A.CLASSES[lmCls.type].color, 0.5) : 'rgba(255,255,51,.5)';
   const targets = selected != null ? C.legal(p).filter(m => m.from === selected) : [];
   const kingInCheck = C.inCheck(p) ? p.b.indexOf(p.turn === 'w' ? 'K' : 'k') : -1;
   // task feedback (✓/✗) on the player's move: visible on that position and right after the opponent's answer
@@ -177,7 +178,7 @@ function renderBoard() {
     const tg = targets.find(m => m.to === s);
     if (tg) inner += tg.captured ? '<div class="ring"></div>' : '<div class="dot"></div>';
     if (fbSq === s) inner += fbBadge(trainSt.fb.kind);
-    else if (S.badges && lmCls && lm && s === lm.to) inner += badge(lmCls.type);
+    else if (shows('badges') && lmCls && lm && s === lm.to) inner += badge(lmCls.type);
     h += `<div class="sq ${isLight ? 'l' : 'd'}" data-s="${s}"${boardImg ? '' : ` style="background-color:${isLight ? light : dark}"`}>${inner}</div>`;
   }
   boardEl.innerHTML = h;
@@ -221,7 +222,7 @@ function renderArrows() {
   const tt = document.body.classList.contains('traindone') && trainTasks[trainIdx];
   if (tt && !trainArrow && curFen() === tt.fen) h += arrowSvg(C.sqIdx(tt.best.slice(0, 2)), C.sqIdx(tt.best.slice(2, 4)), 'rgba(129,182,76,.85)');
   else if (trainArrow) h += arrowSvg(C.sqIdx(trainArrow.slice(0, 2)), C.sqIdx(trainArrow.slice(2, 4)), 'rgba(70,140,230,.85)');
-  else if (S.arrow && game && !game.trainer && !(game.play && !game.play.done) && !botOn()) {
+  else if (game && shows('arrow') && !game.trainer && !(game.play && !game.play.done)) {
     const cl = currentLines();
     const u = cl && cl.lines[0] && cl.lines[0].pv[0];
     if (u) h += arrowSvg(C.sqIdx(u.slice(0, 2)), C.sqIdx(u.slice(2, 4)), 'rgba(129,182,76,.82)');
@@ -230,7 +231,7 @@ function renderArrows() {
 }
 function renderEvalBar() {
   const bar = $('evalbar');
-  bar.style.display = S.evalbar ? '' : 'none';
+  bar.style.display = shows('evalbar') ? '' : 'none';
   const cl = currentLines();
   let w = 50, txt = '';
   if (cl && cl.lines[0]) {
@@ -307,9 +308,9 @@ function renderEngineLines() {
   const cl = currentLines();
   const fen = curFen();
   if (Engine.status !== 'failed') {
-    $('engMeta').innerHTML = cl ? `<span>Stockfish 19 Lite · Tiefe ${cl.depth || '–'}</span><span>${cl.live && liveDepth < S.liveDepth && Engine.current ? 'rechnet …' : ''}</span>` : `<span>${Engine.status === 'loading' ? 'Stockfish 19 wird geladen …' : 'Rechnet …'}</span>`;
+    $('engMeta').innerHTML = cl && cl.depth !== undefined ? `<span>Stockfish 19 Lite · Tiefe ${cl.depth || '–'}</span><span>${cl.live && liveDepth < S.liveDepth && Engine.current ? 'rechnet …' : ''}</span>` : `<span>${Engine.status === 'loading' ? 'Stockfish 19 wird geladen …' : 'Rechnet …'}</span>`;
   }
-  if (!cl) { el.innerHTML = ''; return; }
+  if (!cl || (!cl.terminal && botOn() && !(cl.lines[0].pv || []).length)) { el.innerHTML = ''; return; }
   if (cl.terminal) { el.innerHTML = `<div class="line"><span class="sc ${cl.lines[0].cpw < 0 ? 'neg' : ''}">${fmtScore(cl.lines[0], cl.terminal)}</span><span class="pv">${cl.terminal === 'mate' ? 'Schachmatt' : 'Remis'}</span></div>`; return; }
   el.innerHTML = cl.lines.slice(0, Math.max(S.lines, 1)).map((L, k) => {
     const sans = pvToSan(fen, L.pv, 10);
@@ -380,7 +381,7 @@ async function classifyVariation() {
   try {
     for (;;) {
       const v = variation;
-      if (!v || !game || game.trainer || game.play || botOn()) break;
+      if (!v || !game || game.trainer || game.play) break;
       const k = v.moves.findIndex(m => m.cls === undefined);
       if (k < 0) break;
       const mv = v.moves[k], b = v.base;
@@ -428,9 +429,9 @@ function renderVarFeedback(card) {
 }
 function renderFeedback() {
   const card = $('fbCard');
-  if (game && !game.trainer && !game.play && !botOn() && !inGamePos()) { renderVarFeedback(card); return; }
+  if (game && !game.trainer && !game.play && !(botOn() && !shows('badges')) && !inGamePos()) { renderVarFeedback(card); return; }
   const p = gamePly();
-  if (!game || game.trainer || game.play || botOn() || !inGamePos() || p === 0) {
+  if (!game || game.trainer || game.play || (botOn() && !shows('badges')) || !inGamePos() || p === 0) {
     if (game && !game.free && p === 0 && inGamePos()) {
       card.style.display = '';
       const h = game.headers;
@@ -539,7 +540,7 @@ function movesGridHtml(curPly) {
   let h = '';
   const cell = i => {
     const m = game.moves[i], c = moveCls(i);
-    return `<div class="mv ${curPly === i + 1 ? 'cur' : ''}" data-ply="${i + 1}">${c ? badge(c.type) : ''}${esc(m.san)}</div>`;
+    return `<div class="mv ${curPly === i + 1 ? 'cur' : ''}" data-ply="${i + 1}">${c && !(botOn() && !shows('badges')) ? badge(c.type) : ''}${esc(m.san)}</div>`;
   };
   let i = 0, num = C.parseFen(game.startFen).full;
   if (startBlack) { h += `<div class="no">${num}.</div><div class="mv">…</div>${cell(0)}`; i = 1; num++; }
@@ -571,7 +572,7 @@ function renderVarbar() {
     let s = '';
     if (white) s = num + '. ';
     else if (k === 0) s = num + '… ';
-    const bd = m.cls && S.badges ? badge(m.cls.type, 'vb') : '';
+    const bd = m.cls && shows('badges') ? badge(m.cls.type, 'vb') : '';
     s += k === variation.idx - 1 ? `<b style="color:#fff">${bd}${esc(m.san)}</b>` : bd + esc(m.san);
     if (!white) num++;
     white = !white;

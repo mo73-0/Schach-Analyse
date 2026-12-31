@@ -63,6 +63,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - Live-Spielen auf Lichess (Board-API: nur Schnell/Klassisch, Blitz nur bei Herausforderungen; keine Engine-Hilfe) / chess.com (nicht möglich,
   API nur lesend) – vom Nutzer am 12.12.2026 verworfen, nur als Info.
 
+- **Eigener Bereich „Gegen den Computer spielen“** (Idee 31.12.2026, „vielleicht später“): Partie gegen Bot ganz ohne Anzeigen, am Ende die normale Partieanalyse. Das Spielen auf dem Analysebrett bleibt daneben bestehen.
 - **Wochenrückblick** (besprochen 21.12.2026, vom Nutzer zurückgestellt – „im Hinterkopf behalten“): wöchentliche Zusammenfassung (Partien, Entwicklung,
   häufigster Fehler, passende Übung). Sorge des Nutzers: App überladen. Vorschlag war: als Abschnitt in „Dein Spiel“ statt eigener Startkarte.
 - **App-Symbol** (21.12.2026): Nutzer gefällt das alte nicht mehr ganz; Konzepte A (Bewertungsverlauf), B (Z mit Zugpfeil), C (Brettausschnitt) gezeigt,
@@ -374,8 +375,9 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
 - **Bewertungen auf dem Analysebrett** (31.12.2026, Wunsch): auch freie Züge (`game.free`) bekommen Symbol, Feedback-Karte und Symbole in der Zugliste. `classifyFree` (03-board) bewertet Zug für Zug
   im Hintergrund (`evalFen`), Ergebnis am Zug selbst: `m.raw`, `m.cls` (mit Theoriezügen), `m.e0`/`m.ev`. Zugriff überall über `moveCls(i)`/`posEval(i)` statt `cls`/`evals`. Nicht bei Übungen (`game.play`/`trainer`).
 - **Gegen Bot spielen** (31.12.2026, Wunsch, `app/12a-bot.js`): Start im Stellungsaufbau (Leiste „Gegen Bot“) oder auf dem Analysebrett (`#botCard`, „Ab hier gegen Bot spielen“, ab der angezeigten Stellung,
-  vorherige Züge bleiben). Fenster `#mBot`: 8 Stufen (`BOTS`, `S.botLevel`) + eigene Farbe. Zustand `game.bot`, `botOn()` = läuft. Während der Partie: keine Pfeile, Engine-Zeilen, Feedback-Karte (`body.botplay`), aber Leiste und
-  Zugsymbole sichtbar (wie bei den Ausspiel-Übungen gewünscht); „Zug zurücknehmen“, „Aufgeben“. Danach normales Analysebrett + „Nochmal“. Wird nicht gespeichert, zählt nicht für Statistiken; Verlassen beendet die Partie.
+  vorherige Züge bleiben). Fenster `#mBot`: 8 Stufen (`BOTS`, `S.botLevel`) + eigene Farbe. Zustand `game.bot`, `botOn()` = läuft. Während der Partie sind alle Anzeigen
+  einzeln schaltbar (Wunsch 31.12.2026): Knöpfe auf der Karte „Bewertungsleiste · Zugbewertung (Symbole + Erklärung) · Bester Zug · Engine-Linien“ (`shows(k)`, `S.botShow`, Startwert = Einstellungen; gilt nur für Bot-Partien).
+  Live-Engine nur, wenn der Nutzer am Zug ist (der Bot rechnet auf derselben Engine). „Zug zurücknehmen“, „Aufgeben“. Danach normales Analysebrett + „Nochmal“. Wird nicht gespeichert, zählt nicht für Statistiken; Verlassen beendet die Partie.
   Stärke: Stockfish `UCI_Elo` geht nur bis ~1320 herunter, daher eigene Wahl (`botPick`): flache Suche über (fast) alle Züge + Zufallsrauschen, in `slip` der Züge stark vergrößert. Stufe 3 an den Kalibrierpartien geeicht
   (Verlust je Zug Mensch ~690: 0,041; Patzer 5 %, Bot Eigenspiel 0,035–0,04, Patzer 2–3 %), die übrigen über Partien der Stufen gegeneinander. Elo-Zahlen sind grobe Schätzungen; Rückmeldung des Nutzers abwarten.
 - **Stellung aus Bild erkennen** (27.12.2026, `app/12c-recognize.js`, Knopf „Bild“ im Stellungsaufbau): Bild wählen (Fotomediathek/Kamera) → automatische

@@ -17,6 +17,10 @@ const BOTS = [
 ];
 // game.bot = { level, me, base (plies before the bot game), busy, n (turn token), done, msg, sub }
 const botOn = () => !!(game && game.bot && !game.bot.done);
+// Displays (bar, move ratings, arrow, engine lines): the settings apply everywhere; games against a bot have their own
+// switches on the card (S.botShow, starts with the values from the settings), so the other analyses stay unchanged.
+const BOT_SHOW = [['evalbar', 'Bewertungsleiste'], ['badges', 'Zugbewertung'], ['arrow', 'Bester Zug'], ['lines', 'Engine-Linien']];
+const shows = k => { const v = k === 'lines' ? true : S[k]; return botOn() && S.botShow && S.botShow[k] !== undefined ? S.botShow[k] : v; };
 
 function botPick(lines, sg, o) {
   const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
@@ -49,7 +53,7 @@ function botFinish(r) {
 }
 async function botTurn() {
   const B = game.bot, n = ++B.n, g = game, o = BOTS[B.level - 1];
-  B.busy = true; renderBotCard();
+  B.busy = true; clearTimeout(liveTimer); Engine.cancel('live'); renderBotCard();
   const fen = positions[positions.length - 1], t0 = performance.now();
   let u = null;
   try {
@@ -108,6 +112,7 @@ function botCanUndo() { const B = game.bot; return positions.slice(B.base, -1).s
 function renderBotCard() {
   const el = $('botCard'), on = botOn();
   document.body.classList.toggle('botplay', on);
+  document.body.classList.toggle('botnolines', on && !shows('lines'));
   if (!game || !game.free || game.trainer || game.play) { el.style.display = 'none'; return; }
   const B = game.bot, over = !!C.status(C.parseFen(curFen()));
   const here = over ? '' : `<button class="iconbtn" data-bot="here">${B ? 'Ab hier gegen Bot' : BOT_ICON + 'Ab hier gegen Bot spielen'}</button>`;
@@ -115,10 +120,13 @@ function renderBotCard() {
   el.style.display = B || here ? '' : 'none';
   if (!B) el.innerHTML = here;
   else if (on) el.innerHTML = `<div class="bott">${B.busy ? 'Bot überlegt …' : 'Du bist am Zug'}</div>
-    <div class="row"><button class="iconbtn" data-bot="undo"${botCanUndo() ? '' : ' disabled'}>Zug zurücknehmen</button><button class="iconbtn" data-bot="give">Aufgeben</button></div>`;
+    <div class="row"><button class="iconbtn" data-bot="undo"${botCanUndo() ? '' : ' disabled'}>Zug zurücknehmen</button><button class="iconbtn" data-bot="give">Aufgeben</button></div>
+    <div class="chips">${BOT_SHOW.map(([k, t]) => `<button class="chip${shows(k) ? ' on' : ''}" data-show="${k}" aria-pressed="${shows(k)}">${t}</button>`).join('')}</div>`;
   else el.innerHTML = `<div class="bott">${B.msg}</div>${B.sub ? `<div class="bots">${B.sub}</div>` : ''}<div class="row"><button class="primary" data-bot="again">Nochmal</button>${here}</div>`;
 }
 $('botCard').onclick = e => {
+  const sw = e.target.closest('[data-show]');
+  if (sw && botOn()) { const k = sw.dataset.show; S.botShow = Object.assign({}, S.botShow, { [k]: !shows(k) }); saveSettings(); renderBoardAndInfo(); return; }
   const b = e.target.closest('[data-bot]'); if (!b || !game) return;
   const a = b.dataset.bot, B = game.bot;
   if (a === 'here') openBot();
