@@ -3,8 +3,8 @@
 // ---------- training: learn from own mistakes ----------
 let trainTasks = [], trainIdx = 0, trainArrow = null, trainSt = null;
 const trainProg = () => LS.get('sa_train', {});
-const TASK_GAMES = 20, TASK_OPEN = 20;
-function buildTasks(includeSolved = false, noLimit = false) {
+const TASK_GAMES = 20, TASK_OPEN = 50;
+function buildTasks(includeSolved = false) {
   const prog = trainProg();
   const all = [];
   for (const g of storedGames()) {
@@ -16,7 +16,7 @@ function buildTasks(includeSolved = false, noLimit = false) {
   // only tasks from the last TASK_GAMES games (by game time), at most TASK_OPEN open ones, newest first
   const recent = new Set(storedGames().filter(g => g.st && g.st.me).sort((a, b) => gameTime(b) - gameTime(a)).slice(0, TASK_GAMES).map(g => g.id));
   return all.filter(t => recent.has(t.id.slice(0, t.id.lastIndexOf(':'))) && !(prog[t.id] && prog[t.id].ok))
-    .sort((a, b) => b.gt - a.gt || a.ply - b.ply).slice(0, noLimit ? Infinity : TASK_OPEN);
+    .sort((a, b) => b.gt - a.gt || a.ply - b.ply).slice(0, TASK_OPEN);
 }
 function renderTrainHome() {
   const el = $('trainHome');
@@ -26,8 +26,6 @@ function renderTrainHome() {
   el.style.display = '';
   const prog = trainProg();
   const solved = buildTasks(true).filter(t => prog[t.id] && prog[t.id].ok).length;
-  // real numbers: all open tasks of the last games (the list itself shows at most TASK_OPEN) and solved today
-  const openAll = buildTasks(false, true).length;
   const day0 = new Date(); day0.setHours(0, 0, 0, 0);
   const today = Object.values(prog).filter(x => x && x.ok && x.at >= day0.getTime()).length;
   // focus: all tasks or only one kind of mistake (the biggest weakness from „Dein Spiel“ is marked)
@@ -41,7 +39,7 @@ function renderTrainHome() {
   const n = trainFocus === 'all' ? tasks.length : groups[trainFocus];
   el.innerHTML = `<div class="cardhead"><h3>Training</h3></div><div class="trmain"><div class="trsec">Aus Fehlern lernen</div>
     <div class="trexp">Spiele Stellungen aus deinen Partien nach, in denen du danebengegriffen hast – und finde diesmal den besten Zug.</div>` + (tasks.length
-    ? chips + `<div class="trrow"><div><b>${trainFocus === 'all' && openAll > n ? `${n} von ${openAll} offenen Aufgaben` : `${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}`}</b>${trainFocus === 'all' ? ' aus deinen Fehlern' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}${today ? `<div class="sub">Heute ${today} gelöst</div>` : ''}</div><button class="primary" id="bTrain">Starten</button></div>`
+    ? chips + `<div class="trrow"><div><b>${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}</b>${trainFocus === 'all' ? ' aus deinen Fehlern' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}${today ? `<div class="sub">Heute ${today} gelöst</div>` : ''}</div><button class="primary" id="bTrain">Starten</button></div>`
     : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Neue kommen mit deinen nächsten analysierten Partien.</div>`) +
     `</div><div class="trsec trsec2">Übungen für dich</div><div class="trexp">Kurze Übungen zu dem, was dich in deinen letzten Partien am meisten Punkte kostet.</div>` +
     drillRecHtml() + `<button class="trall" id="bAllDrills"><span>Alle Übungen</span><span class="clkarr">›</span></button>`;

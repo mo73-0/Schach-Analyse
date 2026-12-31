@@ -137,7 +137,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Statistik/Aufgaben/Profil bleiben. Endgültig nur über Einstellungen → Daten → „Archiv endgültig löschen“ (`wipeArchive`, auch `sa_train`),
   dort auch Übersicht (`renderArchiveInfo`). Sicherung (Format 2) enthält `archive` (alle Datensätze); alte Sicherungen (Format 1, `sa_games`) werden beim Neustart migriert.
   Sicherung/Wiederherstellung als JSON-Datei unter Einstellungen → ganz unten „Daten“ (nicht eingeklappt, nur bewusst weit unten).
-- „Aus Fehlern lernen“ nimmt nur Aufgaben aus den letzten 20 eigenen Partien, höchstens 20 offene, neueste zuerst (`TASK_GAMES`, `TASK_OPEN`).
+- „Aus Fehlern lernen“ nimmt nur Aufgaben aus den letzten 20 eigenen Partien, höchstens 50 offene, neueste zuerst (`TASK_GAMES`, `TASK_OPEN`; seit 31.12.2026 50 statt 20, Wunsch: alle am Stück spielbar, Zahl darf aber nicht endlos wachsen; ältere werden nur nicht angezeigt, die Daten bleiben für die Statistik). Anzeige, Chips und Runde nutzen dieselbe Liste.
   Schwerpunkt-Auswahl (Chips „Alle“ + je Fehlerursache mit Anzahl, `trainFocus` in `sa_trainfocus`, Zuordnung `taskCause` über `CAUSES[c].train`);
   die größte Baustelle aus „Dein Spiel“ ist als „Schwerpunkt“ markiert (`topCause`).
   **Startkarte „Training“ (Umbau 14.12.2026, Wunsch: aufgeräumter, Aufgaben stechen heraus, Übungen nur Zusatz):** Überschrift
@@ -162,8 +162,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   Quiz-Übungen in `#viewDrill` (Layout wie „Kritische Momente“, eigenes antippbares Brett `drillBoard` mit Pfeilen – seit 14.12.2026 optisch wie das Hauptbrett: gelbe `.hl`-Markierung für letzten Zug/Auswahl, Punkte/Ringe für mögliche Züge, Schach-Glühen, Koordinaten nur bei `S.coords`, gleiche Pfeilform `arrowSvg(…, flip)`; ausgewählte Figur nochmal antippen = abwählen; Zug-Übungen (`MOVE_DRILLS`: predict, opening, cand, ab) auch per Drag & Drop wie das Hauptbrett (`drDrag`, `.dragpc`/`.dragsq`, Feldeingabe zentral in `drillSquare`); auch „Kritische Momente“ nutzt `drillBoard`), je 10 Stellungen,
   höchstens eine je Partie (`pickSpread`). Ergebnisse in `sa_drills` (je Übung letzte 50, Anzeige „Zuletzt X von N“), Kritische Momente
   zusätzlich weiter in `sa_crit`. Übung ausgegraut, wenn < 3 passende Stellungen. `Engine.search` braucht immer `depth` (sonst hängt sie).
-  Startkarte zeigt die echte Zahl: „20 von N offenen Aufgaben“ (`buildTasks(false, true)` = alle offenen der letzten 20 Partien
-  ohne Obergrenze) und „Heute X gelöst · Y gelöst insgesamt“ (`sa_train[id].at` = Zeitpunkt, seit 09.12.2026).
+  Startkarte zeigt „N offene Aufgaben“ (seit 31.12.2026 statt „20 von N“, war missverständlich) und „Heute X gelöst · Y gelöst insgesamt“ (`sa_train[id].at` = Zeitpunkt, seit 09.12.2026).
 - **Tiefenanalyse „Dein Spiel“** (seit 01.12.2026, Stufe 1): Startkarte `#insCard` (größte Baustelle = Ursache mit dem größten Anteil
   verlorener erwarteter Punkte), Ansicht `#viewInsights` (`renderInsights`) – reines Statistik-/Erkenntnis-Werkzeug, **kein Üben dort**:
   Fehlerursachen (letzte 50 Partien, Tipp → Erklärung, Beispiele öffnen die Partie am Zug), Spielphasen, Zeit
