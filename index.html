@@ -845,7 +845,7 @@ body.land #viewSetup{max-width:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="2ef6652b";window.SA_BUILT="31.12.2026 02:05";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="bce7ef12";window.SA_BUILT="31.12.2026 02:58";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -8545,7 +8545,7 @@ function openSetup(fen) {
     b = setupBoardFrom(parts[0]); turn = parts[1] === 'b' ? 'b' : 'w';
     const c = parts[2] || '-'; castle = { K: c.includes('K'), Q: c.includes('Q'), k: c.includes('k'), q: c.includes('q') };
     if (parts[3] && parts[3] !== '-') try { ep = C.sqIdx(parts[3]); } catch (e) {}
-  } else b = setupBoardFrom(SETUP_START);
+  } else b = new Array(64).fill(null); // empty board; the start position is one tap away („Brett zurücksetzen“)
   setup = { b, turn, castle, ep, flip: false };
   showView('setup');
   scrollToLocked(0); // the page may still be locked at the scroll position of the menu window

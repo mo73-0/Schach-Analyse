@@ -66,7 +66,7 @@ function openSetup(fen) {
     b = setupBoardFrom(parts[0]); turn = parts[1] === 'b' ? 'b' : 'w';
     const c = parts[2] || '-'; castle = { K: c.includes('K'), Q: c.includes('Q'), k: c.includes('k'), q: c.includes('q') };
     if (parts[3] && parts[3] !== '-') try { ep = C.sqIdx(parts[3]); } catch (e) {}
-  } else b = setupBoardFrom(SETUP_START);
+  } else b = new Array(64).fill(null); // empty board; the start position is one tap away („Brett zurücksetzen“)
   setup = { b, turn, castle, ep, flip: false };
   showView('setup');
   scrollToLocked(0); // the page may still be locked at the scroll position of the menu window
