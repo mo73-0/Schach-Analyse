@@ -845,7 +845,7 @@ body.land #viewSetup{max-width:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="16766ecc";window.SA_BUILT="31.12.2026 01:59";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="2ef6652b";window.SA_BUILT="31.12.2026 02:05";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -7025,7 +7025,7 @@ function currentKeyPoints() {
 // ---------- training: learn from own mistakes ----------
 let trainTasks = [], trainIdx = 0, trainArrow = null, trainSt = null;
 const trainProg = () => LS.get('sa_train', {});
-const TASK_GAMES = 20, TASK_OPEN = 50;
+const TASK_GAMES = 30;
 function buildTasks(includeSolved = false) {
   const prog = trainProg();
   const all = [];
@@ -7035,10 +7035,10 @@ function buildTasks(includeSolved = false) {
     for (const t of g.st.tr) all.push(Object.assign({ id: g.id + ':' + t.ply, color: g.st.me, h, gt: gameTime(g) }, t));
   }
   if (includeSolved) return all;
-  // only tasks from the last TASK_GAMES games (by game time), at most TASK_OPEN open ones, newest first
+  // only tasks from the last TASK_GAMES games (by game time), oldest first, so that the own mistake is not fresh in memory
   const recent = new Set(storedGames().filter(g => g.st && g.st.me).sort((a, b) => gameTime(b) - gameTime(a)).slice(0, TASK_GAMES).map(g => g.id));
   return all.filter(t => recent.has(t.id.slice(0, t.id.lastIndexOf(':'))) && !(prog[t.id] && prog[t.id].ok))
-    .sort((a, b) => b.gt - a.gt || a.ply - b.ply).slice(0, TASK_OPEN);
+    .sort((a, b) => a.gt - b.gt || a.ply - b.ply);
 }
 function renderTrainHome() {
   const el = $('trainHome');
@@ -7061,7 +7061,7 @@ function renderTrainHome() {
   const n = trainFocus === 'all' ? tasks.length : groups[trainFocus];
   el.innerHTML = `<div class="cardhead"><h3>Training</h3></div><div class="trmain"><div class="trsec">Aus Fehlern lernen</div>
     <div class="trexp">Spiele Stellungen aus deinen Partien nach, in denen du danebengegriffen hast – und finde diesmal den besten Zug.</div>` + (tasks.length
-    ? chips + `<div class="trrow"><div><b>${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}</b>${trainFocus === 'all' ? ' aus deinen Fehlern' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}${today ? `<div class="sub">Heute ${today} gelöst</div>` : ''}</div><button class="primary" id="bTrain">Starten</button></div>`
+    ? chips + `<div class="trrow"><div><b>${n} ${n === 1 ? 'offene Aufgabe' : 'offene Aufgaben'}</b>${trainFocus === 'all' ? '' : ` · ${esc(Insights.CAUSES[trainFocus].label)}`}${today ? `<div class="sub">Heute ${today} gelöst</div>` : ''}</div><button class="primary" id="bTrain">Starten</button></div>`
     : `<div class="hint" style="margin:0">Gerade keine offenen Aufgaben${solved ? ` – ${solved} gelöst` : ''}. Neue kommen mit deinen nächsten analysierten Partien.</div>`) +
     `</div><div class="trsec trsec2">Übungen für dich</div><div class="trexp">Kurze Übungen zu dem, was dich in deinen letzten Partien am meisten Punkte kostet.</div>` +
     drillRecHtml() + `<button class="trall" id="bAllDrills"><span>Alle Übungen</span><span class="clkarr">›</span></button>`;
