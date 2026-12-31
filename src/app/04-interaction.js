@@ -107,6 +107,7 @@ boardEl.addEventListener('pointerdown', e => {
   // play drills: only your own pieces, and not while the engine is thinking
   if (game.play && !game.play.done && (game.play.busy || C.parseFen(curFen()).turn !== game.play.me)) return;
   // game against a bot: only your own turn; while browsing earlier moves a tap returns to the current position
+  if (botView() && !botOn()) return; // finished: result is shown, free moves after „Analysieren“
   if (botOn()) {
     if (variation || ply !== positions.length - 1) { goto(positions.length - 1); return; }
     if (game.bot.busy || C.parseFen(curFen()).turn !== game.bot.me) return;
@@ -241,7 +242,7 @@ function openModal(id) { $(id).classList.add('open'); }
 // so the body is pinned with position:fixed and the scroll position restored afterwards).
 let scrollLockY = null;
 function syncScrollLock() {
-  const open = !!document.querySelector('.modal.open, #anaov.open, #clockView.open, body.trainfit, body.lockview, body.setupfit, #recView.open');
+  const open = !!document.querySelector('.modal.open, #anaov.open, #clockView.open, body.trainfit, body.lockview, body.setupfit, body.botfit, #recView.open');
   const b = document.body.style;
   if (open && scrollLockY == null) {
     scrollLockY = window.scrollY;

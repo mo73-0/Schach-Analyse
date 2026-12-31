@@ -631,7 +631,21 @@ body.land #viewSetup{max-width:none}
 .botlv{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--panel2);border:0;border-radius:10px;padding:11px 14px;margin-bottom:6px;color:#fff;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}.botlv small{color:var(--muted);font-size:14px;font-weight:400}.botlv.on{box-shadow:inset 0 0 0 2px var(--accent)}
 .botside{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}.botside .botlv{justify-content:center;margin:0}.botlbl{color:var(--muted);font-size:14px;margin:12px 0 6px}
 #botCard .bott{font-weight:600;font-size:16px}#botCard .bots{color:var(--muted);font-size:14px;margin-top:2px}#botCard .row{margin-top:10px}#botCard .row button{flex:1 1 0}#botCard.plain{background:none;padding:0}#botCard.plain button{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
-body.botnolines #engCard{display:none!important}#botCard .chips{margin:12px 0 0}#botCard .chip{background:var(--panel2);padding:7px 12px}#botCard .chip.on{background:var(--accent)}
+#botPlay{display:none}body.botfit #botPlay{display:flex;flex-direction:column;min-width:0;box-sizing:border-box}
+body.botfit #viewBoard .controls,body.botfit #viewBoard .varbar,body.botfit #viewBoard .side{display:none!important}
+body.botfit:not(.land) #viewBoard{grid-template-columns:minmax(0,1fr)}body.botfit:not(.land) .boardrow{margin:0 auto}body.botfit:not(.land) .boardwrap{max-width:none}
+body.botfit .app{padding-bottom:0}body.land.botfit #botPlay{grid-column:2}
+.bpinfo{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.bprow{height:30px;flex:none;display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap;overflow:hidden;padding:0 4px}.bprow b{font-weight:600}.bprow span:last-child:not(.badge){color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis}
+.bprow .badge{position:static;width:20px;height:20px;flex:none}.bpwait{width:20px;height:20px;border-radius:50%;background:var(--panel2);flex:none}
+.bpline{height:26px;flex:none;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;padding:0 4px}.bpline>span:last-child{overflow:hidden;text-overflow:ellipsis}.bpline .sc{flex:none;min-width:46px;box-sizing:border-box;text-align:center;font-size:12px}
+.bpline .sc{background:#fff;color:#262421;border-radius:3px;padding:2px 5px;font-weight:700}.bpline .sc.neg{background:#403d39;color:#fff}
+.bpres{height:46px;flex:none;text-align:center;line-height:1.25}.bpres b{display:block;font-size:19px}.bpres span{color:var(--muted);font-size:14px}
+.bpstrip{height:48px;flex:none;display:flex;align-items:center}.bpstrip>button{flex:none;width:44px;height:44px;background:none;border:0;color:#fff;font-size:30px;line-height:1;padding:0 0 4px}.bpstrip>button:disabled{opacity:.3}
+.bpmoves{flex:1;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;overscroll-behavior:contain;position:relative}.bpmoves::-webkit-scrollbar{display:none}
+.bpmoves i{font-style:normal;color:var(--muted);font-size:15px;margin-left:10px;flex:none}.bpmoves button{flex:none;background:none;border:0;border-radius:6px;color:#fff;font:inherit;font-size:16px;font-weight:600;padding:7px 8px}.bpmoves button.cur{background:var(--panel2)}
+.bpbar{height:58px;flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.bpbar button{background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600;padding:0}.bpbar button:disabled{opacity:.35}.bpbar button.act{color:var(--accent)}
+.bpend{height:58px;flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}.bpend button{height:46px}
 .anaopt{display:flex;align-items:center;gap:14px;width:100%;background:var(--panel2);border:0;border-radius:12px;padding:14px 16px;margin-bottom:10px;color:#fff;font:inherit;font-size:17px;text-align:left;cursor:pointer}.anaopt span{color:var(--accent);line-height:0}.anaopt b{font-weight:600}
 </style>
 </head>
@@ -679,7 +693,7 @@ body.botnolines #engCard{display:none!important}#botCard .chips{margin:12px 0 0}
   <div class="layout" id="viewBoard" style="display:none">
     <div class="main">
       <div class="player" id="pTop"></div>
-      <div class="boardrow">
+      <div class="boardrow" id="boardrow">
         <div class="evalbar" id="evalbar"><div class="fill" id="evalfill"></div><div class="lbl top" id="evtop"></div><div class="lbl bot" id="evbot"></div></div>
         <div class="boardwrap" id="boardwrap">
           <div class="board" id="board"></div>
@@ -695,6 +709,7 @@ body.botnolines #engCard{display:none!important}#botCard .chips{margin:12px 0 0}
         <button id="bLast" aria-label="Ende"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16.5 5H19v14h-2.5zM4.5 5v14l10-7z"/></svg></button>
       </div>
       <div class="varbar" id="varbar" style="display:none"><span id="vartext"></span><button class="linkbtn" id="bExitVar">Zurück zur Partie</button></div>
+      <div id="botPlay"></div>
     </div>
     <div class="side">
       <div class="card" id="botCard" style="display:none"></div>
@@ -831,6 +846,10 @@ body.botnolines #engCard{display:none!important}#botCard .chips{margin:12px 0 0}
   <button class="anaopt" id="amSetup"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></span><b>Stellung aufbauen</b></button>
   <button class="anaopt" id="amPgn"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg></span><b>PGN oder FEN einfügen</b></button>
 </div></div>
+<div class="modal" id="mBotOpt"><div class="sheet">
+  <h2>Optionen <button class="iconbtn" data-close>✕</button></h2>
+  <div id="botOptBox"></div>
+</div></div>
 <div class="modal" id="mBot"><div class="sheet">
   <h2>Gegen Bot spielen <button class="iconbtn" data-close>✕</button></h2>
   <div id="botBox"></div>
@@ -854,7 +873,7 @@ body.botnolines #engCard{display:none!important}#botCard .chips{margin:12px 0 0}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="6f025d6c";window.SA_BUILT="31.12.2026 03:44";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="802b956a";window.SA_BUILT="31.12.2026 04:26";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -3078,7 +3097,7 @@ function requestLive() {
   clearTimeout(liveTimer);
   Engine.cancel('live');
   if (game && (game.trainer || (game.play && !game.play.done))) return; // no engine help while solving / playing a drill
-  if (botOn() && (game.bot.busy || !(shows('evalbar') || shows('arrow') || shows('lines')))) return; // the bot needs the engine itself
+  if (botView() && (game.bot.busy || !(shows('evalbar') || shows('arrow') || shows('lines')))) return; // the bot needs the engine itself
   const fen = curFen();
   liveFen = fen;
   liveLines = null; liveDepth = 0;
@@ -3110,7 +3129,7 @@ function currentLines() {
   // play drills: the value of the engine's last search (start: value from the game analysis)
   if (game && game.play && !game.play.done) return { lines: [game.play.line || { cpw: (game.play.me === 'w' ? 1 : -1) * game.play.start, pv: [] }] };
   // game against a bot without live values (bot is thinking): value of the last rated position
-  if (botOn() && !liveLines && inGamePos()) {
+  if (botView() && !liveLines && inGamePos()) {
     for (let i = gamePly(); i >= 0; i--) { const e = posEval(i); if (e) return { lines: [{ cpw: e.lines[0].cpw, mate: e.lines[0].mate, pv: [] }], terminal: e.terminal }; }
     return null;
   }
@@ -3170,7 +3189,9 @@ function renderBoard() {
   // training: the game move shown at the start of a task carries its classification (colour + symbol)
   const lmCls = game && game.trainer && trainSt && trainSt.demo ? { type: trainTasks[trainIdx].type }
     : inGamePos() ? (gamePly() > 0 && game ? moveCls(gamePly() - 1) : null) : varCls();
-  const lmColor = lmCls && shows('badges') ? hexA(A.CLASSES[lmCls.type].color, 0.5) : 'rgba(255,255,51,.5)';
+  const rated = botView() && inGamePos() && gamePly() > 0 ? botRated(gamePly() - 1) : shows('badges');
+  const mine = botOwnBadge(lm); // game against a bot: the own move keeps its symbol after the bot's answer
+  const lmColor = lmCls && rated ? hexA(A.CLASSES[lmCls.type].color, 0.5) : 'rgba(255,255,51,.5)';
   const targets = selected != null ? C.legal(p).filter(m => m.from === selected) : [];
   const kingInCheck = C.inCheck(p) ? p.b.indexOf(p.turn === 'w' ? 'K' : 'k') : -1;
   // task feedback (✓/✗) on the player's move: visible on that position and right after the opponent's answer
@@ -3194,7 +3215,8 @@ function renderBoard() {
     const tg = targets.find(m => m.to === s);
     if (tg) inner += tg.captured ? '<div class="ring"></div>' : '<div class="dot"></div>';
     if (fbSq === s) inner += fbBadge(trainSt.fb.kind);
-    else if (shows('badges') && lmCls && lm && s === lm.to) inner += badge(lmCls.type);
+    else if (rated && lmCls && lm && s === lm.to) inner += badge(lmCls.type);
+    else if (mine && s === mine.to) inner += badge(mine.cls.type);
     h += `<div class="sq ${isLight ? 'l' : 'd'}" data-s="${s}"${boardImg ? '' : ` style="background-color:${isLight ? light : dark}"`}>${inner}</div>`;
   }
   boardEl.innerHTML = h;
@@ -3305,7 +3327,7 @@ function renderPlayers() {
   const row = color => {
     const name = color === 'w' ? h.White : h.Black, elo = color === 'w' ? h.WhiteElo : h.BlackElo;
     const ck = clockOf(color);
-    return `<span class="av ${color}">${color === 'w' ? '♔' : '♚'}</span><span class="pinfo"><span class="pname"><span class="pn">${esc(name || (color === 'w' ? 'Weiß' : 'Schwarz'))}</span>${elo && elo !== '?' ? `<span class="elo">(${esc(elo)})</span>` : ''}</span>${matHtml(color)}</span>${ck ? `<span class="clk">${esc(ck)}</span>` : ''}`;
+    return `<span class="av ${color}">${color === 'w' ? '♔' : '♚'}</span><span class="pinfo"><span class="pname"><span class="pn">${esc(name || (color === 'w' ? 'Weiß' : 'Schwarz'))}</span>${elo && elo !== '?' ? `<span class="elo">(${esc(elo)})</span>` : ''}${botOn() && game.bot.busy && color !== game.bot.me ? '<span class="elo">überlegt …</span>' : ''}</span>${matHtml(color)}</span>${ck ? `<span class="clk">${esc(ck)}</span>` : ''}`;
   };
   $('pTop').innerHTML = row(flipped ? 'w' : 'b');
   $('pBot').innerHTML = row(flipped ? 'b' : 'w');
@@ -3326,7 +3348,8 @@ function renderEngineLines() {
   if (Engine.status !== 'failed') {
     $('engMeta').innerHTML = cl && cl.depth !== undefined ? `<span>Stockfish 19 Lite · Tiefe ${cl.depth || '–'}</span><span>${cl.live && liveDepth < S.liveDepth && Engine.current ? 'rechnet …' : ''}</span>` : `<span>${Engine.status === 'loading' ? 'Stockfish 19 wird geladen …' : 'Rechnet …'}</span>`;
   }
-  if (!cl || (!cl.terminal && botOn() && !(cl.lines[0].pv || []).length)) { el.innerHTML = ''; return; }
+  if (botView()) { el.innerHTML = ''; renderBotInfo(); return; } // own compact display
+  if (!cl) { el.innerHTML = ''; return; }
   if (cl.terminal) { el.innerHTML = `<div class="line"><span class="sc ${cl.lines[0].cpw < 0 ? 'neg' : ''}">${fmtScore(cl.lines[0], cl.terminal)}</span><span class="pv">${cl.terminal === 'mate' ? 'Schachmatt' : 'Remis'}</span></div>`; return; }
   el.innerHTML = cl.lines.slice(0, Math.max(S.lines, 1)).map((L, k) => {
     const sans = pvToSan(fen, L.pv, 10);
@@ -3445,9 +3468,10 @@ function renderVarFeedback(card) {
 }
 function renderFeedback() {
   const card = $('fbCard');
-  if (game && !game.trainer && !game.play && !(botOn() && !shows('badges')) && !inGamePos()) { renderVarFeedback(card); return; }
+  if (botView()) { card.style.display = 'none'; renderBotInfo(); return; }
+  if (game && !game.trainer && !game.play && !inGamePos()) { renderVarFeedback(card); return; }
   const p = gamePly();
-  if (!game || game.trainer || game.play || (botOn() && !shows('badges')) || !inGamePos() || p === 0) {
+  if (!game || game.trainer || game.play || !inGamePos() || p === 0) {
     if (game && !game.free && p === 0 && inGamePos()) {
       card.style.display = '';
       const h = game.headers;
@@ -3556,7 +3580,7 @@ function movesGridHtml(curPly) {
   let h = '';
   const cell = i => {
     const m = game.moves[i], c = moveCls(i);
-    return `<div class="mv ${curPly === i + 1 ? 'cur' : ''}" data-ply="${i + 1}">${c && !(botOn() && !shows('badges')) ? badge(c.type) : ''}${esc(m.san)}</div>`;
+    return `<div class="mv ${curPly === i + 1 ? 'cur' : ''}" data-ply="${i + 1}">${c ? badge(c.type) : ''}${esc(m.san)}</div>`;
   };
   let i = 0, num = C.parseFen(game.startFen).full;
   if (startBlack) { h += `<div class="no">${num}.</div><div class="mv">…</div>${cell(0)}`; i = 1; num++; }
@@ -3734,6 +3758,7 @@ boardEl.addEventListener('pointerdown', e => {
   // play drills: only your own pieces, and not while the engine is thinking
   if (game.play && !game.play.done && (game.play.busy || C.parseFen(curFen()).turn !== game.play.me)) return;
   // game against a bot: only your own turn; while browsing earlier moves a tap returns to the current position
+  if (botView() && !botOn()) return; // finished: result is shown, free moves after „Analysieren“
   if (botOn()) {
     if (variation || ply !== positions.length - 1) { goto(positions.length - 1); return; }
     if (game.bot.busy || C.parseFen(curFen()).turn !== game.bot.me) return;
@@ -3868,7 +3893,7 @@ function openModal(id) { $(id).classList.add('open'); }
 // so the body is pinned with position:fixed and the scroll position restored afterwards).
 let scrollLockY = null;
 function syncScrollLock() {
-  const open = !!document.querySelector('.modal.open, #anaov.open, #clockView.open, body.trainfit, body.lockview, body.setupfit, #recView.open');
+  const open = !!document.querySelector('.modal.open, #anaov.open, #clockView.open, body.trainfit, body.lockview, body.setupfit, body.botfit, #recView.open');
   const b = document.body.style;
   if (open && scrollLockY == null) {
     scrollLockY = window.scrollY;
@@ -8550,12 +8575,27 @@ const BOTS = [
   { name: 'Experte', elo: 1800, depth: 10, mpv: 4, noise: 8 },
   { name: 'Maximal', elo: 0, depth: 30, mpv: 1, noise: 0, ms: 1000 },
 ];
-// game.bot = { level, me, base (plies before the bot game), busy, n (turn token), done, msg, sub }
+// game.bot = { level, me, base (plies before the bot game), busy, n (turn token), done, closed, hint (fen), msg, sub }
 const botOn = () => !!(game && game.bot && !game.bot.done);
-// Displays (bar, move ratings, arrow, engine lines): the settings apply everywhere; games against a bot have their own
-// switches on the card (S.botShow, starts with the values from the settings), so the other analyses stay unchanged.
-const BOT_SHOW = [['evalbar', 'Bewertungsleiste'], ['badges', 'Zugbewertung'], ['arrow', 'Bester Zug'], ['lines', 'Engine-Linien']];
-const shows = k => { const v = k === 'lines' ? true : S[k]; return botOn() && S.botShow && S.botShow[k] !== undefined ? S.botShow[k] : v; };
+// the bot screen (fixed, no scrolling) stays until „Analysieren“ after the game
+const botView = () => !!(game && game.bot && !game.bot.closed);
+// Displays: games against a bot have their own switches (options, S.botShow, start values from the settings),
+// so the normal analyses stay unchanged.
+const BOT_SHOW = [['evalbar', 'Bewertungsleiste'], ['badges', 'Deine Züge bewerten'], ['badgesBot', 'Züge des Bots bewerten'], ['arrow', 'Pfeil für besten Zug'], ['lines', 'Engine-Linien']];
+function shows(k) {
+  if (!botView()) return k === 'lines' ? true : S[k];
+  if (k === 'arrow' && botOn() && game.bot.hint === curFen()) return true;
+  const o = S.botShow || {};
+  if (o[k] !== undefined) return o[k];
+  return k === 'badgesBot' ? shows('badges') : k === 'lines' ? true : S[k];
+}
+const moverOf = i => positions[i].split(' ')[1];
+const botRated = i => shows(moverOf(i) === game.bot.me ? 'badges' : 'badgesBot');
+function botOwnBadge(lm) {
+  if (!botView() || variation || ply < 2 || !lm || moverOf(ply - 1) === game.bot.me || !shows('badges')) return null;
+  const m = game.moves[ply - 2];
+  return m && m.cls && m.to !== lm.to ? m : null;
+}
 
 function botPick(lines, sg, o) {
   const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
@@ -8584,11 +8624,12 @@ function botFinish(r) {
   const B = game.bot;
   B.done = true; B.busy = false; B.n++; B.msg = r.msg; B.sub = r.sub;
   Engine.cancel('bot');
-  renderBoardAndInfo(); // from here on it is a normal analysis board
+  variation = null; ply = positions.length - 1;
+  renderBoardAndInfo(); // result; „Analysieren“ turns it into a normal analysis board
 }
 async function botTurn() {
   const B = game.bot, n = ++B.n, g = game, o = BOTS[B.level - 1];
-  B.busy = true; clearTimeout(liveTimer); Engine.cancel('live'); renderBotCard();
+  B.busy = true; clearTimeout(liveTimer); Engine.cancel('live'); renderBotCard(); renderPlayers();
   const fen = positions[positions.length - 1], t0 = performance.now();
   let u = null;
   try {
@@ -8600,7 +8641,7 @@ async function botTurn() {
   await new Promise(r => setTimeout(r, Math.max(0, 700 - (performance.now() - t0)))); // not faster than a quick human move
   if (game !== g || B.n !== n || B.done) return;
   B.busy = false;
-  if (!u) { renderBotCard(); return; }
+  if (!u) { renderBotCard(); renderPlayers(); return; }
   endDrag(false); selected = null; variation = null; ply = positions.length - 1;
   playApply(u);
   const end = botResult();
@@ -8628,7 +8669,7 @@ function startBot(level, me) {
   game.bot = { level, me, base: ply, busy: false, n: 0, done: false, msg: '', sub: '' };
   flipped = me === 'b';
   closeModals(); showView('board');
-  renderBoardAndInfo();
+  renderBoardAndInfo(); scrollToLocked(0);
   if (C.parseFen(curFen()).turn !== me) botTurn();
 }
 function botLeave() { if (botOn()) { game.bot.n++; game.bot.busy = false; Engine.cancel('bot'); } }
@@ -8644,31 +8685,129 @@ function botUndo() {
 }
 function botCanUndo() { const B = game.bot; return positions.slice(B.base, -1).some(f => C.parseFen(f).turn === B.me); }
 
+// normal analysis board: button to start a game (or result of the last one)
 function renderBotCard() {
-  const el = $('botCard'), on = botOn();
-  document.body.classList.toggle('botplay', on);
-  document.body.classList.toggle('botnolines', on && !shows('lines'));
+  const el = $('botCard'), full = botView() && view === 'board';
+  document.body.classList.toggle('botfit', full);
+  if (full) { el.style.display = 'none'; renderBotPlay(); return; }
+  $('boardrow').style.maxWidth = ''; $('pTop').style.marginTop = '';
   if (!game || !game.free || game.trainer || game.play) { el.style.display = 'none'; return; }
   const B = game.bot, over = !!C.status(C.parseFen(curFen()));
   const here = over ? '' : `<button class="iconbtn" data-bot="here">${B ? 'Ab hier gegen Bot' : BOT_ICON + 'Ab hier gegen Bot spielen'}</button>`;
   el.classList.toggle('plain', !B);
   el.style.display = B || here ? '' : 'none';
-  if (!B) el.innerHTML = here;
-  else if (on) el.innerHTML = `<div class="bott">${B.busy ? 'Bot überlegt …' : 'Du bist am Zug'}</div>
-    <div class="row"><button class="iconbtn" data-bot="undo"${botCanUndo() ? '' : ' disabled'}>Zug zurücknehmen</button><button class="iconbtn" data-bot="give">Aufgeben</button></div>
-    <div class="chips">${BOT_SHOW.map(([k, t]) => `<button class="chip${shows(k) ? ' on' : ''}" data-show="${k}" aria-pressed="${shows(k)}">${t}</button>`).join('')}</div>`;
-  else el.innerHTML = `<div class="bott">${B.msg}</div>${B.sub ? `<div class="bots">${B.sub}</div>` : ''}<div class="row"><button class="primary" data-bot="again">Nochmal</button>${here}</div>`;
+  el.innerHTML = !B ? here : `<div class="bott">${B.msg}</div>${B.sub ? `<div class="bots">${B.sub}</div>` : ''}<div class="row"><button class="primary" data-bot="again">Nochmal</button>${here}</div>`;
 }
-$('botCard').onclick = e => {
-  const sw = e.target.closest('[data-show]');
-  if (sw && botOn()) { const k = sw.dataset.show; S.botShow = Object.assign({}, S.botShow, { [k]: !shows(k) }); saveSettings(); renderBoardAndInfo(); return; }
+// ---------- bot screen: board, info (ratings, engine lines), move strip, action bar ----------
+const botSvg = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const BOT_BAR = {
+  opt: botSvg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  give: botSvg('<path d="M6 21V4M6 5c4-2.5 7 2 12 0v9c-5 2-8-2.5-12 0"/>'),
+  hint: botSvg('<path d="M9 17.5h6M10 20.5h4M8.5 14.5a6 6 0 1 1 7 0c-.6.5-.9 1.200-.9 2H9.400c0-.8-.3-1.500-.9-2z"/>'),
+  undo: botSvg('<path d="M9 6 4.500 10.500 9 15M5 10.500h9a5 5 0 0 1 5 5V18"/>'),
+};
+let botLinesN = 3; // engine lines that fit on the screen
+function renderBotPlay() {
+  const B = game.bot, on = botOn(), last = positions.length - 1;
+  const p0 = C.parseFen(game.startFen);
+  let num = p0.full, white = p0.turn === 'w', strip = '';
+  game.moves.forEach((m, i) => {
+    strip += `${white ? `<i>${num}.</i>` : i === 0 ? `<i>${num}…</i>` : ''}<button data-ply="${i + 1}"${ply === i + 1 ? ' class="cur"' : ''}>${esc(m.san)}</button>`;
+    if (!white) num++;
+    white = !white;
+  });
+  const btn = (a, t, dis, act) => `<button data-bot="${a}"${dis ? ' disabled' : ''}${act ? ' class="act"' : ''}>${BOT_BAR[a]}<span>${t}</span></button>`;
+  $('botPlay').innerHTML = `<div class="bpinfo" id="bpInfo"></div>
+    <div class="bpstrip"><button data-bot="prev" aria-label="Zurück"${ply ? '' : ' disabled'}>‹</button><div class="bpmoves" id="bpMoves">${strip}</div><button data-bot="next" aria-label="Vor"${ply < last ? '' : ' disabled'}>›</button></div>` +
+    (on ? `<div class="bpbar">${btn('opt', 'Optionen')}${btn('give', 'Aufgeben')}${btn('hint', 'Hinweis', B.busy || ply !== last, B.hint === curFen())}${btn('undo', 'Rückgängig', !botCanUndo())}</div>`
+      : `<div class="bpend"><button class="iconbtn" data-bot="again">Nochmal</button><button class="primary" data-bot="analyse">Analysieren</button></div>`);
+  fitBot(); renderBotInfo();
+  const mv = $('bpMoves'), cur = mv.querySelector('.cur');
+  mv.scrollLeft = cur ? cur.offsetLeft - mv.clientWidth / 2 + cur.offsetWidth / 2 : 0;
+}
+// one line per side: rating of the last move, engine lines below; fixed heights, so nothing jumps
+function renderBotInfo() {
+  const el = $('bpInfo');
+  if (!el || !botView()) return;
+  const B = game.bot;
+  // the result takes its place from ratings and lines, so the board does not move at the end
+  let h = '', left = el.clientHeight - (B.done ? 46 : 0);
+  if (B.done) h += `<div class="bpres"><b>${B.msg}</b>${B.sub ? `<span>${B.sub}</span>` : ''}</div>`;
+  for (const me of [true, false]) {
+    if (!shows(me ? 'badges' : 'badgesBot') || left < 30) continue;
+    left -= 30;
+    let i = ply - 1;
+    while (i >= 0 && (moverOf(i) === B.me) !== me) i--;
+    const m = i >= 0 ? game.moves[i] : null, c = m && m.cls;
+    if (!m) { h += '<div class="bprow"></div>'; continue; }
+    if (!c) { h += `<div class="bprow"><span class="bpwait"></span><b>${esc(m.san)}</b></div>`; continue; }
+    const best = !c.isBest && c.type !== 'book' && c.bestUci && c.bestUci !== m.uci ? (pvToSan(positions[i], [c.bestUci], 1)[0] || '').replace(/^\d+(\.|…)+ ?/, '') : '';
+    h += `<div class="bprow">${badge(c.type)}<b style="color:${A.CLASSES[c.type].color}">${esc(m.san)} ${A.CLASSES[c.type].phrase}</b>${best ? `<span>Bester Zug: ${esc(best)}</span>` : ''}</div>`;
+  }
+  if (shows('lines') && botLinesN > 0) {
+    const cl = currentLines(), fen = curFen();
+    const ls = cl && !cl.terminal ? cl.lines.filter(l => l.pv && l.pv.length).slice(0, botLinesN) : [];
+    for (let k = 0; k < botLinesN && left >= 26; k++, left -= 26) {
+      const L = ls[k];
+      h += L ? `<div class="bpline"><span class="sc ${L.cpw < 0 ? 'neg' : ''}">${fmtScore(L)}</span><span>${esc(pvToSan(fen, L.pv, 8).join(' '))}</span></div>` : '<div class="bpline"></div>';
+    }
+  }
+  el.innerHTML = h;
+}
+// Everything fits on one screen: the board takes what is left; free space goes above the board and around the info block.
+function fitBot() {
+  const bp = $('botPlay'), row = $('boardrow'), top = $('pTop');
+  if (!botView() || view !== 'board') return;
+  row.style.maxWidth = ''; top.style.marginTop = ''; bp.style.height = '';
+  const y0 = $('viewBoard').getBoundingClientRect().top + (scrollLockY != null ? scrollLockY : window.scrollY);
+  const H = window.innerHeight - y0 - Math.max(8, safeBottom() - 5);
+  const rows = (shows('badges') ? 1 : 0) + (shows('badgesBot') ? 1 : 0), want = shows('lines') ? S.lines : 0;
+  const fixed = 48 + 58 + 12 + rows * 30; // strip, bar, gaps, ratings
+  const land = document.body.classList.contains('land');
+  if (land) {
+    const h = H - top.offsetHeight - $('pBot').offsetHeight;
+    botLinesN = Math.max(0, Math.min(want, Math.floor((h - fixed) / 26)));
+    bp.style.height = h + 'px';
+    return;
+  }
+  const W = row.clientWidth, bar = shows('evalbar') ? 28 : 0, pl = top.offsetHeight + $('pBot').offsetHeight;
+  const room = H - pl - fixed; // for the board and the engine lines
+  const min = Math.min(W - bar, Math.max(200, (W - bar) * .86));
+  botLinesN = Math.max(0, Math.min(want, Math.floor((room - min) / 26)));
+  const size = Math.max(160, Math.min(W - bar, room - botLinesN * 26));
+  row.style.maxWidth = size + bar + 'px';
+  const spare = Math.max(0, room - botLinesN * 26 - size), above = spare * .5;
+  top.style.marginTop = above + 'px';
+  bp.style.height = H - pl - size - above + 'px';
+}
+window.addEventListener('resize', () => { if (botView() && view === 'board') { fitBot(); renderBotInfo(); } });
+function renderBotOpt() {
+  $('botOptBox').innerHTML = BOT_SHOW.map(([k, t]) => `<div class="set"><label>${t}</label><button class="toggle ${shows(k) ? 'on' : ''}" data-show="${k}" aria-label="${t}"></button></div>`).join('');
+}
+$('botOptBox').onclick = e => {
+  const b = e.target.closest('[data-show]'); if (!b || !botView()) return;
+  const k = b.dataset.show, v = !b.classList.contains('on');
+  // the ratings of both sides are independent from the first change on
+  S.botShow = Object.assign({ badges: shows('badges'), badgesBot: shows('badgesBot') }, S.botShow, { [k]: v });
+  if (k === 'arrow') game.bot.hint = null;
+  saveSettings(); renderBotOpt(); renderBoardAndInfo();
+};
+function botClick(e) {
+  const mv = e.target.closest('[data-ply]'); if (mv) { goto(+mv.dataset.ply); return; }
   const b = e.target.closest('[data-bot]'); if (!b || !game) return;
   const a = b.dataset.bot, B = game.bot;
   if (a === 'here') openBot();
+  else if (a === 'prev') prev();
+  else if (a === 'next') next();
+  else if (a === 'opt') { renderBotOpt(); openModal('mBotOpt'); }
+  else if (a === 'hint') { B.hint = B.hint === curFen() ? null : curFen(); renderBoardAndInfo(); }
   else if (a === 'undo') botUndo();
   else if (a === 'give') { if (positions.length - 1 === B.base || window.confirm('Partie aufgeben?')) botFinish({ msg: 'Aufgegeben', sub: '' }); }
+  else if (a === 'analyse') { B.closed = true; renderBoardAndInfo(); syncScrollLock(); window.scrollTo(0, 0); }
   else if (a === 'again') { variation = null; ply = B.base; startBot(B.level, B.me); }
-};
+}
+$('botCard').onclick = botClick;
+$('botPlay').onclick = botClick;
 // level and colour; fen = position from the editor (else: position on the board)
 let botSel = null;
 function openBot(fen) {
@@ -9387,7 +9526,7 @@ function showView(v) {
   $('bFlip').style.display = v === 'board' ? '' : 'none';
   $('btnReview').style.display = v === 'board' && game && !game.free && cls.some(Boolean) && !analyzing ? '' : 'none';
   if (v !== 'board' || !(game && (game.trainer || game.play))) { document.body.classList.remove('training', 'playing'); trainArrow = null; }
-  if (v !== 'board') { document.body.classList.remove('traindone'); botLeave(); }
+  if (v !== 'board') { document.body.classList.remove('traindone', 'botfit'); botLeave(); }
   if (v === 'review') renderReview();
   if (v === 'home') {
     Engine.cancel('live');

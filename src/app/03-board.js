@@ -62,7 +62,7 @@ function requestLive() {
   clearTimeout(liveTimer);
   Engine.cancel('live');
   if (game && (game.trainer || (game.play && !game.play.done))) return; // no engine help while solving / playing a drill
-  if (botOn() && (game.bot.busy || !(shows('evalbar') || shows('arrow') || shows('lines')))) return; // the bot needs the engine itself
+  if (botView() && (game.bot.busy || !(shows('evalbar') || shows('arrow') || shows('lines')))) return; // the bot needs the engine itself
   const fen = curFen();
   liveFen = fen;
   liveLines = null; liveDepth = 0;
@@ -94,7 +94,7 @@ function currentLines() {
   // play drills: the value of the engine's last search (start: value from the game analysis)
   if (game && game.play && !game.play.done) return { lines: [game.play.line || { cpw: (game.play.me === 'w' ? 1 : -1) * game.play.start, pv: [] }] };
   // game against a bot without live values (bot is thinking): value of the last rated position
-  if (botOn() && !liveLines && inGamePos()) {
+  if (botView() && !liveLines && inGamePos()) {
     for (let i = gamePly(); i >= 0; i--) { const e = posEval(i); if (e) return { lines: [{ cpw: e.lines[0].cpw, mate: e.lines[0].mate, pv: [] }], terminal: e.terminal }; }
     return null;
   }
@@ -154,7 +154,9 @@ function renderBoard() {
   // training: the game move shown at the start of a task carries its classification (colour + symbol)
   const lmCls = game && game.trainer && trainSt && trainSt.demo ? { type: trainTasks[trainIdx].type }
     : inGamePos() ? (gamePly() > 0 && game ? moveCls(gamePly() - 1) : null) : varCls();
-  const lmColor = lmCls && shows('badges') ? hexA(A.CLASSES[lmCls.type].color, 0.5) : 'rgba(255,255,51,.5)';
+  const rated = botView() && inGamePos() && gamePly() > 0 ? botRated(gamePly() - 1) : shows('badges');
+  const mine = botOwnBadge(lm); // game against a bot: the own move keeps its symbol after the bot's answer
+  const lmColor = lmCls && rated ? hexA(A.CLASSES[lmCls.type].color, 0.5) : 'rgba(255,255,51,.5)';
   const targets = selected != null ? C.legal(p).filter(m => m.from === selected) : [];
   const kingInCheck = C.inCheck(p) ? p.b.indexOf(p.turn === 'w' ? 'K' : 'k') : -1;
   // task feedback (✓/✗) on the player's move: visible on that position and right after the opponent's answer
@@ -178,7 +180,8 @@ function renderBoard() {
     const tg = targets.find(m => m.to === s);
     if (tg) inner += tg.captured ? '<div class="ring"></div>' : '<div class="dot"></div>';
     if (fbSq === s) inner += fbBadge(trainSt.fb.kind);
-    else if (shows('badges') && lmCls && lm && s === lm.to) inner += badge(lmCls.type);
+    else if (rated && lmCls && lm && s === lm.to) inner += badge(lmCls.type);
+    else if (mine && s === mine.to) inner += badge(mine.cls.type);
     h += `<div class="sq ${isLight ? 'l' : 'd'}" data-s="${s}"${boardImg ? '' : ` style="background-color:${isLight ? light : dark}"`}>${inner}</div>`;
   }
   boardEl.innerHTML = h;
@@ -289,7 +292,7 @@ function renderPlayers() {
   const row = color => {
     const name = color === 'w' ? h.White : h.Black, elo = color === 'w' ? h.WhiteElo : h.BlackElo;
     const ck = clockOf(color);
-    return `<span class="av ${color}">${color === 'w' ? '♔' : '♚'}</span><span class="pinfo"><span class="pname"><span class="pn">${esc(name || (color === 'w' ? 'Weiß' : 'Schwarz'))}</span>${elo && elo !== '?' ? `<span class="elo">(${esc(elo)})</span>` : ''}</span>${matHtml(color)}</span>${ck ? `<span class="clk">${esc(ck)}</span>` : ''}`;
+    return `<span class="av ${color}">${color === 'w' ? '♔' : '♚'}</span><span class="pinfo"><span class="pname"><span class="pn">${esc(name || (color === 'w' ? 'Weiß' : 'Schwarz'))}</span>${elo && elo !== '?' ? `<span class="elo">(${esc(elo)})</span>` : ''}${botOn() && game.bot.busy && color !== game.bot.me ? '<span class="elo">überlegt …</span>' : ''}</span>${matHtml(color)}</span>${ck ? `<span class="clk">${esc(ck)}</span>` : ''}`;
   };
   $('pTop').innerHTML = row(flipped ? 'w' : 'b');
   $('pBot').innerHTML = row(flipped ? 'b' : 'w');
@@ -310,7 +313,8 @@ function renderEngineLines() {
   if (Engine.status !== 'failed') {
     $('engMeta').innerHTML = cl && cl.depth !== undefined ? `<span>Stockfish 19 Lite · Tiefe ${cl.depth || '–'}</span><span>${cl.live && liveDepth < S.liveDepth && Engine.current ? 'rechnet …' : ''}</span>` : `<span>${Engine.status === 'loading' ? 'Stockfish 19 wird geladen …' : 'Rechnet …'}</span>`;
   }
-  if (!cl || (!cl.terminal && botOn() && !(cl.lines[0].pv || []).length)) { el.innerHTML = ''; return; }
+  if (botView()) { el.innerHTML = ''; renderBotInfo(); return; } // own compact display
+  if (!cl) { el.innerHTML = ''; return; }
   if (cl.terminal) { el.innerHTML = `<div class="line"><span class="sc ${cl.lines[0].cpw < 0 ? 'neg' : ''}">${fmtScore(cl.lines[0], cl.terminal)}</span><span class="pv">${cl.terminal === 'mate' ? 'Schachmatt' : 'Remis'}</span></div>`; return; }
   el.innerHTML = cl.lines.slice(0, Math.max(S.lines, 1)).map((L, k) => {
     const sans = pvToSan(fen, L.pv, 10);
@@ -429,9 +433,10 @@ function renderVarFeedback(card) {
 }
 function renderFeedback() {
   const card = $('fbCard');
-  if (game && !game.trainer && !game.play && !(botOn() && !shows('badges')) && !inGamePos()) { renderVarFeedback(card); return; }
+  if (botView()) { card.style.display = 'none'; renderBotInfo(); return; }
+  if (game && !game.trainer && !game.play && !inGamePos()) { renderVarFeedback(card); return; }
   const p = gamePly();
-  if (!game || game.trainer || game.play || (botOn() && !shows('badges')) || !inGamePos() || p === 0) {
+  if (!game || game.trainer || game.play || !inGamePos() || p === 0) {
     if (game && !game.free && p === 0 && inGamePos()) {
       card.style.display = '';
       const h = game.headers;
@@ -540,7 +545,7 @@ function movesGridHtml(curPly) {
   let h = '';
   const cell = i => {
     const m = game.moves[i], c = moveCls(i);
-    return `<div class="mv ${curPly === i + 1 ? 'cur' : ''}" data-ply="${i + 1}">${c && !(botOn() && !shows('badges')) ? badge(c.type) : ''}${esc(m.san)}</div>`;
+    return `<div class="mv ${curPly === i + 1 ? 'cur' : ''}" data-ply="${i + 1}">${c ? badge(c.type) : ''}${esc(m.san)}</div>`;
   };
   let i = 0, num = C.parseFen(game.startFen).full;
   if (startBlack) { h += `<div class="no">${num}.</div><div class="mv">…</div>${cell(0)}`; i = 1; num++; }
