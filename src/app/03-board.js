@@ -306,7 +306,9 @@ function renderEngine() {
 }
 function renderEngineLines() {
   const el = $('lines');
-  el.style.minHeight = (game ? Math.max(S.lines, 1) * 32 : 0) + 'px';
+  const nLines = boardFitOn() ? Math.max(1, boardLinesN) : Math.max(S.lines, 1);
+  el.style.minHeight = (game ? nLines * (boardFitOn() && !document.body.classList.contains('desk') ? 26 : 32) : 0) + 'px';
+  $('engMeta').classList.toggle('fail', Engine.status === 'failed');
   if (!game) { el.innerHTML = ''; return; }
   const cl = currentLines();
   const fen = curFen();
@@ -316,7 +318,7 @@ function renderEngineLines() {
   if (botView()) { el.innerHTML = ''; renderBotInfo(); return; } // own compact display
   if (!cl) { el.innerHTML = ''; return; }
   if (cl.terminal) { el.innerHTML = `<div class="line"><span class="sc ${cl.lines[0].cpw < 0 ? 'neg' : ''}">${fmtScore(cl.lines[0], cl.terminal)}</span><span class="pv">${cl.terminal === 'mate' ? 'Schachmatt' : 'Remis'}</span></div>`; return; }
-  el.innerHTML = cl.lines.slice(0, Math.max(S.lines, 1)).map((L, k) => {
+  el.innerHTML = cl.lines.slice(0, nLines).map((L, k) => {
     const sans = pvToSan(fen, L.pv, 10);
     return `<div class="line"><span class="sc ${L.cpw < 0 ? 'neg' : ''}">${fmtScore(L)}</span><span class="pv" data-line="${k}"><b>${esc(sans[0] || '')}</b> ${esc(sans.slice(1).join(' '))}</span></div>`;
   }).join('');
@@ -375,7 +377,7 @@ async function classifyFree() {
       const cl = ms.map(x => x.raw || null), all = [ms[0].e0, ...ms.map(x => x.ev)];
       if (all.every(Boolean)) applyBookTo(pseudo, fens, all, cl);
       ms.forEach((x, k) => { x.cls = cl[k]; });
-      renderBoardSoon(); renderFeedback(); renderMoves(); renderEvalBar();
+      renderBoardSoon(); renderFeedback(); renderMoves(); renderMvStrip(); renderEvalBar();
     }
   } finally { freeBusy = false; }
 }
@@ -453,12 +455,10 @@ function renderFeedback() {
   const e0 = posEval(p - 1), e1 = posEval(p);
   const sc = e1 ? fmtScore(e1.lines[0], e1.terminal) : '';
   let sub = '';
-  let showBest = false;
   if (c.type === 'book') sub = esc(openingName(p) || 'Bekannte Eröffnungstheorie');
   else if (!c.isBest && c.bestUci && c.bestUci !== m.uci && c.type !== 'forced') {
     const bs = pvToSan(positions[p - 1], [c.bestUci], 1)[0] || '';
-    sub = `Bester Zug war <b style="color:#fff">${esc(bs.replace(/^\d+(\.|…)+ ?/, ''))}</b>`;
-    showBest = true;
+    sub = `<span>Bester Zug war <b style="color:#fff">${esc(bs.replace(/^\d+(\.|…)+ ?/, ''))}</b></span> <button class="linkbtn" id="bShowBest">Ansehen →</button>`;
   }
   const why = c.type === 'book' ? '' : moveWhy(positions[p - 1], m.uci, c, e0, e1);
   let cause = null;
@@ -468,7 +468,7 @@ function renderFeedback() {
       cause = Insights.causeOf({ fen: positions[p - 1], fenAfter: positions[p], type: c.type, best: l0 && { pv: l0.pv || [], mate: l0.mate }, ref: r0 && { pv: r0.pv || [], mate: r0.mate } });
     } catch (e) { cause = null; }
   }
-  card.innerHTML = `<div class="fb">${badge(c.type)}<div style="min-width:0"><div class="t" style="color:${info.color}">${esc(m.san)} ${info.phrase}</div>${cause ? `<div class="fbcause">Ursache: ${esc(Insights.CAUSES[cause.cause].label)}</div>` : ''}${sub ? `<div class="s">${sub}</div>` : ''}${why ? `<div class="fbwhy">${esc(why)}</div>` : ''}${showBest ? '<button class="linkbtn" id="bShowBest">Besten Zug ansehen →</button>' : ''}</div>${sc ? `<span class="ev ${e1.lines[0].cpw < 0 ? 'neg' : ''}">${sc}</span>` : ''}</div>`;
+  card.innerHTML = `<div class="fb">${badge(c.type)}<div style="min-width:0"><div class="t" style="color:${info.color}">${esc(m.san)} ${info.phrase}</div>${sub ? `<div class="s">${sub}</div>` : ''}${why || cause ? `<div class="fbwhy">${cause ? `<i>Ursache: ${esc(Insights.CAUSES[cause.cause].label)}${why ? ' · ' : ''}</i>` : ''}${esc(why)}</div>` : ''}</div>${sc ? `<span class="ev ${e1.lines[0].cpw < 0 ? 'neg' : ''}">${sc}</span>` : ''}</div>`;
   const b = $('bShowBest');
   if (b) b.onclick = () => {
     const ev0 = posEval(p - 1);
@@ -600,11 +600,74 @@ function renderEmpty() {
   if (game) return;
   $('lines').innerHTML = '';
 }
+// ---------- analysis board without page scrolling ----------
+// Everything on one screen: players, board, feedback + engine lines, move strip, controls. The board only gives way as much as
+// needed; its size depends on the screen only, so it never moves while browsing.
+let boardLinesN = 3;
+const boardFitOn = () => !!(game && view === 'board' && !game.trainer && !game.play && !game.sandbox && !botView());
+function syncBoardFit() {
+  const on = boardFitOn(), b = document.body;
+  if (b.classList.contains('boardfit') !== on) b.classList.toggle('boardfit', on);
+  b.classList.toggle('hasvar', on && !!variation);
+  $('bBot').style.display = on && game.free ? '' : 'none';
+  $('bBot').disabled = on && !!C.status(C.parseFen(curFen()));
+  document.querySelector('#viewBoard .controls').classList.toggle('bot', on && !!game.free);
+  if (on) fitBoard(); else if (!botView() || view !== 'board') { $('viewBoard').style.height = ''; $('boardrow').style.maxWidth = ''; $('pTop').style.marginTop = ''; b.classList.remove('nolines'); }
+}
+function fitBoard() {
+  const vb = $('viewBoard'), row = $('boardrow'), top = $('pTop'), b = document.body;
+  row.style.maxWidth = ''; top.style.marginTop = '';
+  const y0 = vb.getBoundingClientRect().top + (scrollLockY != null ? scrollLockY : window.scrollY);
+  const H = Math.floor(window.innerHeight - y0 - Math.max(8, safeBottom() - 5));
+  vb.style.height = H + 'px';
+  const want = Math.max(1, S.lines), FB = 92 + 6;
+  const rest = H - top.offsetHeight - $('pBot').offsetHeight - 44 - 46;
+  if (b.classList.contains('desk')) boardLinesN = want;
+  else if (b.classList.contains('land')) boardLinesN = Math.max(0, Math.min(want, Math.floor((rest - FB) / 26)));
+  else {
+    const bar = S.evalbar ? 28 : 0, W = vb.clientWidth - bar;
+    boardLinesN = Math.max(0, Math.min(want, Math.floor((rest - W * .86 - FB) / 26)));
+    const size = Math.max(160, Math.min(W, rest - FB - boardLinesN * 26));
+    row.style.maxWidth = size + bar + 'px';
+    top.style.marginTop = Math.max(0, rest - size - FB - boardLinesN * 26) * .4 + 'px';
+  }
+  b.classList.toggle('nolines', boardLinesN < 1 && Engine.status !== 'failed');
+}
+window.addEventListener('resize', () => { if (boardFitOn()) { fitBoard(); renderEngineLines(); } });
+function moveStripHtml(withBadges) {
+  const p0 = C.parseFen(game.startFen);
+  let num = p0.full, white = p0.turn === 'w', h = '';
+  game.moves.forEach((m, i) => {
+    const c = withBadges ? moveCls(i) : null;
+    h += `${white ? `<i>${num}.</i>` : i === 0 ? `<i>${num}…</i>` : ''}<button data-ply="${i + 1}"${gamePly() === i + 1 && inGamePos() ? ' class="cur"' : ''}>${c ? badge(c.type) : ''}${esc(m.san)}</button>`;
+    if (!white) num++;
+    white = !white;
+  });
+  return h;
+}
+function centerStrip(el) {
+  const cur = el.querySelector('.cur');
+  el.scrollLeft = cur ? cur.offsetLeft - el.clientWidth / 2 + cur.offsetWidth / 2 : 0;
+}
+function renderMvStrip() {
+  if (!boardFitOn()) return;
+  const el = $('mvStrip'), x = el.scrollLeft, key = game.id + '|' + ply + '|' + game.moves.length;
+  el.innerHTML = moveStripHtml(true);
+  // new move → centre it; new ratings only keep it centred while the user has not scrolled the strip himself
+  if (el.dataset.k !== key || x === el._x) { if (el.dataset.k !== key) $('fbCard').classList.remove('open'); el.dataset.k = key; centerStrip(el); el._x = el.scrollLeft; }
+  else el.scrollLeft = x;
+}
+$('fbCard').addEventListener('click', e => { // long explanations are cut to two lines; a tap shows all of it
+  if (e.target.closest('button') || !boardFitOn()) return;
+  const c = $('fbCard'), w = c.querySelector('.fbwhy'), t = c.querySelector('.s>span');
+  if (c.classList.contains('open') || (w && w.scrollHeight > w.clientHeight + 2) || (t && t.scrollWidth > t.clientWidth + 1)) c.classList.toggle('open');
+});
+$('mvStrip').onclick = e => { const m = e.target.closest('[data-ply]'); if (m) goto(+m.dataset.ply); };
 function renderBoardAndInfo() {
   renderBoard(); renderEvalBar(); renderPlayers(); renderFeedback(); renderVarbar();
   requestLive();
   renderEngineLines(); renderGraph();
-  renderMoves(); renderBotCard();
+  renderMoves(); renderBotCard(); syncBoardFit(); renderMvStrip();
   if (variation) classifyVariation();
   if (game && game.free) classifyFree();
 }

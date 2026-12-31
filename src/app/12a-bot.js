@@ -125,18 +125,10 @@ function botUndo() {
 }
 function botCanUndo() { const B = game.bot; return positions.slice(B.base, -1).some(f => C.parseFen(f).turn === B.me); }
 
-// normal analysis board: button to start a game (or result of the last one)
 function renderBotCard() {
-  const el = $('botCard'), full = botView() && view === 'board';
+  const full = botView() && view === 'board';
   document.body.classList.toggle('botfit', full);
-  if (full) { el.style.display = 'none'; renderBotPlay(); return; }
-  $('boardrow').style.maxWidth = ''; $('pTop').style.marginTop = '';
-  if (!game || !game.free || game.trainer || game.play) { el.style.display = 'none'; return; }
-  const B = game.bot, over = !!C.status(C.parseFen(curFen()));
-  const here = over ? '' : `<button class="iconbtn" data-bot="here">${B ? 'Ab hier gegen Bot' : BOT_ICON + 'Ab hier gegen Bot spielen'}</button>`;
-  el.classList.toggle('plain', !B);
-  el.style.display = B || here ? '' : 'none';
-  el.innerHTML = !B ? here : `<div class="bott">${B.msg}</div>${B.sub ? `<div class="bots">${B.sub}</div>` : ''}<div class="row"><button class="primary" data-bot="again">Nochmal</button>${here}</div>`;
+  if (full) { $('viewBoard').style.height = ''; document.body.classList.remove('boardfit', 'nolines', 'hasvar'); renderBotPlay(); }
 }
 // ---------- bot screen: board, info (ratings, engine lines), move strip, action bar ----------
 const botSvg = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -149,21 +141,13 @@ const BOT_BAR = {
 let botLinesN = 3; // engine lines that fit on the screen
 function renderBotPlay() {
   const B = game.bot, on = botOn(), last = positions.length - 1;
-  const p0 = C.parseFen(game.startFen);
-  let num = p0.full, white = p0.turn === 'w', strip = '';
-  game.moves.forEach((m, i) => {
-    strip += `${white ? `<i>${num}.</i>` : i === 0 ? `<i>${num}…</i>` : ''}<button data-ply="${i + 1}"${ply === i + 1 ? ' class="cur"' : ''}>${esc(m.san)}</button>`;
-    if (!white) num++;
-    white = !white;
-  });
   const btn = (a, t, dis, act) => `<button data-bot="${a}"${dis ? ' disabled' : ''}${act ? ' class="act"' : ''}>${BOT_BAR[a]}<span>${t}</span></button>`;
   $('botPlay').innerHTML = `<div class="bpinfo" id="bpInfo"></div>
-    <div class="bpstrip"><button data-bot="prev" aria-label="Zurück"${ply ? '' : ' disabled'}>‹</button><div class="bpmoves" id="bpMoves">${strip}</div><button data-bot="next" aria-label="Vor"${ply < last ? '' : ' disabled'}>›</button></div>` +
+    <div class="bpstrip"><button data-bot="prev" aria-label="Zurück"${ply ? '' : ' disabled'}>‹</button><div class="bpmoves" id="bpMoves">${moveStripHtml(false)}</div><button data-bot="next" aria-label="Vor"${ply < last ? '' : ' disabled'}>›</button></div>` +
     (on ? `<div class="bpbar">${btn('opt', 'Optionen')}${btn('give', 'Aufgeben')}${btn('hint', 'Hinweis', B.busy || ply !== last, B.hint === curFen())}${btn('undo', 'Rückgängig', !botCanUndo())}</div>`
       : `<div class="bpend"><button class="iconbtn" data-bot="again">Nochmal</button><button class="primary" data-bot="analyse">Analysieren</button></div>`);
   fitBot(); renderBotInfo();
-  const mv = $('bpMoves'), cur = mv.querySelector('.cur');
-  mv.scrollLeft = cur ? cur.offsetLeft - mv.clientWidth / 2 + cur.offsetWidth / 2 : 0;
+  centerStrip($('bpMoves'));
 }
 // one line per side: rating of the last move, engine lines below; fixed heights, so nothing jumps
 function renderBotInfo() {
@@ -236,17 +220,17 @@ function botClick(e) {
   const mv = e.target.closest('[data-ply]'); if (mv) { goto(+mv.dataset.ply); return; }
   const b = e.target.closest('[data-bot]'); if (!b || !game) return;
   const a = b.dataset.bot, B = game.bot;
-  if (a === 'here') openBot();
-  else if (a === 'prev') prev();
+  if (a === 'prev') prev();
   else if (a === 'next') next();
   else if (a === 'opt') { renderBotOpt(); openModal('mBotOpt'); }
   else if (a === 'hint') { B.hint = B.hint === curFen() ? null : curFen(); renderBoardAndInfo(); }
   else if (a === 'undo') botUndo();
   else if (a === 'give') { if (positions.length - 1 === B.base || window.confirm('Partie aufgeben?')) botFinish({ msg: 'Aufgegeben', sub: '' }); }
-  else if (a === 'analyse') { B.closed = true; renderBoardAndInfo(); syncScrollLock(); window.scrollTo(0, 0); }
+  else if (a === 'analyse') { B.closed = true; renderBoardAndInfo(); scrollToLocked(0); }
   else if (a === 'again') { variation = null; ply = B.base; startBot(B.level, B.me); }
 }
-$('botCard').onclick = botClick;
+$('bBot').innerHTML = BOT_ICON;
+$('bBot').onclick = () => openBot();
 $('botPlay').onclick = botClick;
 // level and colour; fen = position from the editor (else: position on the board)
 let botSel = null;

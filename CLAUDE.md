@@ -374,13 +374,18 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   freier Platz wird 67 % über dem Brett / 21,5 % Brett–Figuren / 11 % Figuren–Leiste verteilt; Figurenreihen 48 px hoch. Bei wenig Platz schrumpfen erst die Abstände, dann das Brett.
 - **Bewertungen auf dem Analysebrett** (31.12.2026, Wunsch): auch freie Züge (`game.free`) bekommen Symbol, Feedback-Karte und Symbole in der Zugliste. `classifyFree` (03-board) bewertet Zug für Zug
   im Hintergrund (`evalFen`), Ergebnis am Zug selbst: `m.raw`, `m.cls` (mit Theoriezügen), `m.e0`/`m.ev`. Zugriff überall über `moveCls(i)`/`posEval(i)` statt `cls`/`evals`. Nicht bei Übungen (`game.play`/`trainer`).
-- **Gegen Bot spielen** (31.12.2026, Wunsch, `app/12a-bot.js`): Start im Stellungsaufbau (Leiste „Gegen Bot“) oder auf dem Analysebrett (`#botCard`, „Ab hier gegen Bot spielen“, ab der angezeigten Stellung,
+- **Brett-Ansicht ohne Scrollen** (31.12.2026, Wunsch; gilt für analysierte Partien und das freie Analysebrett): `body.boardfit`, `boardFitOn`/`syncBoardFit`/`fitBoard` in `03-board.js`.
+  Reihenfolge: Spieler, Brett, Feedback-Karte (feste Höhe 92 px, Text auf 2 Zeilen gekürzt, Tipp zeigt alles `#fbCard.open`), Engine-Linien (nur so viele wie passen, `boardLinesN`), Zugleiste `#mvStrip` (gemeinsam mit dem Bot-Bildschirm
+  über `moveStripHtml`; bei Varianten steht dort `#varbar`), Steuerleiste (freies Brett: zusätzlich Bot-Symbol `#bBot`, ersetzt die Karte `#botCard`). Brettgröße hängt nur vom Bildschirm ab. Bewertungsverlauf und Partie-Review-Tabelle auf dem Handy nur noch in der
+  Übersicht; am PC bleiben Verlauf und Zugliste rechts (Zugliste scrollt in sich). „Ursache“ steht jetzt vor dem Erklärtext. Nach gelöster Aufgabe/beim Ausspielen gilt weiter der Trainingsbildschirm.
+- **Lizenzhinweise** (`.foot`, Namensnennung – Pflicht, nie entfernen) stehen seit 31.12.2026 nur noch ganz unten in den Einstellungen statt unter dem Brett.
+- **Gegen Bot spielen** (31.12.2026, Wunsch, `app/12a-bot.js`): Start im Stellungsaufbau (Leiste „Gegen Bot“) oder auf dem Analysebrett (`#bBot` in der Steuerleiste, ab der angezeigten Stellung,
   vorherige Züge bleiben). Fenster `#mBot`: 8 Stufen (`BOTS`, `S.botLevel`) + eigene Farbe. Zustand `game.bot`, `botOn()` = läuft. 
   **Eigener fester Bildschirm** (Umbau 31.12.2026, Wunsch: aufgeräumt nach Aufbau der chess.com-App, nicht scrollbar, ohne großes Engine-Logo): `body.botfit` (in `syncScrollLock`), `#botPlay` unter dem Brett statt Steuerleiste/Karten:
   Infobereich (`renderBotInfo`: je eine Zeile „deine“/„Bot“-Bewertung, Engine-Linien) · Zugleiste ‹ Züge › (`.bpstrip`) · Leiste Optionen/Aufgeben/Hinweis/Rückgängig (`.bpbar`, eigene Symbole). `fitBot` verteilt den Platz: Brett möglichst groß,
   Engine-Linien nur so viele wie passen (`botLinesN`), Brett bleibt am Partieende stehen. „Hinweis“ = Pfeil für die aktuelle Stellung (`bot.hint`). Optionen (`#mBotOpt`, `BOT_SHOW`/`S.botShow`, nur für Bot-Partien, Startwert = Einstellungen):
   Bewertungsleiste, Deine Züge bewerten, Züge des Bots bewerten (getrennt, Wunsch), Pfeil, Engine-Linien. Der eigene letzte Zug behält sein Symbol nach der Bot-Antwort (`botOwnBadge`).
-  `botOn()` = Partie läuft, `botView()` = Bildschirm aktiv (auch Ergebnis). Ende: Ergebnis + „Nochmal“ / „Analysieren“ (`bot.closed` → normales, scrollbares Analysebrett). Live-Engine nur, wenn der Nutzer am Zug ist
+  `botOn()` = Partie läuft, `botView()` = Bildschirm aktiv (auch Ergebnis). Ende: Ergebnis + „Nochmal“ / „Analysieren“ (`bot.closed` → normales Analysebrett). Live-Engine nur, wenn der Nutzer am Zug ist
   (der Bot rechnet auf derselben Engine). Wird nicht gespeichert, zählt nicht für Statistiken; Verlassen beendet die Partie.
   Stärke: Stockfish `UCI_Elo` geht nur bis ~1320 herunter, daher eigene Wahl (`botPick`): flache Suche über (fast) alle Züge + Zufallsrauschen, in `slip` der Züge stark vergrößert. Stufe 3 an den Kalibrierpartien geeicht
   (Verlust je Zug Mensch ~690: 0,041; Patzer 5 %, Bot Eigenspiel 0,035–0,04, Patzer 2–3 %), die übrigen über Partien der Stufen gegeneinander. Elo-Zahlen sind grobe Schätzungen; Rückmeldung des Nutzers abwarten.
@@ -489,7 +494,7 @@ Das Repository ist öffentlich. Der Nutzer will ausdrücklich keinerlei rechtlic
   `links/{uid}`: read wenn angemeldet, write nur eigene · `inbox/{uid}/items/{id}`: read/delete nur Besitzer, create nur wenn `data.from == auth.uid` und der Empfänger den
   Absender in `links/{uid}.to` hat. Getestet mit erweitertem Nachbau (`/tmp/sync/fs.js` getDoc/setDoc/deleteDoc/array-contains, Test `/tmp/sync/tfr.py`).
 - **Grundregel Scrollen (Wunsch des Nutzers 14.12.2026, gilt für alle künftigen Änderungen):** Scrollen nur dort, wo es vorgesehen ist
-  (Startbildschirm, Übersicht, „Dein Spiel“, Einstellungen, Analysebrett mit Zugliste). Übungs-/Aufgabenbildschirme passen genau auf den
+  (Startbildschirm, Übersicht, „Dein Spiel“, Einstellungen; Brett-Ansicht seit 31.12.2026 nicht mehr). Übungs-/Aufgabenbildschirme passen genau auf den
   Bildschirm und sind gesperrt: Training (`body.trainfit`), Quiz-Übungen und Kritische Momente (`body.lockview`, `fitView` in
   `app/11b-drills.js`: Karte in natürlicher Höhe, nur `max-height` = Restplatz – **nicht strecken, Knöpfe direkt unter dem Inhalt**
   (Wunsch 14.12.2026); Brett feste Größe = min(Breite, Höhe − 250 px) – gleich vor/nach der Antwort, Texte gekürzt; zusätzlich CSS-Sicherung `body[data-view=drill|crit]{position:fixed}` auf dem Handy, `fitViewSoon` misst nach dem Layout erneut). Kein Gummiband-Effekt (`overscroll-behavior:none` auf html/body). Neue Bildschirme mit fester Ansicht genauso bauen.

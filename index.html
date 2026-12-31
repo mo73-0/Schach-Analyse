@@ -630,7 +630,33 @@ body.land #viewSetup{max-width:none}
 .stfen input{background:var(--panel2);color:#fff;border:0;border-radius:6px;padding:0 10px;height:38px}
 .botlv{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--panel2);border:0;border-radius:10px;padding:11px 14px;margin-bottom:6px;color:#fff;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}.botlv small{color:var(--muted);font-size:14px;font-weight:400}.botlv.on{box-shadow:inset 0 0 0 2px var(--accent)}
 .botside{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}.botside .botlv{justify-content:center;margin:0}.botlbl{color:var(--muted);font-size:14px;margin:12px 0 6px}
-#botCard .bott{font-weight:600;font-size:16px}#botCard .bots{color:var(--muted);font-size:14px;margin-top:2px}#botCard .row{margin-top:10px}#botCard .row button{flex:1 1 0}#botCard.plain{background:none;padding:0}#botCard.plain button{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+/* analysis board: everything on one screen, no page scrolling (fitBoard in 03-board.js) */
+#mvStrip{display:none}
+body.boardfit .app{padding-bottom:0}
+body.boardfit #viewBoard .main{display:contents}
+body.boardfit:not(.land) #viewBoard{display:flex;flex-direction:column;gap:0}
+body.boardfit:not(.land) .boardrow{width:100%;margin:0 auto}body.boardfit:not(.land) .boardwrap{max-width:none}
+body.boardfit #viewBoard .player{flex:none}
+body.boardfit #viewBoard .side{position:static;flex:1;min-height:0;max-height:none;margin:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;gap:6px;order:1}
+body.boardfit #mvStrip,body.boardfit #viewBoard .varbar{order:2;height:44px;flex:none;box-sizing:border-box;margin:0}body.boardfit #mvStrip{display:flex}
+body.boardfit.hasvar #mvStrip{display:none}
+body.boardfit #viewBoard .varbar{background:none;padding:0 4px}body.boardfit .varbar>span{overflow-x:auto;text-overflow:clip;scrollbar-width:none}body.boardfit .varbar>span::-webkit-scrollbar{display:none}body.boardfit .varbar .linkbtn{margin:0;flex:none}
+body.boardfit #viewBoard .controls{order:3;flex:none;height:46px;margin:0}body.boardfit .controls.bot{grid-template-columns:1fr 1.7fr 1.7fr 1fr 1fr}body.boardfit .controls button{padding:0}
+body.boardfit #sumCard,body.boardfit #progressWrap{display:none!important}
+body.boardfit .side .card{margin:0;flex:none}
+body.boardfit #fbCard{height:92px;box-sizing:border-box;padding:0 10px;overflow:hidden}body.boardfit #fbCard .fb{height:100%;min-height:0}
+body.boardfit #fbCard .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.boardfit #fbCard .fb{position:relative}body.boardfit #fbCard .fb>div{flex:1}body.boardfit #fbCard .fb .ev{position:absolute;top:4px;right:0}body.boardfit #fbCard.open .fb .ev{top:0}body.boardfit #fbCard .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:58px}
+body.boardfit #fbCard.open{height:auto;min-height:92px;max-height:100%;overflow-y:auto;flex:0 1 auto;padding:7px 10px}body.boardfit #fbCard.open .fbwhy{display:block}body.boardfit #fbCard.open .s>span{white-space:normal}body.boardfit:not(.desk) #fbCard.open~#engCard{display:none}
+body.boardfit #fbCard .s:has(.linkbtn){display:flex;gap:8px;align-items:center}body.boardfit #fbCard .s>span{min-width:0;overflow:hidden;text-overflow:ellipsis}body.boardfit #fbCard .s .linkbtn{flex:none}body.boardfit #fbCard .fb>div{min-width:0}
+body.boardfit #fbCard .fbwhy{margin-top:3px;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#fbCard .linkbtn{margin:0;font-size:13px}#fbCard .fbwhy i{font-style:normal;color:var(--muted)}
+body.boardfit:not(.desk) #graphCard,body.boardfit:not(.desk) #movesCard,body.boardfit:not(.desk) #engCard h3{display:none!important}
+body.boardfit:not(.desk) #engCard{background:none;padding:0 4px}body.boardfit:not(.desk) #engMeta:not(.fail){display:none}body.boardfit:not(.desk) .line{height:26px;border:0}
+body.boardfit.nolines #engCard{display:none}
+body.land.boardfit #viewBoard{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+body.land.boardfit #pTop{grid-row:1}body.land.boardfit #pBot{grid-row:2}body.land.boardfit #viewBoard .side{grid-row:3;height:100%}body.land.boardfit #mvStrip,body.land.boardfit #viewBoard .varbar{grid-column:2;grid-row:4;min-width:0}body.land.boardfit #viewBoard .controls{grid-row:5}
+body.desk.boardfit #viewBoard .side{justify-content:flex-start;gap:10px}body.desk.boardfit #mvStrip{display:none}body.desk.boardfit #movesCard{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}body.desk.boardfit #moves{max-height:none;min-height:0;overflow:auto}
+.bpmoves .badge{position:static;width:15px;height:15px;border:0;box-shadow:none;margin-right:4px;vertical-align:-2px;display:inline-grid}
 #botPlay{display:none}body.botfit #botPlay{display:flex;flex-direction:column;min-width:0;box-sizing:border-box}
 body.botfit #viewBoard .controls,body.botfit #viewBoard .varbar,body.botfit #viewBoard .side{display:none!important}
 body.botfit:not(.land) #viewBoard{grid-template-columns:minmax(0,1fr)}body.botfit:not(.land) .boardrow{margin:0 auto}body.botfit:not(.land) .boardwrap{max-width:none}
@@ -707,12 +733,13 @@ body.botfit .app{padding-bottom:0}body.land.botfit #botPlay{grid-column:2}
         <button id="bPrev" aria-label="Zurück"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M17 5v14L7 12z"/></svg></button>
         <button id="bNext" aria-label="Vor"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M7 5v14l10-7z"/></svg></button>
         <button id="bLast" aria-label="Ende"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16.5 5H19v14h-2.5zM4.5 5v14l10-7z"/></svg></button>
+        <button id="bBot" style="display:none" aria-label="Ab hier gegen Bot spielen"></button>
       </div>
       <div class="varbar" id="varbar" style="display:none"><span id="vartext"></span><button class="linkbtn" id="bExitVar">Zurück zur Partie</button></div>
+      <div class="bpmoves" id="mvStrip"></div>
       <div id="botPlay"></div>
     </div>
     <div class="side">
-      <div class="card" id="botCard" style="display:none"></div>
       <div class="card" id="trainCtx" style="display:none"></div>
       <div class="card" id="trainCard"></div>
       <div id="progressWrap" style="display:none"><div class="meta"><span id="progText">Analysiere…</span><span id="progPct"></span></div><div class="progress"><div id="progBar"></div></div></div>
@@ -721,7 +748,6 @@ body.botfit .app{padding-bottom:0}body.land.botfit #botPlay{grid-column:2}
       <div class="card summary" id="sumCard" style="display:none"></div>
       <div class="card" id="graphCard" style="display:none"><h3>Bewertungsverlauf</h3><svg class="graph" id="graph" preserveAspectRatio="none"></svg></div>
       <div class="card" id="movesCard" style="display:none"><h3>Züge</h3><div class="moves" id="moves"></div></div>
-      <div class="foot">Engine: Stockfish 19 Lite via stockfish.js (GPLv3) · Figuren: cburnett von Colin M.L. Burnett (GPLv2+), Chessnut von Alexis Luengas (Apache 2.0), Fantasy/Spatial/Celtic von Maurizio Monge (MIT), Firi von James Faure (CC BY 4.0), Kiwen-suwi von neverRare (CC BY 4.0), Formen („shapes“) von flugsio (CC BY-SA 4.0) – Dateien über lichess-org/lila · Eröffnungen: lichess-org/chess-openings (CC0) · Brettfarben, Muster und Klänge: selbst erstellt</div>
     </div>
   </div>
 </div>
@@ -831,6 +857,7 @@ body.botfit .app{padding-bottom:0}body.land.botfit #botPlay{grid-column:2}
     <div class="hint" id="archInfo"></div>
     <button class="iconbtn danger" id="bWipe" style="width:100%">Archiv endgültig löschen</button>
     <div class="hint" id="verInfo" style="color:#777;text-align:center;font-size:12px;margin:12px 0 0;padding-top:8px;border-top:1px solid #3a3733"></div>
+    <div class="foot">Engine: Stockfish 19 Lite via stockfish.js (GPLv3) · Figuren: cburnett von Colin M.L. Burnett (GPLv2+), Chessnut von Alexis Luengas (Apache 2.0), Fantasy/Spatial/Celtic von Maurizio Monge (MIT), Firi von James Faure (CC BY 4.0), Kiwen-suwi von neverRare (CC BY 4.0), Formen („shapes“) von flugsio (CC BY-SA 4.0) – Dateien über lichess-org/lila · Eröffnungen: lichess-org/chess-openings (CC0) · Brettfarben, Muster und Klänge: selbst erstellt</div>
   </div>
 </div></div>
 <div class="modal" id="mAccount"><div class="sheet">
@@ -873,7 +900,7 @@ body.botfit .app{padding-bottom:0}body.land.botfit #botPlay{grid-column:2}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="802b956a";window.SA_BUILT="31.12.2026 04:26";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="a53c89c3";window.SA_BUILT="31.12.2026 04:44";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -3341,7 +3368,9 @@ function renderEngine() {
 }
 function renderEngineLines() {
   const el = $('lines');
-  el.style.minHeight = (game ? Math.max(S.lines, 1) * 32 : 0) + 'px';
+  const nLines = boardFitOn() ? Math.max(1, boardLinesN) : Math.max(S.lines, 1);
+  el.style.minHeight = (game ? nLines * (boardFitOn() && !document.body.classList.contains('desk') ? 26 : 32) : 0) + 'px';
+  $('engMeta').classList.toggle('fail', Engine.status === 'failed');
   if (!game) { el.innerHTML = ''; return; }
   const cl = currentLines();
   const fen = curFen();
@@ -3351,7 +3380,7 @@ function renderEngineLines() {
   if (botView()) { el.innerHTML = ''; renderBotInfo(); return; } // own compact display
   if (!cl) { el.innerHTML = ''; return; }
   if (cl.terminal) { el.innerHTML = `<div class="line"><span class="sc ${cl.lines[0].cpw < 0 ? 'neg' : ''}">${fmtScore(cl.lines[0], cl.terminal)}</span><span class="pv">${cl.terminal === 'mate' ? 'Schachmatt' : 'Remis'}</span></div>`; return; }
-  el.innerHTML = cl.lines.slice(0, Math.max(S.lines, 1)).map((L, k) => {
+  el.innerHTML = cl.lines.slice(0, nLines).map((L, k) => {
     const sans = pvToSan(fen, L.pv, 10);
     return `<div class="line"><span class="sc ${L.cpw < 0 ? 'neg' : ''}">${fmtScore(L)}</span><span class="pv" data-line="${k}"><b>${esc(sans[0] || '')}</b> ${esc(sans.slice(1).join(' '))}</span></div>`;
   }).join('');
@@ -3410,7 +3439,7 @@ async function classifyFree() {
       const cl = ms.map(x => x.raw || null), all = [ms[0].e0, ...ms.map(x => x.ev)];
       if (all.every(Boolean)) applyBookTo(pseudo, fens, all, cl);
       ms.forEach((x, k) => { x.cls = cl[k]; });
-      renderBoardSoon(); renderFeedback(); renderMoves(); renderEvalBar();
+      renderBoardSoon(); renderFeedback(); renderMoves(); renderMvStrip(); renderEvalBar();
     }
   } finally { freeBusy = false; }
 }
@@ -3488,12 +3517,10 @@ function renderFeedback() {
   const e0 = posEval(p - 1), e1 = posEval(p);
   const sc = e1 ? fmtScore(e1.lines[0], e1.terminal) : '';
   let sub = '';
-  let showBest = false;
   if (c.type === 'book') sub = esc(openingName(p) || 'Bekannte Eröffnungstheorie');
   else if (!c.isBest && c.bestUci && c.bestUci !== m.uci && c.type !== 'forced') {
     const bs = pvToSan(positions[p - 1], [c.bestUci], 1)[0] || '';
-    sub = `Bester Zug war <b style="color:#fff">${esc(bs.replace(/^\d+(\.|…)+ ?/, ''))}</b>`;
-    showBest = true;
+    sub = `<span>Bester Zug war <b style="color:#fff">${esc(bs.replace(/^\d+(\.|…)+ ?/, ''))}</b></span> <button class="linkbtn" id="bShowBest">Ansehen →</button>`;
   }
   const why = c.type === 'book' ? '' : moveWhy(positions[p - 1], m.uci, c, e0, e1);
   let cause = null;
@@ -3503,7 +3530,7 @@ function renderFeedback() {
       cause = Insights.causeOf({ fen: positions[p - 1], fenAfter: positions[p], type: c.type, best: l0 && { pv: l0.pv || [], mate: l0.mate }, ref: r0 && { pv: r0.pv || [], mate: r0.mate } });
     } catch (e) { cause = null; }
   }
-  card.innerHTML = `<div class="fb">${badge(c.type)}<div style="min-width:0"><div class="t" style="color:${info.color}">${esc(m.san)} ${info.phrase}</div>${cause ? `<div class="fbcause">Ursache: ${esc(Insights.CAUSES[cause.cause].label)}</div>` : ''}${sub ? `<div class="s">${sub}</div>` : ''}${why ? `<div class="fbwhy">${esc(why)}</div>` : ''}${showBest ? '<button class="linkbtn" id="bShowBest">Besten Zug ansehen →</button>' : ''}</div>${sc ? `<span class="ev ${e1.lines[0].cpw < 0 ? 'neg' : ''}">${sc}</span>` : ''}</div>`;
+  card.innerHTML = `<div class="fb">${badge(c.type)}<div style="min-width:0"><div class="t" style="color:${info.color}">${esc(m.san)} ${info.phrase}</div>${sub ? `<div class="s">${sub}</div>` : ''}${why || cause ? `<div class="fbwhy">${cause ? `<i>Ursache: ${esc(Insights.CAUSES[cause.cause].label)}${why ? ' · ' : ''}</i>` : ''}${esc(why)}</div>` : ''}</div>${sc ? `<span class="ev ${e1.lines[0].cpw < 0 ? 'neg' : ''}">${sc}</span>` : ''}</div>`;
   const b = $('bShowBest');
   if (b) b.onclick = () => {
     const ev0 = posEval(p - 1);
@@ -3635,11 +3662,74 @@ function renderEmpty() {
   if (game) return;
   $('lines').innerHTML = '';
 }
+// ---------- analysis board without page scrolling ----------
+// Everything on one screen: players, board, feedback + engine lines, move strip, controls. The board only gives way as much as
+// needed; its size depends on the screen only, so it never moves while browsing.
+let boardLinesN = 3;
+const boardFitOn = () => !!(game && view === 'board' && !game.trainer && !game.play && !game.sandbox && !botView());
+function syncBoardFit() {
+  const on = boardFitOn(), b = document.body;
+  if (b.classList.contains('boardfit') !== on) b.classList.toggle('boardfit', on);
+  b.classList.toggle('hasvar', on && !!variation);
+  $('bBot').style.display = on && game.free ? '' : 'none';
+  $('bBot').disabled = on && !!C.status(C.parseFen(curFen()));
+  document.querySelector('#viewBoard .controls').classList.toggle('bot', on && !!game.free);
+  if (on) fitBoard(); else if (!botView() || view !== 'board') { $('viewBoard').style.height = ''; $('boardrow').style.maxWidth = ''; $('pTop').style.marginTop = ''; b.classList.remove('nolines'); }
+}
+function fitBoard() {
+  const vb = $('viewBoard'), row = $('boardrow'), top = $('pTop'), b = document.body;
+  row.style.maxWidth = ''; top.style.marginTop = '';
+  const y0 = vb.getBoundingClientRect().top + (scrollLockY != null ? scrollLockY : window.scrollY);
+  const H = Math.floor(window.innerHeight - y0 - Math.max(8, safeBottom() - 5));
+  vb.style.height = H + 'px';
+  const want = Math.max(1, S.lines), FB = 92 + 6;
+  const rest = H - top.offsetHeight - $('pBot').offsetHeight - 44 - 46;
+  if (b.classList.contains('desk')) boardLinesN = want;
+  else if (b.classList.contains('land')) boardLinesN = Math.max(0, Math.min(want, Math.floor((rest - FB) / 26)));
+  else {
+    const bar = S.evalbar ? 28 : 0, W = vb.clientWidth - bar;
+    boardLinesN = Math.max(0, Math.min(want, Math.floor((rest - W * .86 - FB) / 26)));
+    const size = Math.max(160, Math.min(W, rest - FB - boardLinesN * 26));
+    row.style.maxWidth = size + bar + 'px';
+    top.style.marginTop = Math.max(0, rest - size - FB - boardLinesN * 26) * .4 + 'px';
+  }
+  b.classList.toggle('nolines', boardLinesN < 1 && Engine.status !== 'failed');
+}
+window.addEventListener('resize', () => { if (boardFitOn()) { fitBoard(); renderEngineLines(); } });
+function moveStripHtml(withBadges) {
+  const p0 = C.parseFen(game.startFen);
+  let num = p0.full, white = p0.turn === 'w', h = '';
+  game.moves.forEach((m, i) => {
+    const c = withBadges ? moveCls(i) : null;
+    h += `${white ? `<i>${num}.</i>` : i === 0 ? `<i>${num}…</i>` : ''}<button data-ply="${i + 1}"${gamePly() === i + 1 && inGamePos() ? ' class="cur"' : ''}>${c ? badge(c.type) : ''}${esc(m.san)}</button>`;
+    if (!white) num++;
+    white = !white;
+  });
+  return h;
+}
+function centerStrip(el) {
+  const cur = el.querySelector('.cur');
+  el.scrollLeft = cur ? cur.offsetLeft - el.clientWidth / 2 + cur.offsetWidth / 2 : 0;
+}
+function renderMvStrip() {
+  if (!boardFitOn()) return;
+  const el = $('mvStrip'), x = el.scrollLeft, key = game.id + '|' + ply + '|' + game.moves.length;
+  el.innerHTML = moveStripHtml(true);
+  // new move → centre it; new ratings only keep it centred while the user has not scrolled the strip himself
+  if (el.dataset.k !== key || x === el._x) { if (el.dataset.k !== key) $('fbCard').classList.remove('open'); el.dataset.k = key; centerStrip(el); el._x = el.scrollLeft; }
+  else el.scrollLeft = x;
+}
+$('fbCard').addEventListener('click', e => { // long explanations are cut to two lines; a tap shows all of it
+  if (e.target.closest('button') || !boardFitOn()) return;
+  const c = $('fbCard'), w = c.querySelector('.fbwhy'), t = c.querySelector('.s>span');
+  if (c.classList.contains('open') || (w && w.scrollHeight > w.clientHeight + 2) || (t && t.scrollWidth > t.clientWidth + 1)) c.classList.toggle('open');
+});
+$('mvStrip').onclick = e => { const m = e.target.closest('[data-ply]'); if (m) goto(+m.dataset.ply); };
 function renderBoardAndInfo() {
   renderBoard(); renderEvalBar(); renderPlayers(); renderFeedback(); renderVarbar();
   requestLive();
   renderEngineLines(); renderGraph();
-  renderMoves(); renderBotCard();
+  renderMoves(); renderBotCard(); syncBoardFit(); renderMvStrip();
   if (variation) classifyVariation();
   if (game && game.free) classifyFree();
 }
@@ -3893,7 +3983,7 @@ function openModal(id) { $(id).classList.add('open'); }
 // so the body is pinned with position:fixed and the scroll position restored afterwards).
 let scrollLockY = null;
 function syncScrollLock() {
-  const open = !!document.querySelector('.modal.open, #anaov.open, #clockView.open, body.trainfit, body.lockview, body.setupfit, body.botfit, #recView.open');
+  const open = !!document.querySelector('.modal.open, #anaov.open, #clockView.open, body.trainfit, body.lockview, body.setupfit, body.botfit, body.boardfit, #recView.open');
   const b = document.body.style;
   if (open && scrollLockY == null) {
     scrollLockY = window.scrollY;
@@ -8685,18 +8775,10 @@ function botUndo() {
 }
 function botCanUndo() { const B = game.bot; return positions.slice(B.base, -1).some(f => C.parseFen(f).turn === B.me); }
 
-// normal analysis board: button to start a game (or result of the last one)
 function renderBotCard() {
-  const el = $('botCard'), full = botView() && view === 'board';
+  const full = botView() && view === 'board';
   document.body.classList.toggle('botfit', full);
-  if (full) { el.style.display = 'none'; renderBotPlay(); return; }
-  $('boardrow').style.maxWidth = ''; $('pTop').style.marginTop = '';
-  if (!game || !game.free || game.trainer || game.play) { el.style.display = 'none'; return; }
-  const B = game.bot, over = !!C.status(C.parseFen(curFen()));
-  const here = over ? '' : `<button class="iconbtn" data-bot="here">${B ? 'Ab hier gegen Bot' : BOT_ICON + 'Ab hier gegen Bot spielen'}</button>`;
-  el.classList.toggle('plain', !B);
-  el.style.display = B || here ? '' : 'none';
-  el.innerHTML = !B ? here : `<div class="bott">${B.msg}</div>${B.sub ? `<div class="bots">${B.sub}</div>` : ''}<div class="row"><button class="primary" data-bot="again">Nochmal</button>${here}</div>`;
+  if (full) { $('viewBoard').style.height = ''; document.body.classList.remove('boardfit', 'nolines', 'hasvar'); renderBotPlay(); }
 }
 // ---------- bot screen: board, info (ratings, engine lines), move strip, action bar ----------
 const botSvg = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -8709,21 +8791,13 @@ const BOT_BAR = {
 let botLinesN = 3; // engine lines that fit on the screen
 function renderBotPlay() {
   const B = game.bot, on = botOn(), last = positions.length - 1;
-  const p0 = C.parseFen(game.startFen);
-  let num = p0.full, white = p0.turn === 'w', strip = '';
-  game.moves.forEach((m, i) => {
-    strip += `${white ? `<i>${num}.</i>` : i === 0 ? `<i>${num}…</i>` : ''}<button data-ply="${i + 1}"${ply === i + 1 ? ' class="cur"' : ''}>${esc(m.san)}</button>`;
-    if (!white) num++;
-    white = !white;
-  });
   const btn = (a, t, dis, act) => `<button data-bot="${a}"${dis ? ' disabled' : ''}${act ? ' class="act"' : ''}>${BOT_BAR[a]}<span>${t}</span></button>`;
   $('botPlay').innerHTML = `<div class="bpinfo" id="bpInfo"></div>
-    <div class="bpstrip"><button data-bot="prev" aria-label="Zurück"${ply ? '' : ' disabled'}>‹</button><div class="bpmoves" id="bpMoves">${strip}</div><button data-bot="next" aria-label="Vor"${ply < last ? '' : ' disabled'}>›</button></div>` +
+    <div class="bpstrip"><button data-bot="prev" aria-label="Zurück"${ply ? '' : ' disabled'}>‹</button><div class="bpmoves" id="bpMoves">${moveStripHtml(false)}</div><button data-bot="next" aria-label="Vor"${ply < last ? '' : ' disabled'}>›</button></div>` +
     (on ? `<div class="bpbar">${btn('opt', 'Optionen')}${btn('give', 'Aufgeben')}${btn('hint', 'Hinweis', B.busy || ply !== last, B.hint === curFen())}${btn('undo', 'Rückgängig', !botCanUndo())}</div>`
       : `<div class="bpend"><button class="iconbtn" data-bot="again">Nochmal</button><button class="primary" data-bot="analyse">Analysieren</button></div>`);
   fitBot(); renderBotInfo();
-  const mv = $('bpMoves'), cur = mv.querySelector('.cur');
-  mv.scrollLeft = cur ? cur.offsetLeft - mv.clientWidth / 2 + cur.offsetWidth / 2 : 0;
+  centerStrip($('bpMoves'));
 }
 // one line per side: rating of the last move, engine lines below; fixed heights, so nothing jumps
 function renderBotInfo() {
@@ -8796,17 +8870,17 @@ function botClick(e) {
   const mv = e.target.closest('[data-ply]'); if (mv) { goto(+mv.dataset.ply); return; }
   const b = e.target.closest('[data-bot]'); if (!b || !game) return;
   const a = b.dataset.bot, B = game.bot;
-  if (a === 'here') openBot();
-  else if (a === 'prev') prev();
+  if (a === 'prev') prev();
   else if (a === 'next') next();
   else if (a === 'opt') { renderBotOpt(); openModal('mBotOpt'); }
   else if (a === 'hint') { B.hint = B.hint === curFen() ? null : curFen(); renderBoardAndInfo(); }
   else if (a === 'undo') botUndo();
   else if (a === 'give') { if (positions.length - 1 === B.base || window.confirm('Partie aufgeben?')) botFinish({ msg: 'Aufgegeben', sub: '' }); }
-  else if (a === 'analyse') { B.closed = true; renderBoardAndInfo(); syncScrollLock(); window.scrollTo(0, 0); }
+  else if (a === 'analyse') { B.closed = true; renderBoardAndInfo(); scrollToLocked(0); }
   else if (a === 'again') { variation = null; ply = B.base; startBot(B.level, B.me); }
 }
-$('botCard').onclick = botClick;
+$('bBot').innerHTML = BOT_ICON;
+$('bBot').onclick = () => openBot();
 $('botPlay').onclick = botClick;
 // level and colour; fen = position from the editor (else: position on the board)
 let botSel = null;
@@ -9526,7 +9600,8 @@ function showView(v) {
   $('bFlip').style.display = v === 'board' ? '' : 'none';
   $('btnReview').style.display = v === 'board' && game && !game.free && cls.some(Boolean) && !analyzing ? '' : 'none';
   if (v !== 'board' || !(game && (game.trainer || game.play))) { document.body.classList.remove('training', 'playing'); trainArrow = null; }
-  if (v !== 'board') { document.body.classList.remove('traindone', 'botfit'); botLeave(); }
+  if (v !== 'board') { document.body.classList.remove('traindone', 'botfit', 'boardfit'); botLeave(); }
+  else syncBoardFit();
   if (v === 'review') renderReview();
   if (v === 'home') {
     Engine.cancel('live');
