@@ -57,7 +57,7 @@ function doMove(m) {
     positions = [game.startFen, ...game.moves.map(x => x.fenAfter)];
     ply++;
     renderBoardAndInfo();
-    if (game.play) playAfterUser();
+    if (game.play) playAfterUser(); else if (botOn()) botAfterUser();
     return;
   }
   if (!variation && ply < game.moves.length && game.moves[ply].uci === u) { goto(ply + 1, false); return; }
@@ -106,6 +106,11 @@ boardEl.addEventListener('pointerdown', e => {
   if (s < 0) return;
   // play drills: only your own pieces, and not while the engine is thinking
   if (game.play && !game.play.done && (game.play.busy || C.parseFen(curFen()).turn !== game.play.me)) return;
+  // game against a bot: only your own turn; while browsing earlier moves a tap returns to the current position
+  if (botOn()) {
+    if (variation || ply !== positions.length - 1) { goto(positions.length - 1); return; }
+    if (game.bot.busy || C.parseFen(curFen()).turn !== game.bot.me) return;
+  }
   const p = C.parseFen(curFen());
   const piece = p.b[s];
   // second tap on a target square → move right away (on touch-down, feels instant)

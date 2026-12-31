@@ -598,7 +598,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
 .stpal .stturn{position:relative}
 .stpal button.on{border-color:#81b64c;background:rgba(129,182,76,.12);color:#fff}
 .stpal .stturn img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
-.stbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .stbar button{background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:600;padding:6px 0}
 .stbar button.stok{color:#81b64c}
 @media (max-width:600px) and (orientation:portrait){.stpal{row-gap:2px}.stpal button{aspect-ratio:auto;height:min(48px,12.2vw)}.stbar{padding:0 8px}}
@@ -628,6 +628,10 @@ body.land #viewSetup{max-width:none}
 #recLoupe{position:absolute;display:none;width:120px;height:120px;pointer-events:none;border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,.6)}
 .stoptrow select{background:var(--panel2);color:#fff;border:0;border-radius:6px;height:34px;padding:0 10px}
 .stfen input{background:var(--panel2);color:#fff;border:0;border-radius:6px;padding:0 10px;height:38px}
+.botlv{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--panel2);border:0;border-radius:10px;padding:11px 14px;margin-bottom:6px;color:#fff;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}.botlv small{color:var(--muted);font-size:14px;font-weight:400}.botlv.on{box-shadow:inset 0 0 0 2px var(--accent)}
+.botside{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}.botside .botlv{justify-content:center;margin:0}.botlbl{color:var(--muted);font-size:14px;margin:12px 0 6px}
+#botCard .bott{font-weight:600;font-size:16px}#botCard .bots{color:var(--muted);font-size:14px;margin-top:2px}#botCard .row{margin-top:10px}#botCard .row button{flex:1 1 0}#botCard.plain{background:none;padding:0}#botCard.plain button{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+body.botplay #engCard,body.botplay #fbCard{display:none!important}
 .anaopt{display:flex;align-items:center;gap:14px;width:100%;background:var(--panel2);border:0;border-radius:12px;padding:14px 16px;margin-bottom:10px;color:#fff;font:inherit;font-size:17px;text-align:left;cursor:pointer}.anaopt span{color:var(--accent);line-height:0}.anaopt b{font-weight:600}
 </style>
 </head>
@@ -693,6 +697,7 @@ body.land #viewSetup{max-width:none}
       <div class="varbar" id="varbar" style="display:none"><span id="vartext"></span><button class="linkbtn" id="bExitVar">Zurück zur Partie</button></div>
     </div>
     <div class="side">
+      <div class="card" id="botCard" style="display:none"></div>
       <div class="card" id="trainCtx" style="display:none"></div>
       <div class="card" id="trainCard"></div>
       <div id="progressWrap" style="display:none"><div class="meta"><span id="progText">Analysiere…</span><span id="progPct"></span></div><div class="progress"><div id="progBar"></div></div></div>
@@ -826,6 +831,10 @@ body.land #viewSetup{max-width:none}
   <button class="anaopt" id="amSetup"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></span><b>Stellung aufbauen</b></button>
   <button class="anaopt" id="amPgn"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg></span><b>PGN oder FEN einfügen</b></button>
 </div></div>
+<div class="modal" id="mBot"><div class="sheet">
+  <h2>Gegen Bot spielen <button class="iconbtn" data-close>✕</button></h2>
+  <div id="botBox"></div>
+</div></div>
 <div class="modal" id="mSetupOpt"><div class="sheet">
   <h2>PGN oder FEN importieren <button class="iconbtn" data-close>✕</button></h2>
   <div id="stOptBox"></div>
@@ -845,7 +854,7 @@ body.land #viewSetup{max-width:none}
   <div id="oppBody"></div>
 </div></div>
 
-<script>window.SA_VERSION="bce7ef12";window.SA_BUILT="31.12.2026 02:58";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+<script>window.SA_VERSION="cecafbed";window.SA_BUILT="31.12.2026 03:30";window.SA_VOICE_CLOCK=false;if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
 <script>// Minimal chess core: board, legal moves, SAN, FEN, PGN. Square 0 = a8, 63 = h1.
 const Chess = (() => {
   const FILES = 'abcdefgh';
@@ -2302,7 +2311,7 @@ const PIECE_SETS = {
 const STRENGTH = { fast: { label: 'Schnell', ms: 250, depth: 18, game: 'ca. 20 s' }, std: { label: 'Standard', ms: 600, depth: 20, game: 'ca. 45 s' }, deep: { label: 'Gründlich', ms: 1500, depth: 22, game: 'ca. 2 Min.' } }; // game ≈ 70 Stellungen
 const DEFAULTS = { ccUser: '', liUser: '', autoAna: true, sound: true, anim: true, strength: 'std', liveDepth: 18, lines: 3, arrow: true, evalbar: true, badges: true, coords: true, theme: 'green',
   pattern: 'none', pieces: 'cburnett', boardLight: '#eeeed2', boardDark: '#6f8f9e', soundSet: '',
-  trainIntro: true, trainReply: true, lastHl: true, hints: true, animSpeed: 'normal', notation: 'en', moveInput: 'both', autoQueen: false };
+  trainIntro: true, trainReply: true, lastHl: true, hints: true, animSpeed: 'normal', notation: 'en', moveInput: 'both', autoQueen: false, botLevel: 3 };
 let S = Object.assign({}, DEFAULTS, LS.get('sa_settings', {}));
 if (!S.soundSet) S.soundSet = LS.get('sa_snd_move', null) ? 'custom' : 'wood'; // keep own sounds for existing users
 let customPieces = LS.get('sa_pieces_custom', null) || {};
@@ -3068,7 +3077,7 @@ let liveTimer = null;
 function requestLive() {
   clearTimeout(liveTimer);
   Engine.cancel('live');
-  if (game && (game.trainer || (game.play && !game.play.done))) return; // no engine help while solving / playing a drill
+  if (game && (game.trainer || (game.play && !game.play.done) || botOn())) return; // no engine help while solving / playing a drill or a bot
   const fen = curFen();
   liveFen = fen;
   liveLines = null; liveDepth = 0;
@@ -3099,6 +3108,13 @@ function currentLines() {
   }
   // play drills: the value of the engine's last search (start: value from the game analysis)
   if (game && game.play && !game.play.done) return { lines: [game.play.line || { cpw: (game.play.me === 'w' ? 1 : -1) * game.play.start, pv: [] }] };
+  // game against a bot: value of the last rated position (no live engine)
+  if (botOn()) {
+    for (let i = gamePly(); i >= 0; i--) { const e = posEval(i); if (e) return { lines: [{ cpw: e.lines[0].cpw, mate: e.lines[0].mate, pv: [] }], terminal: e.terminal }; }
+    return null;
+  }
+  const fe = game && game.free && inGamePos() ? posEval(gamePly()) : null;
+  if (fe && fe.terminal) return { lines: fe.lines, terminal: fe.terminal };
   const stored = inGamePos() && game && !game.free ? evals[gamePly()] : null;
   if (stored) return { lines: stored.lines, depth: stored.lines[0] && stored.lines[0].depth, terminal: stored.terminal };
   if (liveLines) return { lines: liveLines, depth: liveDepth, live: true };
@@ -3152,7 +3168,7 @@ function renderBoard() {
   const lm = lastMove();
   // training: the game move shown at the start of a task carries its classification (colour + symbol)
   const lmCls = game && game.trainer && trainSt && trainSt.demo ? { type: trainTasks[trainIdx].type }
-    : inGamePos() ? (gamePly() > 0 && game && !game.free ? cls[gamePly() - 1] : null) : varCls();
+    : inGamePos() ? (gamePly() > 0 && game ? moveCls(gamePly() - 1) : null) : varCls();
   const lmColor = lmCls && S.badges ? hexA(A.CLASSES[lmCls.type].color, 0.5) : 'rgba(255,255,51,.5)';
   const targets = selected != null ? C.legal(p).filter(m => m.from === selected) : [];
   const kingInCheck = C.inCheck(p) ? p.b.indexOf(p.turn === 'w' ? 'K' : 'k') : -1;
@@ -3221,7 +3237,7 @@ function renderArrows() {
   const tt = document.body.classList.contains('traindone') && trainTasks[trainIdx];
   if (tt && !trainArrow && curFen() === tt.fen) h += arrowSvg(C.sqIdx(tt.best.slice(0, 2)), C.sqIdx(tt.best.slice(2, 4)), 'rgba(129,182,76,.85)');
   else if (trainArrow) h += arrowSvg(C.sqIdx(trainArrow.slice(0, 2)), C.sqIdx(trainArrow.slice(2, 4)), 'rgba(70,140,230,.85)');
-  else if (S.arrow && game && !game.trainer && !(game.play && !game.play.done)) {
+  else if (S.arrow && game && !game.trainer && !(game.play && !game.play.done) && !botOn()) {
     const cl = currentLines();
     const u = cl && cl.lines[0] && cl.lines[0].pv[0];
     if (u) h += arrowSvg(C.sqIdx(u.slice(0, 2)), C.sqIdx(u.slice(2, 4)), 'rgba(129,182,76,.82)');
@@ -3251,7 +3267,7 @@ function renderEvalBar() {
   const whiteEndIsTop = flipped;
   const lblAtTop = whiteAhead ? whiteEndIsTop : !whiteEndIsTop;
   const el = lblAtTop ? top : bot;
-  el.textContent = cl ? txt.replace('-', '') : '';
+  el.textContent = cl ? txt.replace(/^-/, '') : '';
   el.style.color = whiteAhead ? '#403d39' : '#fff';
 }
 function renderPlayers() {
@@ -3341,13 +3357,46 @@ async function evalFen(fen) {
   varEv.set(fen, e);
   return e;
 }
+// Free analysis board: the moves are rated one by one in the background and carry their rating themselves
+// (m.raw = classification, m.cls = with theory moves applied, m.e0/m.ev = evaluation before/after).
+const moveCls = i => (game.free ? (game.moves[i] && game.moves[i].cls) || null : cls[i]);
+function posEval(i) {
+  if (!game.free) return evals[i];
+  const a = game.moves[i - 1], b = game.moves[i];
+  return (a && a.ev) || (b && b.e0) || varEv.get(positions[i]) || null;
+}
+let freeBusy = false;
+async function classifyFree() {
+  if (freeBusy) return;
+  freeBusy = true;
+  try {
+    for (;;) {
+      const g = game;
+      if (!g || !g.free || g.trainer || g.play || view !== 'board') break;
+      const i = g.moves.findIndex(m => m.raw === undefined);
+      if (i < 0) break;
+      const m = g.moves[i], fens = positions.slice(0, i + 2);
+      const e0 = (i && g.moves[i - 1].ev) || await evalFen(fens[i]);
+      const e1 = e0 ? await evalFen(fens[i + 1]) : null;
+      if (game !== g || g.moves[i] !== m) continue; // move taken back or replaced meanwhile
+      const evs = []; evs[i] = e0; evs[i + 1] = e1;
+      const ms = g.moves.slice(0, i + 1), pseudo = { headers: g.headers, startFen: g.startFen, moves: ms };
+      m.raw = e0 && e1 ? A.classify(pseudo, fens, evs, i, i ? g.moves[i - 1].raw : undefined) : null;
+      m.e0 = e0; m.ev = e1;
+      const cl = ms.map(x => x.raw || null), all = [ms[0].e0, ...ms.map(x => x.ev)];
+      if (all.every(Boolean)) applyBookTo(pseudo, fens, all, cl);
+      ms.forEach((x, k) => { x.cls = cl[k]; });
+      renderBoardSoon(); renderFeedback(); renderMoves(); renderEvalBar();
+    }
+  } finally { freeBusy = false; }
+}
 async function classifyVariation() {
   if (varBusy) return;
   varBusy = true;
   try {
     for (;;) {
       const v = variation;
-      if (!v || !game || game.free || game.trainer) break;
+      if (!v || !game || game.trainer || game.play || botOn()) break;
       const k = v.moves.findIndex(m => m.cls === undefined);
       if (k < 0) break;
       const mv = v.moves[k], b = v.base;
@@ -3356,7 +3405,7 @@ async function classifyVariation() {
       const e1 = e0 ? await evalFen(fens[b + k + 1]) : null;
       if (variation !== v || v.moves[k] !== mv) continue; // line changed meanwhile
       const evs = []; evs[b + k] = e0; evs[b + k + 1] = e1;
-      const prev = k === 0 ? cls[b - 1] : v.moves[k - 1].cls;
+      const prev = k === 0 ? (b ? moveCls(b - 1) : undefined) : v.moves[k - 1].cls;
       const pseudo = { headers: game.headers, moves: [...game.moves.slice(0, b), ...v.moves] };
       mv.cls = e0 && e1 ? A.classify(pseudo, fens, evs, b + k, prev) : null;
       mv.ev = e1; mv.e0 = e0;
@@ -3395,9 +3444,9 @@ function renderVarFeedback(card) {
 }
 function renderFeedback() {
   const card = $('fbCard');
-  if (game && !game.free && !game.trainer && !inGamePos()) { renderVarFeedback(card); return; }
+  if (game && !game.trainer && !game.play && !botOn() && !inGamePos()) { renderVarFeedback(card); return; }
   const p = gamePly();
-  if (!game || game.free || !inGamePos() || p === 0) {
+  if (!game || game.trainer || game.play || botOn() || !inGamePos() || p === 0) {
     if (game && !game.free && p === 0 && inGamePos()) {
       card.style.display = '';
       const h = game.headers;
@@ -3406,12 +3455,12 @@ function renderFeedback() {
     return;
   }
   card.style.display = '';
-  const m = game.moves[p - 1], c = cls[p - 1];
+  const m = game.moves[p - 1], c = moveCls(p - 1);
   const num = Math.floor((p - 1) / 2) + 1, white = C.parseFen(positions[p - 1]).turn === 'w';
   const label = `${num}${white ? '.' : '…'} ${m.san}`;
-  if (!c) { card.innerHTML = `<div class="fb"><div><div class="t">${esc(label)}</div><div class="s">${analyzing ? 'Wird analysiert …' : ''}</div></div></div>`; return; }
+  if (!c) { card.innerHTML = `<div class="fb"><div><div class="t">${esc(label)}</div><div class="s">${analyzing ? 'Wird analysiert …' : game.free && m.raw === undefined ? 'Zug wird bewertet …' : ''}</div></div></div>`; return; }
   const info = A.CLASSES[c.type];
-  const e1 = evals[p];
+  const e0 = posEval(p - 1), e1 = posEval(p);
   const sc = e1 ? fmtScore(e1.lines[0], e1.terminal) : '';
   let sub = '';
   let showBest = false;
@@ -3421,18 +3470,18 @@ function renderFeedback() {
     sub = `Bester Zug war <b style="color:#fff">${esc(bs.replace(/^\d+(\.|…)+ ?/, ''))}</b>`;
     showBest = true;
   }
-  const why = c.type === 'book' ? '' : moveWhy(positions[p - 1], m.uci, c, evals[p - 1], e1);
+  const why = c.type === 'book' ? '' : moveWhy(positions[p - 1], m.uci, c, e0, e1);
   let cause = null;
-  if (c.loss >= 0.02 && evals[p - 1] && e1) {
+  if (c.loss >= 0.02 && e0 && e1) {
     try {
-      const l0 = evals[p - 1].lines[0], r0 = e1.lines[0];
+      const l0 = e0.lines[0], r0 = e1.lines[0];
       cause = Insights.causeOf({ fen: positions[p - 1], fenAfter: positions[p], type: c.type, best: l0 && { pv: l0.pv || [], mate: l0.mate }, ref: r0 && { pv: r0.pv || [], mate: r0.mate } });
     } catch (e) { cause = null; }
   }
   card.innerHTML = `<div class="fb">${badge(c.type)}<div style="min-width:0"><div class="t" style="color:${info.color}">${esc(m.san)} ${info.phrase}</div>${cause ? `<div class="fbcause">Ursache: ${esc(Insights.CAUSES[cause.cause].label)}</div>` : ''}${sub ? `<div class="s">${sub}</div>` : ''}${why ? `<div class="fbwhy">${esc(why)}</div>` : ''}${showBest ? '<button class="linkbtn" id="bShowBest">Besten Zug ansehen →</button>' : ''}</div>${sc ? `<span class="ev ${e1.lines[0].cpw < 0 ? 'neg' : ''}">${sc}</span>` : ''}</div>`;
   const b = $('bShowBest');
   if (b) b.onclick = () => {
-    const ev0 = evals[p - 1];
+    const ev0 = posEval(p - 1);
     const pv = (ev0 && ev0.lines[0] && ev0.lines[0].pv) || [c.bestUci];
     ply = p - 1; variation = null;
     playLine(pv.slice(0, 8));
@@ -3505,8 +3554,8 @@ function movesGridHtml(curPly) {
   const startBlack = C.parseFen(game.startFen).turn === 'b';
   let h = '';
   const cell = i => {
-    const m = game.moves[i], c = cls[i];
-    return `<div class="mv ${curPly === i + 1 ? 'cur' : ''}" data-ply="${i + 1}">${c && !game.free ? badge(c.type) : ''}${esc(m.san)}</div>`;
+    const m = game.moves[i], c = moveCls(i);
+    return `<div class="mv ${curPly === i + 1 ? 'cur' : ''}" data-ply="${i + 1}">${c ? badge(c.type) : ''}${esc(m.san)}</div>`;
   };
   let i = 0, num = C.parseFen(game.startFen).full;
   if (startBlack) { h += `<div class="no">${num}.</div><div class="mv">…</div>${cell(0)}`; i = 1; num++; }
@@ -3565,8 +3614,9 @@ function renderBoardAndInfo() {
   renderBoard(); renderEvalBar(); renderPlayers(); renderFeedback(); renderVarbar();
   requestLive();
   renderEngineLines(); renderGraph();
-  renderMoves();
+  renderMoves(); renderBotCard();
   if (variation) classifyVariation();
+  if (game && game.free) classifyFree();
 }
 function renderAll() {
   if (!game) { freeBoardRender(); return; }
@@ -3633,7 +3683,7 @@ function doMove(m) {
     positions = [game.startFen, ...game.moves.map(x => x.fenAfter)];
     ply++;
     renderBoardAndInfo();
-    if (game.play) playAfterUser();
+    if (game.play) playAfterUser(); else if (botOn()) botAfterUser();
     return;
   }
   if (!variation && ply < game.moves.length && game.moves[ply].uci === u) { goto(ply + 1, false); return; }
@@ -3682,6 +3732,11 @@ boardEl.addEventListener('pointerdown', e => {
   if (s < 0) return;
   // play drills: only your own pieces, and not while the engine is thinking
   if (game.play && !game.play.done && (game.play.busy || C.parseFen(curFen()).turn !== game.play.me)) return;
+  // game against a bot: only your own turn; while browsing earlier moves a tap returns to the current position
+  if (botOn()) {
+    if (variation || ply !== positions.length - 1) { goto(positions.length - 1); return; }
+    if (game.bot.busy || C.parseFen(curFen()).turn !== game.bot.me) return;
+  }
   const p = C.parseFen(curFen());
   const piece = p.b[s];
   // second tap on a target square → move right away (on touch-down, feels instant)
@@ -8477,6 +8532,153 @@ function oppHtml(name, games) {
     <div class="hint">Quelle: ${games[0].src}</div>`;
 }
 
+// Play a position of the analysis board against a bot.
+// Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
+const BOT_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="8" width="15" height="11" rx="2.5"/><path d="M12 8V4.5M2.5 12.5v3M21.5 12.5v3M9.5 16h5"/><circle cx="12" cy="3.8" r="1" fill="currentColor"/><circle cx="9" cy="12.3" r="1.1" fill="currentColor"/><circle cx="15" cy="12.3" r="1.1" fill="currentColor"/></svg>';
+// Stockfish's own weakening only goes down to about 1300, therefore own levels: a shallow search rates (almost) all moves,
+// then each value gets random noise; in `slip` of the moves the noise is `sf` times larger (= an oversight).
+// Calibrated 31.12.2026: level 3 loses about as much per move as the ~690 rated players of the calibration games; the others
+// follow from matches between the levels. The numbers are rough estimates (chess.com blitz).
+const BOTS = [
+  { name: 'Neuling', elo: 250, depth: 4, mpv: 60, noise: 70, slip: .55, sf: 9 },
+  { name: 'Anfänger', elo: 450, depth: 4, mpv: 60, noise: 45, slip: .42, sf: 12 },
+  { name: 'Gelegenheitsspieler', elo: 700, depth: 5, mpv: 60, noise: 30, slip: .38, sf: 14 },
+  { name: 'Fortgeschritten', elo: 900, depth: 5, mpv: 60, noise: 25, slip: .18, sf: 14 },
+  { name: 'Vereinsspieler', elo: 1100, depth: 6, mpv: 40, noise: 20, slip: .09, sf: 14 },
+  { name: 'Stark', elo: 1400, depth: 8, mpv: 20, noise: 14, slip: .03, sf: 12 },
+  { name: 'Experte', elo: 1800, depth: 10, mpv: 4, noise: 8 },
+  { name: 'Maximal', elo: 0, depth: 30, mpv: 1, noise: 0, ms: 1000 },
+];
+// game.bot = { level, me, base (plies before the bot game), busy, n (turn token), done, msg, sub }
+const botOn = () => !!(game && game.bot && !game.bot.done);
+
+function botPick(lines, sg, o) {
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+  const slip = Math.random() < (o.slip || 0);
+  let best = null, top = -Infinity;
+  for (const l of lines) {
+    if (!l.pv || !l.pv[0]) continue;
+    const cp = sg * l.cpw;
+    const v = Math.abs(cp) > 90000 ? Math.sign(cp) * (1000 - (100000 - Math.abs(cp)) * 20) : 600 * Math.tanh(cp / 600) + cp * .03;
+    const s = v + gauss() * o.noise * (slip ? o.sf : 1);
+    if (s > top) { top = s; best = l.pv[0]; }
+  }
+  return best;
+}
+// result of the position on the board: null = game goes on
+function botResult() {
+  const p = C.parseFen(positions[positions.length - 1]), st = C.status(p), B = game.bot;
+  if (st === 'mate') return p.turn === B.me ? { msg: 'Du hast verloren', sub: 'Schachmatt' } : { msg: 'Du hast gewonnen', sub: 'Schachmatt' };
+  const draw = st === 'stalemate' ? 'Patt' : st === 'insufficient' ? 'Zu wenig Material' : st === 'fifty' ? '50-Züge-Regel' : null;
+  if (draw) return { msg: 'Remis', sub: draw };
+  const key = f => f.split(' ').slice(0, 4).join(' '), k = key(positions[positions.length - 1]);
+  if (positions.filter(f => key(f) === k).length >= 3) return { msg: 'Remis', sub: 'Dreimal dieselbe Stellung' };
+  return null;
+}
+function botFinish(r) {
+  const B = game.bot;
+  B.done = true; B.busy = false; B.n++; B.msg = r.msg; B.sub = r.sub;
+  Engine.cancel('bot');
+  renderBoardAndInfo(); // from here on it is a normal analysis board
+}
+async function botTurn() {
+  const B = game.bot, n = ++B.n, g = game, o = BOTS[B.level - 1];
+  B.busy = true; renderBotCard();
+  const fen = positions[positions.length - 1], t0 = performance.now();
+  let u = null;
+  try {
+    await Engine.init();
+    if (game !== g || B.n !== n) return;
+    const r = await Engine.search({ fen, depth: o.depth, movetime: o.ms, multipv: Math.min(o.mpv, C.legal(C.parseFen(fen)).length), kind: 'bot', front: true });
+    if (r) u = botPick(r.lines, fen.split(' ')[1] === 'w' ? 1 : -1, o);
+  } catch (e) { console.warn('bot', e); }
+  await new Promise(r => setTimeout(r, Math.max(0, 700 - (performance.now() - t0)))); // not faster than a quick human move
+  if (game !== g || B.n !== n || B.done) return;
+  B.busy = false;
+  if (!u) { renderBotCard(); return; }
+  endDrag(false); selected = null; variation = null; ply = positions.length - 1;
+  playApply(u);
+  const end = botResult();
+  if (end) botFinish(end); else renderBoardAndInfo();
+}
+function botAfterUser() {
+  const end = botResult();
+  if (end) botFinish(end); else botTurn();
+}
+// start from the position on the board; the moves before stay in the move list
+function startBot(level, me) {
+  if (variation) {
+    let fen = positions[variation.base];
+    game.moves = game.moves.slice(0, variation.base);
+    variation.moves.slice(0, variation.idx).forEach((m, k) => {
+      game.moves.push({ san: m.san, uci: m.uci, from: m.from, to: m.to, piece: m.piece, captured: m.captured, promo: m.promo, fenBefore: fen, fenAfter: variation.fens[k] });
+      fen = variation.fens[k];
+    });
+    variation = null;
+  } else game.moves = game.moves.slice(0, ply);
+  positions = [game.startFen, ...game.moves.map(x => x.fenAfter)];
+  ply = positions.length - 1; selected = null; liveLines = null;
+  const bot = `Bot (${BOTS[level - 1].name})`;
+  game.headers = { White: me === 'w' ? 'Du' : bot, Black: me === 'w' ? bot : 'Du' };
+  game.bot = { level, me, base: ply, busy: false, n: 0, done: false, msg: '', sub: '' };
+  flipped = me === 'b';
+  closeModals(); showView('board');
+  renderBoardAndInfo();
+  if (C.parseFen(curFen()).turn !== me) botTurn();
+}
+function botLeave() { if (botOn()) { game.bot.n++; game.bot.busy = false; Engine.cancel('bot'); } }
+function botUndo() {
+  const B = game.bot;
+  Engine.cancel('bot'); B.n++; B.busy = false;
+  let k = positions.length - 1;
+  do k--; while (k > B.base && C.parseFen(positions[k]).turn !== B.me);
+  if (k < B.base || C.parseFen(positions[k]).turn !== B.me) return;
+  game.moves = game.moves.slice(0, k); positions = positions.slice(0, k + 1);
+  variation = null; selected = null; ply = k;
+  renderBoardAndInfo();
+}
+function botCanUndo() { const B = game.bot; return positions.slice(B.base, -1).some(f => C.parseFen(f).turn === B.me); }
+
+function renderBotCard() {
+  const el = $('botCard'), on = botOn();
+  document.body.classList.toggle('botplay', on);
+  if (!game || !game.free || game.trainer || game.play) { el.style.display = 'none'; return; }
+  const B = game.bot, over = !!C.status(C.parseFen(curFen()));
+  const here = over ? '' : `<button class="iconbtn" data-bot="here">${B ? 'Ab hier gegen Bot' : BOT_ICON + 'Ab hier gegen Bot spielen'}</button>`;
+  el.classList.toggle('plain', !B);
+  el.style.display = B || here ? '' : 'none';
+  if (!B) el.innerHTML = here;
+  else if (on) el.innerHTML = `<div class="bott">${B.busy ? 'Bot überlegt …' : 'Du bist am Zug'}</div>
+    <div class="row"><button class="iconbtn" data-bot="undo"${botCanUndo() ? '' : ' disabled'}>Zug zurücknehmen</button><button class="iconbtn" data-bot="give">Aufgeben</button></div>`;
+  else el.innerHTML = `<div class="bott">${B.msg}</div>${B.sub ? `<div class="bots">${B.sub}</div>` : ''}<div class="row"><button class="primary" data-bot="again">Nochmal</button>${here}</div>`;
+}
+$('botCard').onclick = e => {
+  const b = e.target.closest('[data-bot]'); if (!b || !game) return;
+  const a = b.dataset.bot, B = game.bot;
+  if (a === 'here') openBot();
+  else if (a === 'undo') botUndo();
+  else if (a === 'give') { if (positions.length - 1 === B.base || window.confirm('Partie aufgeben?')) botFinish({ msg: 'Aufgegeben', sub: '' }); }
+  else if (a === 'again') { variation = null; ply = B.base; startBot(B.level, B.me); }
+};
+// level and colour; fen = position from the editor (else: position on the board)
+let botSel = null;
+function openBot(fen) {
+  const f = fen || curFen();
+  botSel = { fen: fen || null, me: !fen && game && game.bot ? game.bot.me : f.split(' ')[1] === 'b' ? 'b' : 'w' };
+  renderBotBox(); openModal('mBot');
+}
+function renderBotBox() {
+  $('botBox').innerHTML = BOTS.map((b, i) => `<button class="botlv${S.botLevel === i + 1 ? ' on' : ''}" data-lv="${i + 1}">${b.name}<small>${b.elo ? 'ca. ' + b.elo : 'volle Stärke'}</small></button>`).join('') +
+    `<div class="botlbl">Du spielst</div><div class="botside"><button class="botlv${botSel.me === 'w' ? ' on' : ''}" data-me="w">Weiß</button><button class="botlv${botSel.me === 'b' ? ' on' : ''}" data-me="b">Schwarz</button></div>
+    <button class="primary" id="botGo" style="width:100%">Starten</button>`;
+}
+$('botBox').onclick = e => {
+  const l = e.target.closest('[data-lv]'), m = e.target.closest('[data-me]');
+  if (l) { S.botLevel = +l.dataset.lv; LS.set('sa_settings', S); renderBotBox(); }
+  else if (m) { botSel.me = m.dataset.me; renderBotBox(); }
+  else if (e.target.closest('#botGo')) { closeModals(); syncScrollLock(); if (botSel.fen) freeBoard(botSel.fen); startBot(S.botLevel, botSel.me); }
+};
+
 // ---------- Stellung aufbauen (position editor) ----------
 // Pieces are dragged from the palette onto the board (or tapped: palette piece = brush), board pieces can be dragged
 // around or off the board. Validity is only checked on "Fertig". Then the position opens in the analysis board.
@@ -8484,6 +8686,7 @@ const SETUP_PAL = ['P', 'N', 'B', 'R', 'Q', 'K'];
 const SETUP_ICON = {
   opt: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg>',
   flip: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M7 4L4 7M7 4l3 3M17 20V7M17 20l-3-3M17 20l3-3"/></svg>',
+  bot: BOT_ICON,
   ok: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>',
 };
 let setup = null; // { b: Array(64), turn, castle: {K,Q,k,q}, ep, flip }
@@ -8564,13 +8767,14 @@ function renderSetup() {
   el.innerHTML = `<div class="stwrap"><div class="stboard" id="stBoard"></div>
     <div class="stside"><div class="stpal">${pal('w')}${turnBtn('w')}
       ${pal('b')}${turnBtn('b')}</div>
-    <div class="stbar"><button id="stOpt">${SETUP_ICON.opt}<span>Optionen</span></button><button id="stFlip">${SETUP_ICON.flip}<span>Drehen</span></button><button id="stOk" class="stok">${SETUP_ICON.ok}<span>Fertig</span></button></div></div></div>`;
+    <div class="stbar"><button id="stOpt">${SETUP_ICON.opt}<span>Optionen</span></button><button id="stFlip">${SETUP_ICON.flip}<span>Drehen</span></button><button id="stBot">${SETUP_ICON.bot}<span>Gegen Bot</span></button><button id="stOk" class="stok">${SETUP_ICON.ok}<span>Fertig</span></button></div></div></div>`;
   renderSetupBoard();
   el.querySelectorAll('.stpc').forEach(x => x.addEventListener('pointerdown', e => setupPalDown(e, x.dataset.pc)));
   el.querySelectorAll('.stturn').forEach(x => x.onclick = () => { if (setup.turn !== x.dataset.turn) { setup.turn = x.dataset.turn; setup.ep = -1; } renderSetup(); });
   $('stOpt').onclick = openSetupOpt;
   $('stFlip').onclick = () => { setup.flip = !setup.flip; renderSetupBoard(); };
   $('stOk').onclick = setupDone;
+  $('stBot').onclick = setupBot;
   $('stBoard').addEventListener('pointerdown', setupBoardDown);
   fitSetup();
 }
@@ -8702,6 +8906,11 @@ function openSetupFen() {
   };
   openModal('mSetupOpt');
   setTimeout(() => { const i = $('stFen'); if (i) i.focus(); }, 50);
+}
+function setupBot() {
+  const err = setupError() || (C.status(C.parseFen(setupFen())) ? 'In dieser Stellung ist die Partie schon zu Ende.' : '');
+  if (err) { $('stErrMsg').textContent = err; openModal('mSetupErr'); return; }
+  openBot(setupFen());
 }
 function setupDone() {
   const err = setupError();
@@ -9143,7 +9352,7 @@ async function recRun() {
   }
 }
 window.addEventListener('resize', () => { if (rec && $('recView') && $('recView').classList.contains('open')) recLayout(); });
-window.ZZT = { rec: () => rec && { found: rec.found, corners: rec.corners }, setup: () => setup && setupFen(), crops: () => rec && recCrops(rec.img, rec.corners).map(a => Array.from(a)) }; // for tests
+window.ZZT = { fen: () => game && curFen(), rec: () => rec && { found: rec.found, corners: rec.corners }, setup: () => setup && setupFen(), crops: () => rec && recCrops(rec.img, rec.corners).map(a => Array.from(a)) }; // for tests
 
 // Views (start screen / board / review), boot. Closes the app closure.
 // Part of the app closure: all files in src/app/ are concatenated in name order by build.py.
@@ -9169,7 +9378,7 @@ function showView(v) {
   $('bFlip').style.display = v === 'board' ? '' : 'none';
   $('btnReview').style.display = v === 'board' && game && !game.free && cls.some(Boolean) && !analyzing ? '' : 'none';
   if (v !== 'board' || !(game && (game.trainer || game.play))) { document.body.classList.remove('training', 'playing'); trainArrow = null; }
-  if (v !== 'board') document.body.classList.remove('traindone');
+  if (v !== 'board') { document.body.classList.remove('traindone'); botLeave(); }
   if (v === 'review') renderReview();
   if (v === 'home') {
     Engine.cancel('live');

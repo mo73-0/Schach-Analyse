@@ -430,4 +430,4 @@ async function recRun() {
   }
 }
 window.addEventListener('resize', () => { if (rec && $('recView') && $('recView').classList.contains('open')) recLayout(); });
-window.ZZT = { rec: () => rec && { found: rec.found, corners: rec.corners }, setup: () => setup && setupFen(), crops: () => rec && recCrops(rec.img, rec.corners).map(a => Array.from(a)) }; // for tests
+window.ZZT = { fen: () => game && curFen(), rec: () => rec && { found: rec.found, corners: rec.corners }, setup: () => setup && setupFen(), crops: () => rec && recCrops(rec.img, rec.corners).map(a => Array.from(a)) }; // for tests

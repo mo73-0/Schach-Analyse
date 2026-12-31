@@ -5,6 +5,7 @@ const SETUP_PAL = ['P', 'N', 'B', 'R', 'Q', 'K'];
 const SETUP_ICON = {
   opt: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg>',
   flip: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M7 4L4 7M7 4l3 3M17 20V7M17 20l-3-3M17 20l3-3"/></svg>',
+  bot: BOT_ICON,
   ok: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>',
 };
 let setup = null; // { b: Array(64), turn, castle: {K,Q,k,q}, ep, flip }
@@ -85,13 +86,14 @@ function renderSetup() {
   el.innerHTML = `<div class="stwrap"><div class="stboard" id="stBoard"></div>
     <div class="stside"><div class="stpal">${pal('w')}${turnBtn('w')}
       ${pal('b')}${turnBtn('b')}</div>
-    <div class="stbar"><button id="stOpt">${SETUP_ICON.opt}<span>Optionen</span></button><button id="stFlip">${SETUP_ICON.flip}<span>Drehen</span></button><button id="stOk" class="stok">${SETUP_ICON.ok}<span>Fertig</span></button></div></div></div>`;
+    <div class="stbar"><button id="stOpt">${SETUP_ICON.opt}<span>Optionen</span></button><button id="stFlip">${SETUP_ICON.flip}<span>Drehen</span></button><button id="stBot">${SETUP_ICON.bot}<span>Gegen Bot</span></button><button id="stOk" class="stok">${SETUP_ICON.ok}<span>Fertig</span></button></div></div></div>`;
   renderSetupBoard();
   el.querySelectorAll('.stpc').forEach(x => x.addEventListener('pointerdown', e => setupPalDown(e, x.dataset.pc)));
   el.querySelectorAll('.stturn').forEach(x => x.onclick = () => { if (setup.turn !== x.dataset.turn) { setup.turn = x.dataset.turn; setup.ep = -1; } renderSetup(); });
   $('stOpt').onclick = openSetupOpt;
   $('stFlip').onclick = () => { setup.flip = !setup.flip; renderSetupBoard(); };
   $('stOk').onclick = setupDone;
+  $('stBot').onclick = setupBot;
   $('stBoard').addEventListener('pointerdown', setupBoardDown);
   fitSetup();
 }
@@ -223,6 +225,11 @@ function openSetupFen() {
   };
   openModal('mSetupOpt');
   setTimeout(() => { const i = $('stFen'); if (i) i.focus(); }, 50);
+}
+function setupBot() {
+  const err = setupError() || (C.status(C.parseFen(setupFen())) ? 'In dieser Stellung ist die Partie schon zu Ende.' : '');
+  if (err) { $('stErrMsg').textContent = err; openModal('mSetupErr'); return; }
+  openBot(setupFen());
 }
 function setupDone() {
   const err = setupError();

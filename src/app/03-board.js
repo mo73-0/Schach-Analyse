@@ -61,7 +61,7 @@ let liveTimer = null;
 function requestLive() {
   clearTimeout(liveTimer);
   Engine.cancel('live');
-  if (game && (game.trainer || (game.play && !game.play.done))) return; // no engine help while solving / playing a drill
+  if (game && (game.trainer || (game.play && !game.play.done) || botOn())) return; // no engine help while solving / playing a drill or a bot
   const fen = curFen();
   liveFen = fen;
   liveLines = null; liveDepth = 0;
@@ -92,6 +92,13 @@ function currentLines() {
   }
   // play drills: the value of the engine's last search (start: value from the game analysis)
   if (game && game.play && !game.play.done) return { lines: [game.play.line || { cpw: (game.play.me === 'w' ? 1 : -1) * game.play.start, pv: [] }] };
+  // game against a bot: value of the last rated position (no live engine)
+  if (botOn()) {
+    for (let i = gamePly(); i >= 0; i--) { const e = posEval(i); if (e) return { lines: [{ cpw: e.lines[0].cpw, mate: e.lines[0].mate, pv: [] }], terminal: e.terminal }; }
+    return null;
+  }
+  const fe = game && game.free && inGamePos() ? posEval(gamePly()) : null;
+  if (fe && fe.terminal) return { lines: fe.lines, terminal: fe.terminal };
   const stored = inGamePos() && game && !game.free ? evals[gamePly()] : null;
   if (stored) return { lines: stored.lines, depth: stored.lines[0] && stored.lines[0].depth, terminal: stored.terminal };
   if (liveLines) return { lines: liveLines, depth: liveDepth, live: true };
@@ -145,7 +152,7 @@ function renderBoard() {
   const lm = lastMove();
   // training: the game move shown at the start of a task carries its classification (colour + symbol)
   const lmCls = game && game.trainer && trainSt && trainSt.demo ? { type: trainTasks[trainIdx].type }
-    : inGamePos() ? (gamePly() > 0 && game && !game.free ? cls[gamePly() - 1] : null) : varCls();
+    : inGamePos() ? (gamePly() > 0 && game ? moveCls(gamePly() - 1) : null) : varCls();
   const lmColor = lmCls && S.badges ? hexA(A.CLASSES[lmCls.type].color, 0.5) : 'rgba(255,255,51,.5)';
   const targets = selected != null ? C.legal(p).filter(m => m.from === selected) : [];
   const kingInCheck = C.inCheck(p) ? p.b.indexOf(p.turn === 'w' ? 'K' : 'k') : -1;
@@ -214,7 +221,7 @@ function renderArrows() {
   const tt = document.body.classList.contains('traindone') && trainTasks[trainIdx];
   if (tt && !trainArrow && curFen() === tt.fen) h += arrowSvg(C.sqIdx(tt.best.slice(0, 2)), C.sqIdx(tt.best.slice(2, 4)), 'rgba(129,182,76,.85)');
   else if (trainArrow) h += arrowSvg(C.sqIdx(trainArrow.slice(0, 2)), C.sqIdx(trainArrow.slice(2, 4)), 'rgba(70,140,230,.85)');
-  else if (S.arrow && game && !game.trainer && !(game.play && !game.play.done)) {
+  else if (S.arrow && game && !game.trainer && !(game.play && !game.play.done) && !botOn()) {
     const cl = currentLines();
     const u = cl && cl.lines[0] && cl.lines[0].pv[0];
     if (u) h += arrowSvg(C.sqIdx(u.slice(0, 2)), C.sqIdx(u.slice(2, 4)), 'rgba(129,182,76,.82)');
@@ -244,7 +251,7 @@ function renderEvalBar() {
   const whiteEndIsTop = flipped;
   const lblAtTop = whiteAhead ? whiteEndIsTop : !whiteEndIsTop;
   const el = lblAtTop ? top : bot;
-  el.textContent = cl ? txt.replace('-', '') : '';
+  el.textContent = cl ? txt.replace(/^-/, '') : '';
   el.style.color = whiteAhead ? '#403d39' : '#fff';
 }
 function renderPlayers() {
@@ -334,13 +341,46 @@ async function evalFen(fen) {
   varEv.set(fen, e);
   return e;
 }
+// Free analysis board: the moves are rated one by one in the background and carry their rating themselves
+// (m.raw = classification, m.cls = with theory moves applied, m.e0/m.ev = evaluation before/after).
+const moveCls = i => (game.free ? (game.moves[i] && game.moves[i].cls) || null : cls[i]);
+function posEval(i) {
+  if (!game.free) return evals[i];
+  const a = game.moves[i - 1], b = game.moves[i];
+  return (a && a.ev) || (b && b.e0) || varEv.get(positions[i]) || null;
+}
+let freeBusy = false;
+async function classifyFree() {
+  if (freeBusy) return;
+  freeBusy = true;
+  try {
+    for (;;) {
+      const g = game;
+      if (!g || !g.free || g.trainer || g.play || view !== 'board') break;
+      const i = g.moves.findIndex(m => m.raw === undefined);
+      if (i < 0) break;
+      const m = g.moves[i], fens = positions.slice(0, i + 2);
+      const e0 = (i && g.moves[i - 1].ev) || await evalFen(fens[i]);
+      const e1 = e0 ? await evalFen(fens[i + 1]) : null;
+      if (game !== g || g.moves[i] !== m) continue; // move taken back or replaced meanwhile
+      const evs = []; evs[i] = e0; evs[i + 1] = e1;
+      const ms = g.moves.slice(0, i + 1), pseudo = { headers: g.headers, startFen: g.startFen, moves: ms };
+      m.raw = e0 && e1 ? A.classify(pseudo, fens, evs, i, i ? g.moves[i - 1].raw : undefined) : null;
+      m.e0 = e0; m.ev = e1;
+      const cl = ms.map(x => x.raw || null), all = [ms[0].e0, ...ms.map(x => x.ev)];
+      if (all.every(Boolean)) applyBookTo(pseudo, fens, all, cl);
+      ms.forEach((x, k) => { x.cls = cl[k]; });
+      renderBoardSoon(); renderFeedback(); renderMoves(); renderEvalBar();
+    }
+  } finally { freeBusy = false; }
+}
 async function classifyVariation() {
   if (varBusy) return;
   varBusy = true;
   try {
     for (;;) {
       const v = variation;
-      if (!v || !game || game.free || game.trainer) break;
+      if (!v || !game || game.trainer || game.play || botOn()) break;
       const k = v.moves.findIndex(m => m.cls === undefined);
       if (k < 0) break;
       const mv = v.moves[k], b = v.base;
@@ -349,7 +389,7 @@ async function classifyVariation() {
       const e1 = e0 ? await evalFen(fens[b + k + 1]) : null;
       if (variation !== v || v.moves[k] !== mv) continue; // line changed meanwhile
       const evs = []; evs[b + k] = e0; evs[b + k + 1] = e1;
-      const prev = k === 0 ? cls[b - 1] : v.moves[k - 1].cls;
+      const prev = k === 0 ? (b ? moveCls(b - 1) : undefined) : v.moves[k - 1].cls;
       const pseudo = { headers: game.headers, moves: [...game.moves.slice(0, b), ...v.moves] };
       mv.cls = e0 && e1 ? A.classify(pseudo, fens, evs, b + k, prev) : null;
       mv.ev = e1; mv.e0 = e0;
@@ -388,9 +428,9 @@ function renderVarFeedback(card) {
 }
 function renderFeedback() {
   const card = $('fbCard');
-  if (game && !game.free && !game.trainer && !inGamePos()) { renderVarFeedback(card); return; }
+  if (game && !game.trainer && !game.play && !botOn() && !inGamePos()) { renderVarFeedback(card); return; }
   const p = gamePly();
-  if (!game || game.free || !inGamePos() || p === 0) {
+  if (!game || game.trainer || game.play || botOn() || !inGamePos() || p === 0) {
     if (game && !game.free && p === 0 && inGamePos()) {
       card.style.display = '';
       const h = game.headers;
@@ -399,12 +439,12 @@ function renderFeedback() {
     return;
   }
   card.style.display = '';
-  const m = game.moves[p - 1], c = cls[p - 1];
+  const m = game.moves[p - 1], c = moveCls(p - 1);
   const num = Math.floor((p - 1) / 2) + 1, white = C.parseFen(positions[p - 1]).turn === 'w';
   const label = `${num}${white ? '.' : '…'} ${m.san}`;
-  if (!c) { card.innerHTML = `<div class="fb"><div><div class="t">${esc(label)}</div><div class="s">${analyzing ? 'Wird analysiert …' : ''}</div></div></div>`; return; }
+  if (!c) { card.innerHTML = `<div class="fb"><div><div class="t">${esc(label)}</div><div class="s">${analyzing ? 'Wird analysiert …' : game.free && m.raw === undefined ? 'Zug wird bewertet …' : ''}</div></div></div>`; return; }
   const info = A.CLASSES[c.type];
-  const e1 = evals[p];
+  const e0 = posEval(p - 1), e1 = posEval(p);
   const sc = e1 ? fmtScore(e1.lines[0], e1.terminal) : '';
   let sub = '';
   let showBest = false;
@@ -414,18 +454,18 @@ function renderFeedback() {
     sub = `Bester Zug war <b style="color:#fff">${esc(bs.replace(/^\d+(\.|…)+ ?/, ''))}</b>`;
     showBest = true;
   }
-  const why = c.type === 'book' ? '' : moveWhy(positions[p - 1], m.uci, c, evals[p - 1], e1);
+  const why = c.type === 'book' ? '' : moveWhy(positions[p - 1], m.uci, c, e0, e1);
   let cause = null;
-  if (c.loss >= 0.02 && evals[p - 1] && e1) {
+  if (c.loss >= 0.02 && e0 && e1) {
     try {
-      const l0 = evals[p - 1].lines[0], r0 = e1.lines[0];
+      const l0 = e0.lines[0], r0 = e1.lines[0];
       cause = Insights.causeOf({ fen: positions[p - 1], fenAfter: positions[p], type: c.type, best: l0 && { pv: l0.pv || [], mate: l0.mate }, ref: r0 && { pv: r0.pv || [], mate: r0.mate } });
     } catch (e) { cause = null; }
   }
   card.innerHTML = `<div class="fb">${badge(c.type)}<div style="min-width:0"><div class="t" style="color:${info.color}">${esc(m.san)} ${info.phrase}</div>${cause ? `<div class="fbcause">Ursache: ${esc(Insights.CAUSES[cause.cause].label)}</div>` : ''}${sub ? `<div class="s">${sub}</div>` : ''}${why ? `<div class="fbwhy">${esc(why)}</div>` : ''}${showBest ? '<button class="linkbtn" id="bShowBest">Besten Zug ansehen →</button>' : ''}</div>${sc ? `<span class="ev ${e1.lines[0].cpw < 0 ? 'neg' : ''}">${sc}</span>` : ''}</div>`;
   const b = $('bShowBest');
   if (b) b.onclick = () => {
-    const ev0 = evals[p - 1];
+    const ev0 = posEval(p - 1);
     const pv = (ev0 && ev0.lines[0] && ev0.lines[0].pv) || [c.bestUci];
     ply = p - 1; variation = null;
     playLine(pv.slice(0, 8));
@@ -498,8 +538,8 @@ function movesGridHtml(curPly) {
   const startBlack = C.parseFen(game.startFen).turn === 'b';
   let h = '';
   const cell = i => {
-    const m = game.moves[i], c = cls[i];
-    return `<div class="mv ${curPly === i + 1 ? 'cur' : ''}" data-ply="${i + 1}">${c && !game.free ? badge(c.type) : ''}${esc(m.san)}</div>`;
+    const m = game.moves[i], c = moveCls(i);
+    return `<div class="mv ${curPly === i + 1 ? 'cur' : ''}" data-ply="${i + 1}">${c ? badge(c.type) : ''}${esc(m.san)}</div>`;
   };
   let i = 0, num = C.parseFen(game.startFen).full;
   if (startBlack) { h += `<div class="no">${num}.</div><div class="mv">…</div>${cell(0)}`; i = 1; num++; }
@@ -558,8 +598,9 @@ function renderBoardAndInfo() {
   renderBoard(); renderEvalBar(); renderPlayers(); renderFeedback(); renderVarbar();
   requestLive();
   renderEngineLines(); renderGraph();
-  renderMoves();
+  renderMoves(); renderBotCard();
   if (variation) classifyVariation();
+  if (game && game.free) classifyFree();
 }
 function renderAll() {
   if (!game) { freeBoardRender(); return; }

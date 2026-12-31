@@ -595,7 +595,7 @@ body.land.training #viewBoard .player,body.land.traindone #viewBoard .player{dis
 .stpal .stturn{position:relative}
 .stpal button.on{border-color:#81b64c;background:rgba(129,182,76,.12);color:#fff}
 .stpal .stturn img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
-.stbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .stbar button{background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:600;padding:6px 0}
 .stbar button.stok{color:#81b64c}
 @media (max-width:600px) and (orientation:portrait){.stpal{row-gap:2px}.stpal button{aspect-ratio:auto;height:min(48px,12.2vw)}.stbar{padding:0 8px}}
@@ -625,6 +625,10 @@ body.land #viewSetup{max-width:none}
 #recLoupe{position:absolute;display:none;width:120px;height:120px;pointer-events:none;border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,.6)}
 .stoptrow select{background:var(--panel2);color:#fff;border:0;border-radius:6px;height:34px;padding:0 10px}
 .stfen input{background:var(--panel2);color:#fff;border:0;border-radius:6px;padding:0 10px;height:38px}
+.botlv{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--panel2);border:0;border-radius:10px;padding:11px 14px;margin-bottom:6px;color:#fff;font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}.botlv small{color:var(--muted);font-size:14px;font-weight:400}.botlv.on{box-shadow:inset 0 0 0 2px var(--accent)}
+.botside{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}.botside .botlv{justify-content:center;margin:0}.botlbl{color:var(--muted);font-size:14px;margin:12px 0 6px}
+#botCard .bott{font-weight:600;font-size:16px}#botCard .bots{color:var(--muted);font-size:14px;margin-top:2px}#botCard .row{margin-top:10px}#botCard .row button{flex:1 1 0}#botCard.plain{background:none;padding:0}#botCard.plain button{width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+body.botplay #engCard,body.botplay #fbCard{display:none!important}
 .anaopt{display:flex;align-items:center;gap:14px;width:100%;background:var(--panel2);border:0;border-radius:12px;padding:14px 16px;margin-bottom:10px;color:#fff;font:inherit;font-size:17px;text-align:left;cursor:pointer}.anaopt span{color:var(--accent);line-height:0}.anaopt b{font-weight:600}
 </style>
 </head>
@@ -690,6 +694,7 @@ body.land #viewSetup{max-width:none}
       <div class="varbar" id="varbar" style="display:none"><span id="vartext"></span><button class="linkbtn" id="bExitVar">Zurück zur Partie</button></div>
     </div>
     <div class="side">
+      <div class="card" id="botCard" style="display:none"></div>
       <div class="card" id="trainCtx" style="display:none"></div>
       <div class="card" id="trainCard"></div>
       <div id="progressWrap" style="display:none"><div class="meta"><span id="progText">Analysiere…</span><span id="progPct"></span></div><div class="progress"><div id="progBar"></div></div></div>
@@ -822,6 +827,10 @@ body.land #viewSetup{max-width:none}
   <button class="anaopt" id="amNew"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></span><b>Neue Analyse</b></button>
   <button class="anaopt" id="amSetup"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></span><b>Stellung aufbauen</b></button>
   <button class="anaopt" id="amPgn"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg></span><b>PGN oder FEN einfügen</b></button>
+</div></div>
+<div class="modal" id="mBot"><div class="sheet">
+  <h2>Gegen Bot spielen <button class="iconbtn" data-close>✕</button></h2>
+  <div id="botBox"></div>
 </div></div>
 <div class="modal" id="mSetupOpt"><div class="sheet">
   <h2>PGN oder FEN importieren <button class="iconbtn" data-close>✕</button></h2>
