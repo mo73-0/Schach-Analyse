@@ -76,7 +76,7 @@ const Analysis = (() => {
     bestRaw: 0.03,                           // engine's top move only counts as "best" if it really keeps the evaluation
     // Brilliant (30.12.2026, fitted on 100 games with a chess.com brilliant + 38 own games): a piece is offered or left en prise
     // (net exchange loss >= brilNet), the move is (nearly) best, the mover does not stand worse, and it is no late endgame.
-    brilNet: 1, brilLoss: 0.055, brilMinCp: -60, brilPieces: 18, brilAlt: 700, // brilAlt: not winning anyway (best other move, cp)
+    brilNet: 1, brilLoss: 0.055, brilMinCp: -60, brilPieces: 18, brilLate: 12, brilAlt: 700, // brilAlt: not winning anyway (best other move, cp)
     brilStayLoss: 0.02, brilStayAlt: 1000,   // a piece that was attacked before and is just left there needs clearer evidence
     greatGap: 0.07, greatMinWin: 0.42, greatMax2nd: 700,       // 29.12.2026 on 31 real games + 18 games with every move labelled (hits 39 → 55 of 97)
     missOpp: 0.10, missMin: 0.05, missMinWin: 0.30, // opponent just lost >= 0.10, this move gives >= 0.05 back and does not leave a lost position (30.12.2026)
@@ -127,12 +127,15 @@ const Analysis = (() => {
   }
   // alt: evaluation (mover's view, cp) of the best other move; after: evaluation after the move
   function isBrilliant(p0, m, fenAfter, line, loss, after, alt, inCheck) {
-    if (loss > EP.brilLoss || after < EP.brilMinCp || m.promo || p0.b.filter(Boolean).length < EP.brilPieces) return false;
+    if (loss > EP.brilLoss || after < EP.brilMinCp || m.promo) return false;
+    const n = p0.b.filter(Boolean).length, late = n < EP.brilPieces;
+    if (n < EP.brilLate) return false;
     const side = p0.turn, p1 = C.parseFen(fenAfter), v = x => (x ? C.VAL[x.toLowerCase()] || 0 : 0);
     const top = enPrise(p1, side).sort((a, b) => b.gain - a.gain)[0];
     if (!top || top.gain - v(m.captured) < EP.brilNet) return false;
     const moved = top.sq === m.to, was = enPrise(p0, side).some(x => x.sq === (moved ? m.from : top.sq));
-    if (moved && !was) return true;          // a piece goes where it can be taken
+    if (moved && !was && !late) return true; // a piece goes where it can be taken
+    if (late && (!moved || was)) return false;
     // material balance of the move after the engine's line (up to 8 plies)
     let q = p1, bal = v(m.captured);
     for (const u of (line.pv || []).slice(0, 8)) {
@@ -140,6 +143,7 @@ const Analysis = (() => {
       bal += (q.turn === side ? 1 : -1) * (v(x.captured) + (x.promo ? v(x.promo) - 1 : 0));
       q = C.make(q, x);
     }
+    if (late) return alt <= EP.brilAlt && bal >= 0;     // few pieces left: only if nothing else wins easily and the material comes back
     if (moved) return alt <= EP.brilAlt && bal >= -2;   // an attacked piece is given up for something
     if (!was) return alt <= EP.brilAlt && bal >= -1;    // the move uncovers another piece
     return loss <= EP.brilStayLoss && alt <= EP.brilStayAlt && bal >= 1 && !inCheck && m.piece.toLowerCase() !== 'k'; // an attacked piece is left there
